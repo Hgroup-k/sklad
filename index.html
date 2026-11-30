@@ -38,11 +38,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 09:35';</script>
-<script src="firebase-config.js?v=4d26eb36"></script>
-<script src="shim.js?v=4d26eb36"></script>
+<script>window.SKLAD_VERSION='30.11 09:36';</script>
+<script src="firebase-config.js?v=fbc87228"></script>
+<script src="shim.js?v=fbc87228"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='4d26eb36',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='fbc87228',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -1787,6 +1787,7 @@ function renderIssue(o){
     $('i-cancel').onclick=()=>openOrder(o.id);return;}
   h+=fld('Со склада',chipsHtml('wh',WH_OUT,I.wh))+
     '<label class="fld" style="max-width:220px"><span>Дата выдачи</span><input type="date" id="i-d" value="'+esc(I.d)+'" min="'+esc(o.d||'')+'" max="'+todayStr()+'"></label>'+
+    (I.mode==='part'?'<div style="margin:4px 0 8px"><button type="button" class="ghost" id="i-scan">📷 Сканировать коробку</button> <small class="muted">каждый скан добавляет одну коробку к нужной строке</small></div>':'')+
     '<p class="muted" style="margin:0;font-size:13px">'+(I.mode==='all'?'Выдаётся всё, что осталось по заказу.':'Впишите, сколько выдаёте сейчас. Пустые строки не выдаются. Метраж округлится до целых плиток.')+'</p><div class="issue">';
   for(const l of I.lines){
     const it=o.items[l.i];const req=REQ.has(it.c);
@@ -1807,7 +1808,17 @@ function renderIssue(o){
     renderIssue(o);});
   f.addEventListener('submit',e=>{e.preventDefault();doIssue(o);});
   $('i-cancel').onclick=()=>openOrder(o.id);
+  const sb=$('i-scan');if(sb)sb.onclick=()=>issueScan(o);
 }
+/* выдача по скану: код коробки → строка заказа, +1 коробка (или +1 шт.) */
+function issueScan(o){scanStart(code=>{readIssue();const I=OV.iss;const it=codeToItem(code);
+  if(!it){toast('Код «'+code+'» не найден. Привязать код к товару можно в «Ввод и перемещения» (📷).');return;}
+  const l=I.lines.find(x=>{const z=o.items[x.i];return z.c===it.c&&z.n===it.n&&String(z.s||'')===String(it.s||'');});
+  if(!l){toast('«'+it.n+(it.s?' '+it.s:'')+'» нет в этом заказе');return;}
+  const z=o.items[l.i];const P=packOf(z.c,z.s);const pa=pieceArea(z.c,z.s);
+  if(!(P&&pa)&&unit(z.c)==='м²'){renderIssue(o);const inp=document.querySelector('#i-form [data-l="'+l.i+'"] [data-li="q"]');if(inp){inp.focus();inp.select&&inp.select();}toast('Найдено: '+z.n+(z.s?' '+z.s:'')+'. Для этого размера коробка не задана — впишите количество.');return;}
+  const add=P&&pa?P[0]*pa:1;const cur=parseQ(l.q)||0;const nv=Math.min(r2(cur+add),l.rest);l.q=String(nv).replace('.',',');
+  renderIssue(o);toast('+ '+(P&&pa?'1 коробка ('+fmt(r2(add))+' '+unit(z.c)+')':'1 '+unit(z.c))+' · '+z.n+(z.s?' '+z.s:'')+': всего '+fmt(nv)+(nv>=l.rest-1e-9?' — это всё, что осталось':''));},'Сканируйте коробку');}
 function readIssue(){const di=$('i-d');if(di&&di.value)OV.iss.d=di.value;document.querySelectorAll('#i-form [data-l]').forEach(r=>{const l=OV.iss.lines.find(x=>x.i===Number(r.dataset.l));if(!l)return;r.querySelectorAll('[data-li]').forEach(x=>l[x.dataset.li]=x.value);});}
 let issuing=false;
 async function doIssue(o){
