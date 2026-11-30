@@ -423,6 +423,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 .pprice{margin:8px 0}.pprice summary{cursor:pointer;color:var(--accent,#2e6a6c);font-weight:600;padding:4px 0}
 .wk{margin-bottom:14px}.wk-row{display:grid;grid-template-columns:70px 1fr 80px;gap:4px 10px;align-items:center;margin:5px 0}.wk-d{font-size:13px}.wk-bar{position:relative;height:16px;background:var(--sunk);border-radius:8px;overflow:visible}.wk-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent,#2e6a6c);border-radius:8px}.wk-bar i.full{background:#e08a1e}.wk-bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#c62828}.wk-q{font-size:13px;text-align:right}.wk-o{grid-column:2/4;font-size:12px;color:var(--muted);margin-top:-3px}
 .navback{display:inline-block;margin:0 0 8px;font-weight:600;font-size:15px;text-decoration:none}
+.lb-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.lb-list{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 12px}.lb-i{display:flex;gap:6px;align-items:center;padding:3px 0;cursor:pointer;font-size:14px}
 </style>
 
 <header class="top"><div class="wrap">
@@ -3065,13 +3066,26 @@ async function printLabels(items,title){if(!items.length){toast('Нечего п
   const cells=[];for(const x of items)cells.push('<div style="border:.3mm dashed #999;padding:2mm;display:flex;gap:2mm;align-items:center;break-inside:avoid;height:30mm;box-sizing:border-box"><div style="width:24mm;height:24mm;flex:none">'+(await qrSvg(x.code)).replace('<svg','<svg style="width:24mm;height:24mm"')+'</div><div style="font-size:9pt;line-height:1.25"><b style="font-size:10.5pt">'+esc(x.t1)+'</b><br>'+esc(x.t2||'')+'<br><small style="color:#666">'+esc(x.t3||'')+'</small></div></div>');
   const pg=wrapDoc('prod','<div class="dtitle" style="font-size:12pt;margin-bottom:2mm">'+esc(title)+'</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:2mm">'+cells.join('')+'</div>').replace('<div class="doc"','<div class="doc" data-a4');
   doPrint([pg],title);}
-function labelsPanel(){return '<div class="panel" style="margin-top:14px"><h3>🏷 Этикетки с QR-кодом</h3><p class="muted" style="margin:0 0 10px;font-size:13px">Напечатайте этикетки на коробки и полки. Потом в «Вводе и перемещениях» и в «Приходе материалов» нажмите «📷 Сканировать» — товар выберется сам. Заводские штрихкоды тоже можно сканировать: при первом скане программа предложит привязать код к товару.</p>'+
-  '<div class="filters"><label class="fld"><span>Что печатать</span><select id="lb-c">'+cats().map(c=>opt(c,c,'')).join('')+(matList().length?'<option value="__mat">Материалы</option>':'')+'</select></label><label class="fld"><span>Копий каждой</span><input type="text" id="lb-n" value="1" inputmode="numeric" style="max-width:80px"></label><label class="fld"><span>&nbsp;</span><button type="button" class="ghost" data-lb-print>Печать этикеток</button></label></div></div>';}
-document.addEventListener('click',async e=>{if(!e.target.closest('[data-lb-print]'))return;const c=$('lb-c').value;const n=Math.max(1,Math.min(20,parseInt($('lb-n').value,10)||1));const out=[];
-  if(c==='__mat'){for(const m of matList())for(let i=0;i<n;i++)out.push({code:'MT|'+m.id,t1:m.n,t2:m.g||'',t3:m.u||''});}
-  else{const sz=cat(c).sizes.length?cat(c).sizes:[''];for(const nm of cat(c).names)for(const s of sz)for(let i=0;i<n;i++)out.push({code:'SK|'+c+'|'+nm+'|'+s,t1:nm,t2:s,t3:c});}
-  if(out.length>300){toast('Слишком много этикеток ('+out.length+'). Уменьшите число копий.');return;}
-  await printLabels(out,'Этикетки — '+(c==='__mat'?'материалы':c));});
+const LB={c:'',q:'',sel:new Set(),n:1};const LB_PART=150;
+function lbAll(c){if(c==='__mat')return matList().map(m=>({k:'MT|'+m.id,code:'MT|'+m.id,t1:m.n,t2:m.g||'',t3:m.u||''}));
+  const k=cat(c);const sz=k.sizes.length?k.sizes:[''];const out=[];for(const nm of k.names)for(const s0 of sz)out.push({k:'SK|'+c+'|'+nm+'|'+s0,code:'SK|'+c+'|'+nm+'|'+s0,t1:nm,t2:s0,t3:c});return out;}
+function lbFound(){const q=LB.q.trim().toLowerCase().replace(/[x×х*]/g,'×');const L=lbAll(LB.c);if(!q)return L;const ws=q.split(/\s+/).filter(Boolean);return L.filter(x=>{const t=(x.t1+' '+x.t2).toLowerCase().replace(/[x×х*]/g,'×');return ws.every(w=>t.includes(w));});}
+function lbBox(){const F=lbFound();const all=lbAll(LB.c);const nSel=all.filter(x=>LB.sel.has(x.k)).length;const tot=nSel*LB.n;const parts=Math.ceil(tot/LB_PART);
+  return '<div class="lb-tools"><button type="button" class="ghost" data-lb-all>☑ Выбрать все найденные ('+F.length+')</button><button type="button" class="ghost" data-lb-none>Снять все</button><span class="muted">Выбрано: <b>'+nSel+'</b>'+(LB.n>1?' × '+LB.n+' = '+tot+' этикеток':'')+'</span></div>'+
+    '<div class="lb-list">'+(F.length?F.slice(0,400).map(x=>'<label class="lb-i"><input type="checkbox" data-lb-k="'+esc(x.k)+'"'+(LB.sel.has(x.k)?' checked':'')+'> '+esc(x.t1)+(x.t2?' <b>'+esc(x.t2)+'</b>':'')+'</label>').join('')+(F.length>400?'<p class="muted">…ещё '+(F.length-400)+'. Уточните поиск.</p>':''):'<p class="muted">Ничего не найдено.</p>')+'</div>'+
+    (tot?'<div class="lb-tools">'+(parts<=1?'<button type="button" class="primary" data-lb-print="0">🖨 Печать этикеток ('+tot+')</button>':'<span class="muted">Этикеток много — печатаем частями по '+LB_PART+':</span>'+Array.from({length:parts},(_,i)=>'<button type="button" class="primary" data-lb-print="'+i+'">Часть '+(i+1)+' ('+(i*LB_PART+1)+'–'+Math.min(tot,(i+1)*LB_PART)+')</button>').join(''))+'</div>':'');}
+function labelsPanel(){if(!LB.c)LB.c=cats()[0]||'__mat';return '<div class="panel" style="margin-top:14px"><h3>🏷 Этикетки с QR-кодом</h3><p class="muted" style="margin:0 0 10px;font-size:13px">Выберите группу, найдите товары (по названию, артикулу или размеру), отметьте галочками и нажмите «Печать». Потом в «Вводе и перемещениях» и в «Приходе материалов» нажмите «📷 Сканировать» — товар выберется сам. Заводские штрихкоды тоже можно сканировать: при первом скане программа предложит привязать код к товару.</p>'+
+  '<div class="filters"><label class="fld"><span>Группа</span><select id="lb-c" data-noman>'+cats().map(c=>opt(c,c,LB.c)).join('')+(matList().length?opt('__mat','Материалы',LB.c):'')+'</select></label><label class="fld" style="flex:1;min-width:180px"><span>Поиск: название, артикул, размер</span><input type="text" id="lb-q" value="'+esc(LB.q)+'" placeholder="например: R-01 или 15×30" autocomplete="off"></label><label class="fld"><span>Копий каждой</span><input type="text" id="lb-n" value="'+LB.n+'" inputmode="numeric" style="max-width:80px"></label></div><div id="lb-box">'+lbBox()+'</div></div>';}
+function lbRedraw(){const b=$('lb-box');if(b)b.innerHTML=lbBox();}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='lb-c'){LB.c=t.value;LB.q='';LB.sel.clear();const q=$('lb-q');if(q)q.value='';lbRedraw();}else if(t.dataset&&t.dataset.lbK){if(t.checked)LB.sel.add(t.dataset.lbK);else LB.sel.delete(t.dataset.lbK);const sc=window.scrollY;const L=document.querySelector('.lb-list');const ls0=L?L.scrollTop:0;lbRedraw();const L2=document.querySelector('.lb-list');if(L2)L2.scrollTop=ls0;window.scrollTo(0,sc);}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='lb-q'){LB.q=t.value;lbRedraw();}else if(t.id==='lb-n'){LB.n=Math.max(1,Math.min(50,parseInt(t.value,10)||1));lbRedraw();}});
+document.addEventListener('click',async e=>{const t=e.target;
+  if(t.closest('[data-lb-all]')){for(const x of lbFound())LB.sel.add(x.k);lbRedraw();return;}
+  if(t.closest('[data-lb-none]')){LB.sel.clear();lbRedraw();return;}
+  const b=t.closest('[data-lb-print]');if(!b)return;const part=Number(b.dataset.lbPrint)||0;
+  const out=[];for(const x of lbAll(LB.c))if(LB.sel.has(x.k))for(let i=0;i<LB.n;i++)out.push(x);
+  const chunk=out.slice(part*LB_PART,(part+1)*LB_PART);const parts=Math.ceil(out.length/LB_PART);
+  await printLabels(chunk,'Этикетки — '+(LB.c==='__mat'?'материалы':LB.c)+(parts>1?' (часть '+(part+1)+' из '+parts+')':''));});
 
 /* ================= Водитель: задачи на закупку и доставку ставятся сами ================= */
 /* config/driver = {v:'uid' | 'n:Имя'} */
