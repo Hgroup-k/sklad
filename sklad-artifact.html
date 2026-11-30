@@ -2396,7 +2396,20 @@ document.addEventListener('click',async e=>{
 /* ================= Материалы: сырьё для смесей и расходники — отдельный склад, минимальный запас, закупки ================= */
 /* config/mats: {list:[{id,n,u,g,min,test}], whs:[...]}; matops: {d,type:in|out|move|make,mid,q,wh,to,src:{mid,q},note,by,name,at}; buy: {mid?,n,u,q,st,at,by,name} */
 const MAT_WH0=['Склад материалов','Пр.11 · материалы','Пр.9 · материалы'];
-const MAT_G=['Сырьё для смесей','Расходные материалы','Канцелярия'];
+const MAT_G0=['Сырьё','Расходники','Упаковка','Канцелярия'];
+const MAT_GOLD={'Сырьё для смесей':'Сырьё','Расходные материалы':'Расходники'};
+/* группы материалов: свои из config/mats.groups или стандартные */
+function matGroups(){const g=MT.cfg&&MT.cfg.groups;return Array.isArray(g)&&g.length?g:MAT_G0;}
+const MAT_KW=[['Упаковка',/коробк|короб(\s|$)|скотч|стрейч|уголк|паллет|поддон|этикетк|наклейк|пупыр|упаковк/i],
+  ['Канцелярия',/бумаг|[аa]4|файл|ручк|маркер|карандаш|степлер|скоб[аы]|скрепк|тетрад|папк|картридж|блокнот|ластик|корректор|клей[- ]карандаш|стикер/i],
+  ['Сырьё',/цемент|песок|песк|мук[аи]|мрамор|кварц|акрил|диспер|пигмент|колер|загуст|гипс|добавк|пластиф|гидрофоб|смол[аы]|латекс|мел(\s|$)|известь|оксид|фибр|сетк|грунт|лак(\s|$)|краск|крошк/i],
+  ['Расходники',/перчат|плёнк|пленк|нож|лезви|валик|кист|щётк|щетк|губк|тряп|ветош|респиратор|маск|очки|ведр|скребок|шпател|шкурк|наждач|диск|бахил|фартук|салфет|мусор/i]];
+/* группа материала: старые названия переводятся, автоматически подобранные — по словам в названии, пока человек сам не выбрал группу */
+function matG(m){if(!m)return 'Другое';let g=String(m.g||'').trim();g=MAT_GOLD[g]||g;
+  if(!m.gSet&&(!g||MAT_GOLD[String(m.g||'').trim()]||g==='Другое')){for(const [k,re] of MAT_KW)if(re.test(m.n||''))return k;}
+  return g||'Другое';}
+function matGList(L){const gs=matGroups();return [...new Set([...gs,...(L||matList()).map(matG)])];}
+const MAT_G=MAT_G0;
 const MAT_T={in:'Приход',out:'Расход',move:'Перемещение',make:'Изготовление'};
 const MT={cfg:null,ops:[],buy:[],sub:false,f:null,ef:null,wh:'',q:'',lowSeen:null};
 function matList(){return (MT.cfg&&MT.cfg.list)||[];}
@@ -2429,28 +2442,31 @@ VIEWS.mstock={controls(){subscribeMats();},update(){
   const low=new Set(matLow(b).map(m=>m.id));
   let h='<div class="filters"><label class="fld"><span>Склад</span><select id="mt-wh"><option value="">Все склады</option>'+whs.map(w=>opt(w,w,MT.wh)).join('')+'</select></label><label class="fld"><span>Поиск</span><input type="text" id="mt-q" value="'+esc(MT.q||'')+'"></label>'+
     (ro?'':'<label class="fld"><span>&nbsp;</span><button type="button" class="primary" data-mt-new>＋ Материал</button></label><label class="fld"><span>&nbsp;</span><button type="button" class="ghost" data-mt-whs>Склады материалов</button></label>'+([...new Set(Object.values(PACK).map(x=>x[3]).filter(Boolean))].some(d=>!boxMat(d))?'<label class="fld"><span>&nbsp;</span><button type="button" class="ghost" data-mt-boxes title="Коробки из шпаргалки м²: при упаковке будут списываться сами">📦 Добавить коробки</button></label>':''))+'</div>';
+  {const all=matList();const gs=matGList(all).filter(g=>all.some(m=>matG(m)===g)||matGroups().includes(g));
+    h+='<div class="chips" style="margin:0 0 12px">'+[['','Все ('+all.length+')'],...gs.map(g=>[g,g+' ('+all.filter(m=>matG(m)===g).length+')'])].map(([k,l])=>'<button type="button" class="chip" data-mt-g="'+esc(k)+'" aria-pressed="'+((MT.g||'')===k)+'">'+esc(l)+'</button>').join('')+(ro?'':'<button type="button" class="link" data-mt-gr style="margin-left:6px">⚙️ Группы</button>')+'</div>';}
+  if(MT.grf)h+='<div class="panel mform" style="margin-bottom:12px"><h3>Группы материалов</h3><label class="fld"><span>По одной группе в строке. Например: Сырьё, Расходники, Упаковка, Канцелярия</span><textarea id="mt-grs" style="min-height:110px">'+esc(matGroups().join('\n'))+'</textarea></label><div class="actions"><button type="button" class="primary" data-mt-gr-save>Сохранить</button><button type="button" class="ghost" data-mt-gr-x>Отмена</button></div></div>';
   if(MT.ef)h+=matFormHtml();
   if(MT.whf)h+='<div class="panel mform" style="margin-bottom:12px"><h3>Склады материалов</h3><label class="fld"><span>По одному складу в строке</span><textarea id="mt-whs" style="min-height:100px">'+esc(whs.join('\n'))+'</textarea></label><div class="actions"><button type="button" class="primary" data-mt-whs-save>Сохранить</button><button type="button" class="ghost" data-mt-whs-x>Отмена</button></div></div>';
-  const L=matList().filter(m=>!q||(m.n+' '+(m.g||'')).toLowerCase().includes(q));
+  const L=matList().filter(m=>(!MT.g||matG(m)===MT.g)&&(!q||(m.n+' '+matG(m)).toLowerCase().includes(q)));
   if(!L.length)h+='<div class="panel empty">'+(matList().length?'Ничего не найдено.':'Материалов пока нет. Нажмите «＋ Материал» и добавьте то, что вы закупаете: акрил, колер, цемент, песок, перчатки…')+'</div>';
-  else{const gs=[...new Set([...MAT_G,...L.map(m=>m.g||'Другое')])].filter(g=>L.some(m=>(m.g||'Другое')===g));
+  else{const gs=matGList(L).filter(g=>L.some(m=>matG(m)===g));
     h+='<div class="tbl-wrap sticky-col"><table><thead><tr><th>Материал</th>'+wsel.map(w=>'<th class="num">'+esc(w)+'</th>').join('')+(wsel.length>1?'<th class="num">Итого</th>':'')+'<th class="num">Мин. запас</th><th>Ед.</th><th></th></tr></thead><tbody>';
     for(const g of gs){h+='<tr class="cat"><td colspan="'+(wsel.length+5)+'">'+esc(g)+'</td></tr>';
-      for(const m of L.filter(m=>(m.g||'Другое')===g)){const t=matTotal(b,m.id);const lw=low.has(m.id);
+      for(const m of L.filter(m=>matG(m)===g)){const t=matTotal(b,m.id);const lw=low.has(m.id);
         h+='<tr'+(lw?' class="mlow"':'')+'><td>'+(lw?'⚠️ ':'')+esc(m.n)+(m.test?' <span class="muted" title="При приходе ставится задача «сделать опыты»">🧪</span>':'')+'</td>'+wsel.map(w=>numCell((b[m.id]||{})[w])).join('')+(wsel.length>1?numCell(t,'b'):'')+'<td class="num">'+(Number(m.min)>0?fmt(m.min):'–')+'</td><td class="muted">'+esc(m.u||'')+'</td><td>'+(ro?'':'<button type="button" class="link" data-mt-ed="'+esc(m.id)+'">✏️</button>')+'</td></tr>';}}
     h+='</tbody></table></div>';}
   h+='<p class="note">Это склад материалов, отдельно от готовой продукции. «Мин. запас» — сколько должно быть всегда (запас на месяц). Когда остаток на всех складах вместе становится меньше, материал помечается ⚠️ и сам попадает в «Закупки». 🧪 — при приходе или изготовлении ставится задача «сделать опыты».</p>';
   el.innerHTML=h;}};
-function matFormHtml(){const f=MT.ef;const gs=[...new Set([...MAT_G,...matList().map(m=>m.g).filter(Boolean)])];
+function matFormHtml(){const f=MT.ef;const gs=matGList();
   return '<div class="panel mform" style="margin-bottom:12px"><h3>'+(f.id?'Изменить материал':'Новый материал')+'</h3><div class="filters">'+
     '<label class="fld"><span>Название</span><input type="text" id="mf-n" value="'+esc(f.n||'')+'" placeholder="например, Акрил"></label>'+
     '<label class="fld"><span>Ед. изм.</span><input type="text" id="mf-u" value="'+esc(f.u||'кг')+'" list="mf-ul" style="max-width:110px"><datalist id="mf-ul"><option>кг</option><option>л</option><option>шт.</option><option>пар</option><option>уп.</option><option>мешок</option></datalist></label>'+
-    '<label class="fld"><span>Группа</span><input type="text" id="mf-g" value="'+esc(f.g||MAT_G[0])+'" list="mf-gl"><datalist id="mf-gl">'+gs.map(g=>'<option>'+esc(g)+'</option>').join('')+'</datalist></label>'+
+    '<label class="fld"><span>Группа</span><select id="mf-g">'+gs.map(g=>opt(g,g,f.id||f.n?matG(f):(f.g||gs[0]))).join('')+'</select></label>'+
     '<label class="fld"><span>Мин. запас (на месяц)</span><input type="text" inputmode="decimal" id="mf-min" value="'+esc(f.min!=null?String(f.min).replace('.',','):'')+'" style="max-width:130px"></label>'+
     '<label class="fld"><span>Цена за единицу, лей <i class="opt">для себестоимости</i></span><input type="text" inputmode="decimal" id="mf-price" value="'+esc(f.price!=null&&f.price!==''?String(f.price).replace('.',','):'')+'" style="max-width:130px"></label></div>'+
     '<label class="check"><input type="checkbox" id="mf-test"'+(f.test?' checked':'')+'> 🧪 При приходе новой партии или изготовлении из него — ставить задачу «сделать опыты»</label>'+
     '<p class="err" id="mf-err" hidden></p><div class="actions" style="margin-top:10px"><button type="button" class="primary" data-mf-save>Сохранить</button><button type="button" class="ghost" data-mf-x>Отмена</button>'+(f.id?'<button type="button" class="ghost danger" data-mf-del>Удалить материал</button>':'')+'</div></div>';}
-async function matSaveCfg(patch){const cfg={list:matList(),whs:matWhs(),...patch};await db.doc('config/mats').set(cfg);MT.cfg=cfg;}
+async function matSaveCfg(patch){const cfg={...(MT.cfg||{}),list:matList(),whs:matWhs(),...patch};await db.doc('config/mats').set(cfg);MT.cfg=cfg;}
 
 /* --- Приход / расход / перемещение / изготовление --- */
 function opytWho(){const ps=tkPeople();const j=ps.find(p=>/жен/i.test(p.n));return j?j.v:(ps[0]||{}).v||'';}
@@ -2461,7 +2477,7 @@ VIEWS.mops={controls(){subscribeMats();loadPeople().then(()=>{if(S.view==='mops'
   const fe=$('mops-form');const busy=fe&&document.activeElement&&fe.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON';
   if(!fe){el.innerHTML='<div id="mops-form"></div><div id="mops-j"></div>';}
   if(!busy&&!ro){const m=matById(f.mid);const ps=tkPeople();if(!f.who)f.who=opytWho();
-    const msel=(id,v)=>'<select id="'+id+'"><option value="">— выберите —</option>'+MAT_G.concat([...new Set(L.map(x=>x.g||'Другое'))].filter(g=>!MAT_G.includes(g))).map(g=>{const gl=L.filter(x=>(x.g||'Другое')===g);return gl.length?'<optgroup label="'+esc(g)+'">'+gl.map(x=>opt(x.id,x.n+(x.u?' ('+x.u+')':''),v)).join('')+'</optgroup>':'';}).join('')+'</select>';
+    const msel=(id,v)=>'<select id="'+id+'"><option value="">— выберите —</option>'+matGList(L).map(g=>{const gl=L.filter(x=>matG(x)===g);return gl.length?'<optgroup label="'+esc(g)+'">'+gl.map(x=>opt(x.id,x.n+(x.u?' ('+x.u+')':''),v)).join('')+'</optgroup>':'';}).join('')+'</select>';
     const b=matBal();const have=f.mid&&f.wh?r2((b[f.mid]||{})[f.wh]||0):null;
     const showOpyt=m&&m.test&&(f.type==='in'||f.type==='make');
     $('mops-form').innerHTML='<div class="panel" style="margin-bottom:14px"><div class="chips ops" style="margin-bottom:12px">'+Object.entries(MAT_T).map(([k,l])=>'<button type="button" class="chip" data-mo-t="'+k+'" aria-pressed="'+(f.type===k)+'">'+l+'</button>').join('')+'</div>'+
@@ -2537,11 +2553,16 @@ VIEWS.buy={controls(){subscribeMats();},update(){
 
 document.addEventListener('click',async e=>{const t=e.target;let b;
   if(!t.closest('#mstock-b,#mops-b,#buy-b'))return;
-  if(t.closest('[data-mt-boxes]')){const L=[...matList()];let n=0;for(const d of [...new Set(Object.values(PACK).map(x=>x[3]).filter(Boolean))]){if(boxMat(d))continue;L.push({id:'mbox'+BOX_KEY(d).replace(/[^0-9a-zа-я]/gi,'_'),n:'Коробка '+d,u:'шт.',g:'Расходные материалы',min:0,test:false});n++;}
+  if(t.closest('[data-mt-boxes]')){const L=[...matList()];let n=0;for(const d of [...new Set(Object.values(PACK).map(x=>x[3]).filter(Boolean))]){if(boxMat(d))continue;L.push({id:'mbox'+BOX_KEY(d).replace(/[^0-9a-zа-я]/gi,'_'),n:'Коробка '+d,u:'шт.',g:'Упаковка',min:0,test:false});n++;}
     try{await matSaveCfg({list:L});toast('Добавлено коробок: '+n+'. Впишите приход и минимальный запас.');VIEWS.mstock.update();}catch(x){toast(dbErr(x));}return;}
-  if(t.closest('[data-mt-new]')){MT.ef={u:'кг',g:MAT_G[0]};MT.whf=false;VIEWS.mstock.update();setTimeout(()=>{const i=$('mf-n');if(i)i.focus();},30);return;}
+  if(t.closest('[data-mt-new]')){MT.ef={u:'кг',g:MT.g||matGroups()[0]};MT.grf=false;MT.whf=false;VIEWS.mstock.update();setTimeout(()=>{const i=$('mf-n');if(i)i.focus();},30);return;}
   if((b=t.closest('[data-mt-ed]'))){const m=matById(b.dataset.mtEd);if(m){MT.ef={...m};MT.whf=false;VIEWS.mstock.update();window.scrollTo(0,0);}return;}
   if(t.closest('[data-mf-x]')){MT.ef=null;document.activeElement.blur();VIEWS.mstock.update();return;}
+  {const gb=t.closest('[data-mt-g]');if(gb){MT.g=gb.dataset.mtG||'';VIEWS.mstock.update();return;}}
+  if(t.closest('[data-mt-gr]')){MT.grf=!MT.grf;MT.ef=null;MT.whf=false;VIEWS.mstock.update();return;}
+  if(t.closest('[data-mt-gr-x]')){MT.grf=false;document.activeElement.blur();VIEWS.mstock.update();return;}
+  if(t.closest('[data-mt-gr-save]')){const g=[...new Set($('mt-grs').value.split('\n').map(x=>x.trim()).filter(Boolean))];if(!g.length){toast('Нужна хотя бы одна группа');return;}
+    try{await matSaveCfg({groups:g});MT.grf=false;document.activeElement.blur();toast('Группы сохранены');VIEWS.mstock.update();}catch(x){toast(dbErr(x));}return;}
   if(t.closest('[data-mt-whs]')){MT.whf=!MT.whf;MT.ef=null;VIEWS.mstock.update();return;}
   if(t.closest('[data-mt-whs-x]')){MT.whf=false;document.activeElement.blur();VIEWS.mstock.update();return;}
   if(t.closest('[data-mt-whs-save]')){const w=[...new Set($('mt-whs').value.split('\n').map(x=>x.trim()).filter(Boolean))];if(!w.length){toast('Нужен хотя бы один склад');return;}
@@ -2550,7 +2571,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
     const minv=$('mf-min').value.trim();const mn=minv?parseQ(minv):0;if(minv&&!(mn>=0)){er.textContent='Мин. запас — число.';er.hidden=false;return;}
     const L=[...matList()];if(L.some(m=>m.n.toLowerCase()===n.toLowerCase()&&m.id!==MT.ef.id)){er.textContent='Такой материал уже есть.';er.hidden=false;return;}
     const pv=($('mf-price')||{value:''}).value.trim();const pr=pv?parseQ(pv):null;if(pv&&!(pr>=0)){er.textContent='Цена — число.';er.hidden=false;return;}
-    const m={...(matById(MT.ef.id)||{}),id:MT.ef.id||('m'+Date.now().toString(36)),n,u:$('mf-u').value.trim(),g:$('mf-g').value.trim()||MAT_G[0],min:r2(mn||0),test:$('mf-test').checked,price:pr!=null?r2(pr):''};
+    const m={...(matById(MT.ef.id)||{}),id:MT.ef.id||('m'+Date.now().toString(36)),n,u:$('mf-u').value.trim(),g:$('mf-g').value.trim()||matGroups()[0],gSet:true,min:r2(mn||0),test:$('mf-test').checked,price:pr!=null?r2(pr):''};
     const i=L.findIndex(z=>z.id===m.id);if(i>=0)L[i]=m;else L.push(m);
     try{await matSaveCfg({list:L});MT.ef=null;document.activeElement.blur();toast('Материал сохранён');VIEWS.mstock.update();}catch(x){er.textContent=dbErr(x);er.hidden=false;}return;}
   if(t.closest('[data-mf-del]')){const id=MT.ef.id;const used=MT.ops.some(o=>o.mid===id||(o.src&&o.src.mid===id));
@@ -3105,7 +3126,7 @@ function lbSer(c){const s=BR_SER.find(x=>x[2].test(c));return s?s[0]:'';}
 function lbAll(c){
   if(LB.m==='prod')return BRP.filter(r=>!c||lbSer(r[0])===c).map(r=>({k:'P|'+r[0]+'|'+r[2],r,t1:r[0]+' '+r[1],t2:r[2],t3:r[6]}));
   if(LB.m==='samp')return BRS.filter(r=>!c||lbSer(r[0])===c).map(r=>({k:'S|'+r[0],r,t1:(r[2]===r[0]?r[0]+' ':'')+r[1]+(r[2]===r[0]?'':' '+r[2]),t2:'',t3:r[3]}));
-  if(c==='__mat')return matList().map(m=>({k:'MT|'+m.id,code:'MT|'+m.id,t1:m.n,t2:m.g||'',t3:m.u||''}));
+  if(c==='__mat')return matList().map(m=>({k:'MT|'+m.id,code:'MT|'+m.id,t1:m.n,t2:matG(m),t3:m.u||''}));
   const k=cat(c);const sz=k.sizes.length?k.sizes:[''];const out=[];for(const nm of k.names)for(const s0 of sz)out.push({k:'SK|'+c+'|'+nm+'|'+s0,code:'SK|'+c+'|'+nm+'|'+s0,t1:nm,t2:s0,t3:c});return out;}
 const lbNorm=s=>String(s).toLowerCase().replace(/[x×х*]/g,'×').replace(/-/g,'');
 function lbFound(){const q=lbNorm(LB.q.trim());const L=lbAll(LB.c);if(!q)return L;const ws=q.split(/\s+/).filter(Boolean);return L.filter(x=>{const t=lbNorm(x.t1+' '+x.t2+' '+(LB.m==='qr'?'':x.t3));const tw=t.split(/[\s()]+/);return ws.every(w=>LB.m==='qr'?t.includes(w):(tw.some(v=>v.startsWith(w))||(w.length>3&&t.includes(w))));});}
@@ -4642,7 +4663,7 @@ function manOpen(el){
     if(!o){let v=t,lab=t;
       try{
         if(manIsMat(el)){const L=[...matList()];let m=L.find(z=>z.n.toLowerCase()===t.toLowerCase());
-          if(!m){const g=(el.selectedOptions[0]&&el.selectedOptions[0].parentElement&&el.selectedOptions[0].parentElement.label)||'Расходные материалы';
+          if(!m){const g=(el.selectedOptions[0]&&el.selectedOptions[0].parentElement&&el.selectedOptions[0].parentElement.label)||'Расходники';
             m={id:'m'+Date.now().toString(36),n:t,u:/коробк|короб|шт/i.test(t)?'шт.':'',g,min:0,test:false};L.push(m);await matSaveCfg({list:L});toast('Новый материал «'+t+'» добавлен. Единицу и минимум можно поправить в «Остатках» материалов.');}
           v=m.id;lab=m.n+(m.u?' ('+m.u+')':'');}
         else if(manIsWh(el)){const W=[...matWhs()];if(!W.includes(t)){W.push(t);await matSaveCfg({whs:W});toast('Добавлен склад «'+t+'»');}}
