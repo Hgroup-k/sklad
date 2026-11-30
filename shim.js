@@ -57,7 +57,7 @@ function watchKick(u,email){KICK.onSnapshot(s=>{if(!s.exists||s.metadata.hasPend
   const li=Date.parse(cu.metadata&&cu.metadata.lastSignInTime)||0;
   const a=k.all||{};const all=tms(a.at)>li&&a.except!==cu.uid&&role!=='owner';const one=tms((k.u||{})[cu.uid])>li&&role!=='owner';
   if(all||one){gate('<h2>Выход</h2><p>Вас вышли из программы на всех устройствах. Войдите снова.</p>');setTimeout(()=>auth.signOut(),1200);}},()=>{});}
-function canKick(){if(role==='owner'||role==='editor')return true;const a=access||{};const k=Object.keys(a.perms||{}).find(x=>lower(x)===lower(me&&me.email));return !!(k&&a.perms[k].kick==='edit');}
+function canKick(){if(role==='owner')return true;const a=access||{};const k=Object.keys(a.perms||{}).find(x=>lower(x)===lower(me&&me.email));return !!(k&&a.perms[k].kick==='edit');}
 let UIDS={},UNS={};
 function openAccounts(){let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';d.setAttribute('data-noman','');document.body.appendChild(d);}
   const own=role==='owner';const myE=lower(me.email);
