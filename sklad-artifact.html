@@ -2915,13 +2915,34 @@ async function excelBackup(snap,fname){await loadXLSX();const X=window.XLSX;cons
   add('Журнал материалов',xlRows(snap.matops||[],o=>({'Материал':(mn(o.mid)||{}).n||''})));
   add('Закупки',xlRows(snap.buy||[]));add('Задачи',xlRows(snap.tasks||[]));add('Клиенты',xlRows(snap.clients||[]));add('Формы качества',xlRows(snap.qc||[]));
   const out=X.write(wb,{bookType:'xlsx',type:'array'});
-  await dl.save({filename:fname+'.xlsx',data:new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});}
+  return new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});}
+/* ---- папка для копий (например, на флешке): выбирается один раз, браузер её запоминает (Chrome/Edge на компьютере) ---- */
+const BKD={h:null,loaded:false,st:''};
+function idbReq(mode,fn){return new Promise((ok,no)=>{const r=indexedDB.open('sklad-fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onerror=()=>no(r.error);r.onsuccess=()=>{const tx=r.result.transaction('h',mode);const q=fn(tx.objectStore('h'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error);};});}
+async function bkDirLoad(){if(BKD.loaded)return BKD.h;BKD.loaded=true;try{BKD.h=await idbReq('readonly',st=>st.get('bkdir'))||null;}catch(e){BKD.h=null;}return BKD.h;}
+async function bkDirPick(){if(!window.showDirectoryPicker){toast('Этот браузер не умеет сохранять в выбранную папку. Откройте программу в Chrome или Edge на компьютере.');return;}
+  try{const h=await window.showDirectoryPicker({id:'sklad-backup',mode:'readwrite'});await idbReq('readwrite',st=>st.put(h,'bkdir'));BKD.h=h;BKD.loaded=true;BKD.st='';toast('Папка для копий: '+h.name);await fileBackup(true);}catch(e){if(e&&e.name!=='AbortError')toast('Не удалось выбрать папку');}
+  bkRefresh();}
+async function bkDirClear(){try{await idbReq('readwrite',st=>st.delete('bkdir'));}catch(e){}BKD.h=null;BKD.st='';bkBar('');toast('Копии снова будут скачиваться в «Загрузки»');bkRefresh();}
+function bkRefresh(){const el=document.querySelector('#catalog-b .bkdir');if(el){const pn=el.closest('.panel');if(pn)pn.outerHTML=backupPanel();}if(S.view==='home')VIEWS.home.update();}
+async function bkWrite(h,name,data){const fh=await h.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(data);await w.close();}
+function bkBar(msg){let d=document.getElementById('bkbar');if(!msg){if(d)d.remove();return;}if(!d){d=document.createElement('div');d.id='bkbar';d.className='askbar';document.body.appendChild(d);}
+  d.innerHTML='<span>'+msg+'</span><button type="button" class="primary" data-bkfile>Сохранить копию</button><button type="button" class="ghost" data-bkbar-x>Позже</button>';}
+document.addEventListener('click',e=>{if(e.target.closest('[data-bkbar-x]'))bkBar('');if(e.target.closest('[data-bkdir]'))bkDirPick();if(e.target.closest('[data-bkdir-x]'))bkDirClear();});
 async function fileBackup(manual){if(!dl||!rawdb)return;try{const snap=await fullBackupData();const t=new Date();const fname='Общий учёт копия '+t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
-  await dl.save({filename:fname+'.json',data:JSON.stringify(snap)});
-  try{await excelBackup(snap,fname);}catch(e){console.warn('excel backup',e);}ls.set('bk.file',todayStr());if(manual)toast('Копия скачана в папку «Загрузки»');if(S.view==='home')VIEWS.home.update();}
+  const json=new Blob([JSON.stringify(snap)],{type:'application/json'});let xl=null;try{xl=await excelBackup(snap,fname);}catch(e){console.warn('excel backup',e);}
+  const h=await bkDirLoad();
+  if(h){/* выбрана папка (флешка): пишем только туда, в «Загрузки» не сохраняем */
+    let perm='denied';try{perm=await h.queryPermission({mode:'readwrite'});if(perm!=='granted'&&manual)perm=await h.requestPermission({mode:'readwrite'});}catch(e){}
+    if(perm!=='granted'){BKD.st='perm';bkBar('💾 Копия за сегодня ещё не сохранена в папку «'+esc(h.name)+'». Нажмите «Сохранить копию» и разрешите доступ.');bkRefresh();return;}
+    try{await bkWrite(h,fname+'.json',json);if(xl)await bkWrite(h,fname+'.xlsx',xl);}
+    catch(e){BKD.st='missing';bkBar('💾 Не нашли папку «'+esc(h.name)+'». Вставьте флешку и нажмите «Сохранить копию».');bkRefresh();return;}
+    BKD.st='ok';bkBar('');ls.set('bk.file',todayStr());toast('Копия сохранена в папку «'+h.name+'»');bkRefresh();return;}
+  await dl.save({filename:fname+'.json',data:json});if(xl)await dl.save({filename:fname+'.xlsx',data:xl});
+  ls.set('bk.file',todayStr());if(manual)toast('Копия скачана в папку «Загрузки»');bkRefresh();}
   catch(e){if(manual)toast('Не удалось сохранить копию');}}
 /* на компьютере владельца — сама, раз в день; на телефоне — кнопка на Главной */
-function fileBackupAuto(){if(!S.can||!S.can.full||ls.get('bk.file','')===todayStr())return;
+function fileBackupAuto(){bkDirLoad().then(()=>bkRefresh());if(!S.can||!S.can.full||ls.get('bk.file','')===todayStr())return;
   if(!bkReady()){setTimeout(fileBackupAuto,5000);return;}
   if(window.matchMedia&&matchMedia('(pointer:fine)').matches&&window.innerWidth>900)fileBackup(false);}
 document.addEventListener('click',e=>{if(e.target.closest('[data-bkfile]')){fileBackup(true);}});
@@ -4242,7 +4263,9 @@ function backupPanel(){
   if(!S.can.full)return '';
   const list=(S.bk&&S.bk.list)||[];
   let h='<div class="panel" style="margin-top:14px"><div class="panel-head" style="margin-bottom:8px"><h3>Резервные копии</h3>'+(!S.can.full?'':'<span><button type="button" class="ghost" data-bkfile>💾 Скачать полную копию файлом</button> <button type="button" class="ghost" id="bk-now">Сделать копию сейчас</button></span>')+'</div>'+
-    '<p class="note" style="margin:0 0 8px">Полная копия файлом (заказы, журнал, задачи, материалы, формы качества, клиенты) на компьютере владельца скачивается сама раз в день в папку «Загрузки» двумя файлами: Excel (.xlsx, чтобы смотреть) и .json (из него можно восстановить). Последняя: '+(ls.get('bk.file','')?fmtDate(ls.get('bk.file','')):'ещё не было')+'.</p>'+
+    '<p class="note" style="margin:0 0 8px">Полная копия файлом (заказы, журнал, задачи, материалы, формы качества, клиенты) на компьютере владельца сохраняется сама раз в день двумя файлами: Excel (.xlsx, чтобы смотреть) и .json (из него можно восстановить). Последняя: '+(ls.get('bk.file','')?fmtDate(ls.get('bk.file','')):'ещё не было')+'.</p>'+
+    '<div class="bkdir" style="margin:0 0 10px">'+(BKD.h?'📁 Копии сохраняются в папку <b>'+esc(BKD.h.name)+'</b>'+(BKD.st==='missing'?' — <span class="warn">папка не найдена: вставьте флешку</span>':BKD.st==='perm'?' — <span class="warn">нужно разрешение: нажмите «Скачать полную копию»</span>':'')+', в «Загрузки» не попадают. <button type="button" class="link" data-bkdir>Выбрать другую</button> · <button type="button" class="link" data-bkdir-x>Сохранять в «Загрузки»</button>'
+      :'Сейчас копии скачиваются в «Загрузки». <button type="button" class="ghost" data-bkdir>📁 Сохранять на флешку (выбрать папку)</button>'+(window.showDirectoryPicker?'':' <small class="muted">— работает в Chrome или Edge на компьютере</small>'))+'</div>'+
     '<p class="note" style="margin:0 0 10px">Копия всех данных (заказы, возвраты, журнал, справочники, план) делается сама через несколько секунд после каждого изменения. Хранятся 5 последних: новая заменяет самую старую. Любую копию можно скачать файлом на компьютер или восстановить.</p>';
   if(!list.length)h+='<div class="muted">Копий пока нет. Первая появится после ближайшего изменения.</div>';
   else{h+='<div class="tbl-wrap"><table><thead><tr><th>Когда</th><th class="num">Заказов</th><th class="num">Возвратов</th><th class="num">Записей журнала</th><th></th></tr></thead><tbody>';
