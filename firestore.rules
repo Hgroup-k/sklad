@@ -104,7 +104,7 @@ service cloud.firestore {
       allow delete: if isOwner() || (request.auth != null && request.auth.uid == uid);
     }
     match /orders/{oid}/photos/{pid} {
-      allow read: if anyAccess();
+      allow read: if canView('orders') || canView('porders') || canView('porders9') || canView('grout') || canView('sorders');
       allow create: if anyAccess() && request.resource.data.uid == request.auth.uid;
       allow delete: if isOwner() || isFull() || (request.auth != null && resource.data.uid == request.auth.uid);
     }
@@ -124,11 +124,11 @@ service cloud.firestore {
       allow read: if opsView();
       allow create: if opsEdit()
         || (prodEdit() && request.resource.data.get('step', '') != '')
-        || (canEdit('orders') && request.resource.data.get('order', '') != '')
-        || (canEdit('returns') && request.resource.data.get('ret', '') != '');
+        || (canEdit('orders') && request.resource.data.get('order', '') != '' && request.resource.data.op == 'ship')
+        || (canEdit('returns') && request.resource.data.get('ret', '') != '' && request.resource.data.op == 'ret');
       allow update: if opsEdit()
-        || (canEdit('orders') && request.resource.data.get('order', '') != '')
-        || (canEdit('returns') && request.resource.data.get('ret', '') != '');
+        || (canEdit('orders') && resource.data.get('order', '') != '' && request.resource.data.get('order', '') == resource.data.order && request.resource.data.op == 'ship')
+        || (canEdit('returns') && resource.data.get('ret', '') != '' && request.resource.data.get('ret', '') == resource.data.ret && request.resource.data.op == 'ret');
       allow delete: if opsEdit()
         || (canEdit('orders') && resource.data.get('order', '') != '')
         || (canEdit('returns') && resource.data.get('ret', '') != '');
@@ -156,7 +156,7 @@ service cloud.firestore {
     }
     match /config/mats {
       allow read: if matView() || canView('pack11');
-      allow write: if canEdit('mstock');
+      allow write: if canEdit('mstock') || canEdit('mops');
     }
     match /matops/{id} {
       allow read: if matView();

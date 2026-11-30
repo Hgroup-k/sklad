@@ -102,7 +102,12 @@ async function notify(tok,me,q){
   if(q.kind==='msg'){
     go='chat';
     const sender=await getDoc(tok,'people/'+me.user_id);const name=(sender&&sender.name)||'';
-    if(q.chat==='all'||q.chat==='tasks'){targets=await listCol(tok,'push');title=q.chat==='tasks'?'Чат «Задачи»':'Общий чат';body=(name?name+': ':'')+body;}
+    if(q.chat==='all'||q.chat==='tasks'){
+      /* только тем, у кого этот чат открыт в «Доступе» (по умолчанию открыт) */
+      const acc=await getDoc(tok,'access/main');if(!acc)return 0;const ck=q.chat==='all'?'chatall':'chattask';
+      const okc=e=>{e=lower(e);if(lower(acc.owner)===e||(acc.editors||[]).map(lower).includes(e)||(acc.viewers||[]).map(lower).includes(e))return true;
+        const k=Object.keys(acc.perms||{}).find(x=>lower(x)===e);if(!k)return false;const v=(acc.perms[k]||{})[ck];return v!=='none';};
+      targets=(await listCol(tok,'push')).filter(d=>okc(d.email));title=q.chat==='tasks'?'Чат «Задачи»':'Общий чат';body=(name?name+': ':'')+body;}
     else{const c=await getDoc(tok,'chats/'+q.chat);if(!c||!(c.members||[]).includes(me.user_id))return 0;
       if(c.type==='dm'){title=name||'Сообщение';}else{title=c.name||'Группа';body=(name?name+': ':'')+body;}
       for(const u of c.members){const d=await getDoc(tok,'push/'+u);if(d)targets.push({id:u,...d});}}
@@ -184,7 +189,10 @@ export default {async fetch(req,env){env=env||{};
     let res;try{res=u.pathname==='/code'?await sendCode(env,me):await verifyCode(env,me,String(q.code||''));}catch(e){res={error:'server',detail:String(e&&e.message||e)};}
     return new Response(JSON.stringify(res),{status:res.ok?200:400,headers:{...cors,'content-type':'application/json'}});
   }
-  if(u.pathname==='/stt'||u.pathname==='/vis'||u.pathname==='/tasks'){let res;try{res=u.pathname==='/stt'?await stt(env,q):u.pathname==='/tasks'?await tasks(env,q):await vis(env,q);}catch(e){res={error:'server',detail:String(e&&e.message||e)};}
+  if(u.pathname==='/stt'||u.pathname==='/vis'||u.pathname==='/tasks'){
+    /* ИИ — только для тех, кому владелец дал доступ в программу (правила базы отдают access/main только им) */
+    if(!me.email_verified||!(await getDoc(tok,'access/main')))return new Response(JSON.stringify({error:'no_access'}),{status:403,headers:{...cors,'content-type':'application/json'}});
+    let res;try{res=u.pathname==='/stt'?await stt(env,q):u.pathname==='/tasks'?await tasks(env,q):await vis(env,q);}catch(e){res={error:'server',detail:String(e&&e.message||e)};}
     return new Response(JSON.stringify(res),{status:res.ok?200:400,headers:{...cors,'content-type':'application/json'}});}
   const n=await notify(tok,me,q);
   return new Response(JSON.stringify({sent:n}),{headers:{...cors,'content-type':'application/json'}});

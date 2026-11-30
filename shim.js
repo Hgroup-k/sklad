@@ -15,7 +15,7 @@ if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),30*60*1000);}).catch(()=>{}));
 }
 
-function gate(html){let g=$('auth-gate');if(!g){g=document.createElement('div');g.id='auth-gate';document.body.appendChild(g);}g.innerHTML='<div class="ag-card">'+html+'</div>';g.hidden=false;return g;}
+function gate(html){let g=$('auth-gate');if(!g){g=document.createElement('div');g.id='auth-gate';g.setAttribute('data-noman','');document.body.appendChild(g);}g.innerHTML='<div class="ag-card">'+html+'</div>';g.hidden=false;return g;}
 function ungate(){const g=$('auth-gate');if(g)g.hidden=true;}
 
 if(!cfg||!cfg.apiKey){document.addEventListener('DOMContentLoaded',()=>gate('<h2>Склад</h2><p>Программа ещё не подключена к базе. Нет файла настроек Firebase.</p>'));resolveReady(null);return;}
@@ -59,7 +59,7 @@ function watchKick(u,email){KICK.onSnapshot(s=>{if(!s.exists||s.metadata.hasPend
   if(all||one){gate('<h2>Выход</h2><p>Вас вышли из программы на всех устройствах. Войдите снова.</p>');setTimeout(()=>auth.signOut(),1200);}},()=>{});}
 function canKick(){if(role==='owner'||role==='editor')return true;const a=access||{};const k=Object.keys(a.perms||{}).find(x=>lower(x)===lower(me&&me.email));return !!(k&&a.perms[k].kick==='edit');}
 let UIDS={},UNS={};
-function openAccounts(){let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';document.body.appendChild(d);}
+function openAccounts(){let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';d.setAttribute('data-noman','');document.body.appendChild(d);}
   const own=role==='owner';const myE=lower(me.email);
   fs.collection('people').get().then(q=>{const L=[];q.forEach(x=>{const v=x.data();if(v.email)L.push({uid:x.id,email:lower(v.email),name:v.name||'',uname:v.uname||''});});
     KICK.get().then(ks=>{const k=ks.exists?ks.data():{};const del=Object.keys(k.del||{});
@@ -309,7 +309,7 @@ async function smallAva(file){const url=await new Promise((r,j)=>{const f=new Fi
   const img=new Image();await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url;});const z=160;const cv=document.createElement('canvas');cv.width=z;cv.height=z;
   const k=Math.max(z/img.naturalWidth,z/img.naturalHeight);const w=img.naturalWidth*k,h=img.naturalHeight*k;cv.getContext('2d').drawImage(img,(z-w)/2,(z-h)/2,w,h);return cv.toDataURL('image/jpeg',0.8);}
 function openProfile(){
-  let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';document.body.appendChild(d);}
+  let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';d.setAttribute('data-noman','');document.body.appendChild(d);}
   const p=MYP||{};const notif=('Notification' in window)?Notification.permission:'unsupported';
   d.innerHTML='<div class="ag-card" style="max-width:460px;text-align:left"><div class="panel-head" style="margin-bottom:8px"><h2>Профиль</h2><button type="button" class="link" id="pf-x">Закрыть</button></div>'+
     '<div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><span id="pf-ava">'+avaHtml(p,72)+'</span><div style="display:grid;gap:6px"><label class="ghost" style="cursor:pointer;padding:6px 10px;border-radius:6px">Сменить фото<input type="file" id="pf-file" accept="image/*" hidden></label>'+(p.ava?'<button type="button" class="link" id="pf-noava">Убрать фото</button>':'')+'</div></div>'+
@@ -362,7 +362,7 @@ function SEC(){return (window.SKLAD_TABS||[]).map(t=>[t.k,t.l,HINT[t.k]||'',t.ed
 const LV=[['edit','Редактирует'],['view','Просмотр'],['none','Нет доступа']];
 const OLD={input:'stock',journal:'stock',stock:'stock',period:'stock',sizes:'stock',months:'stock'};
 const norm=(v,canEdit)=>v===true||v==='edit'?(canEdit?'edit':'view'):v==='view'?'view':'none';
-const isChat=k=>k==='chatall'||k==='chatord';
+const isChat=k=>k==='chatall'||k==='chatord'||k==='chattask';
 function people(a){
   const out=new Map();const all=l=>{const p={};SEC().forEach(([k,,,e])=>p[k]=l==='edit'&&!e?'view':l);return p;};
   for(const e of a.viewers||[])out.set(lower(e),all('view'));
@@ -380,7 +380,7 @@ function allNone(){const p={};SEC().forEach(([k])=>p[k]='none');return p;}
 function pendingList(){const P=people(access||{});const own=lower((access||{}).owner);return Object.keys(PEOPLE).filter(e=>e!==own&&!P.has(e));}
 async function openAccessFresh(){await loadPeople();openAccess();}
 function openAccess(){
-  let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';document.body.appendChild(d);}
+  let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';d.setAttribute('data-noman','');document.body.appendChild(d);}
   const a=access||{};const P=people(a);
   const pend=pendingList();
   const rows=[...pend.map(e=>[e,allNone(),true]),...P.entries()];

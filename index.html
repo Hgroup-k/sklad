@@ -38,11 +38,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 10:39';</script>
-<script src="firebase-config.js?v=0983cbd5"></script>
-<script src="shim.js?v=0983cbd5"></script>
+<script>window.SKLAD_VERSION='30.11 10:45';</script>
+<script src="firebase-config.js?v=1e54d709"></script>
+<script src="shim.js?v=1e54d709"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='0983cbd5',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='1e54d709',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -715,6 +715,7 @@ let toastT=0;
 /* подтверждение прямо на кнопке: первое нажатие — кнопка становится «Точно удалить? Нажмите ещё раз», второе — выполняет. Без окошек браузера */
 let LASTBTN=null,SURE=null;document.addEventListener('click',e=>{LASTBTN=e.target&&e.target.closest?e.target.closest('button,a,[role=button]'):null;},true);
 function sureKey(b){const d={...b.dataset};delete d.sureHtml;return b.tagName+'|'+(b.id||'')+'|'+JSON.stringify(d);}
+window.sure=m=>sure(m);
 function sure(msg){const b=LASTBTN;if(!b)return true;const k=sureKey(b);if(SURE&&SURE.k===k&&Date.now()-SURE.at<8000){SURE=null;return true;}
   SURE={k,at:Date.now()};const v=(String(msg).match(/^(Удалить|Убрать|Выйти|Очистить|Отменить)/)||[])[1];
   if(!b.dataset.sureHtml)b.dataset.sureHtml=b.innerHTML;b.innerHTML=(v?'Точно '+v.toLowerCase()+'?':'Точно?')+' Нажмите ещё раз';b.classList.add('sure');toast(String(msg).replace(/\?$/,'')+' — нажмите кнопку ещё раз.');
@@ -1730,7 +1731,9 @@ async function saveOrder(ev){
     const lost=(o.items||[]).findIndex((_,i)=>issuedQ(o,i)>0&&!mp.has(i));if(lost>=0){oErr('Строка «'+o.items[lost].n+'» уже выдана, её нельзя убирать.');return;}
     const same=items.length===(o.items||[]).length&&items.every((it,i)=>it._oi===i);
     if(!same){remap={iss:(o.iss||[]).map(x=>({...x,lines:(x.lines||[]).map(l=>({...l,i:mp.has(l.i)?mp.get(l.i):l.i}))}))};
-      if(o.prices){const pr={};for(const k in o.prices)if(mp.has(Number(k)))pr[mp.get(Number(k))]=o.prices[k];remap.prices=pr;}}}}
+      if(o.prices){const pr={};for(const k in o.prices)if(mp.has(Number(k)))pr[mp.get(Number(k))]=o.prices[k];remap.prices=pr;}}
+    /* сумма считалась по ценам позиций — пересчитываем её по новым количествам */
+    if(o.prices&&Object.keys(o.prices).length&&Math.abs((Number(o.total)||0)-ppTotal(o))<0.005){const nt=ppTotal({items:clean,prices:(remap&&remap.prices)||o.prices});remap={...(remap||{}),total:nt};}}}
   if(!db){oErr('Нет связи с базой. Обновите страницу.');return;}
   const data={no:String(d.no),d:d.d,due:d.due,urgent:!!d.urgent,now:!!d.now,...(d.now&&!d.nowAt?{nowAt:new Date().toISOString(),nowBy:myName()}:{}),obj:d.obj||(d.cli||'').trim(),cli:(d.cli||'').trim(),pre:!!d.pre,...(String(d.total||'').trim()!==''&&parseQ(d.total)>=0?{total:r2(parseQ(d.total))}:{}),by:d.by,pay:d.pay,recv:d.recv,addr:d.recv==='Доставка'?d.addr:'',whole:d.whole||'',inv:d.inv,firm:d.firm||'',note:d.note||'',items:clean};
   oSaving=true;$('o-save').disabled=true;
@@ -1905,7 +1908,7 @@ async function doIssue(o){
   }catch(e){err(dbErr(e)+(done.length?' Часть строк уже списана, она сохранится в заказе.':''));}
   if(done.length){
     let k0=(o.iss||[]).length;
-    try{const fo=allOrd().find(x=>x.id===o.id)||o;k0=(fo.iss||[]).length;await db.doc('orders/'+o.id).update({iss:[...(fo.iss||[]),{d,wh:I.wh,at:new Date().toISOString(),lines:done}],...(o.now?{now:false,nowDone:new Date().toISOString()}:{})});}
+    try{const fo=allOrd().find(x=>x.id===o.id)||o;k0=(fo.iss||[]).length;await db.doc('orders/'+o.id).update({iss:firebase.firestore.FieldValue.arrayUnion({d,wh:I.wh,at:new Date().toISOString(),lines:done}),...(o.now?{now:false,nowDone:new Date().toISOString()}:{})});}
     catch(e){err('Списание записано в журнал, но заказ не обновился: '+dbErr(e));issuing=false;return;}
     ls.set('o.wh',I.wh);
     toast('Выдано и списано со склада: '+done.length+' поз.');
@@ -2995,13 +2998,13 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.
 document.addEventListener('click',async e=>{const t=e.target;let b;
   if((b=t.closest('[data-pp-save]'))){const o=allOrd().find(z=>z.id===b.dataset.ppSave);if(!o)return;const pr={};let bad=false;document.querySelectorAll('[data-pp]').forEach(x=>{const v=x.value.trim();if(!v)return;const n=parseQ(v);if(!(n>=0)){bad=true;return;}pr[x.dataset.pp]=r2(n);});
     if(bad){toast('Цены — только числа');return;}const tot=ppTotal({...o,prices:pr});try{await db.doc('orders/'+o.id).update({prices:pr,total:tot});toast('Сумма заказа: '+money(tot));}catch(x){toast(dbErr(x));}return;}
-  if((b=t.closest('[data-pay-full]'))){const o=S.orders.find(z=>z.id===b.dataset.payFull);if(!o)return;const d=debtOf(o);if(!(d>0))return;if(!sure('Записать оплату '+money(d)+'?'))return;
-    const pays=[...(o.pays||[]),{d:todayStr(),sum:d,how:o.pay||'',note:'остаток',by:myName(),at:new Date().toISOString()}];try{await db.doc('orders/'+o.id).update({pays});toast('Оплачено полностью');}catch(x){toast(dbErr(x));}return;}
+  if((b=t.closest('[data-pay-full]'))){const o=allOrd().find(z=>z.id===b.dataset.payFull);if(!o)return;const d=debtOf(o);if(!(d>0))return;if(!sure('Записать оплату '+money(d)+'?'))return;
+    const np={d:todayStr(),sum:d,how:o.pay||'',note:'остаток',by:myName(),at:new Date().toISOString()};try{await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayUnion(np)});toast('Оплачено полностью');}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-pay-total]'))){const v=parseQ($('pay-total').value);if(!(v>=0)){toast('Впишите сумму числом');return;}try{await db.doc('orders/'+b.dataset.payTotal).update({total:r2(v)});toast('Сумма сохранена');}catch(x){toast(dbErr(x));}return;}
-  if((b=t.closest('[data-pay-add]'))){const o=S.orders.find(z=>z.id===b.dataset.payAdd);if(!o)return;const v=parseQ($('pay-sum').value);if(!(v>0)){toast('Впишите сумму оплаты');return;}
+  if((b=t.closest('[data-pay-add]'))){const o=allOrd().find(z=>z.id===b.dataset.payAdd);if(!o)return;const v=parseQ($('pay-sum').value);if(!(v>0)){toast('Впишите сумму оплаты');return;}
     const p={d:$('pay-d').value||todayStr(),sum:r2(v),how:$('pay-how').value,note:$('pay-note').value.trim(),by:myName(),at:new Date().toISOString()};
-    try{await db.doc('orders/'+o.id).update({pays:[...(o.pays||[]),p]});toast('Оплата записана');}catch(x){toast(dbErr(x));}return;}
-  if((b=t.closest('[data-pay-del]'))){const o=S.orders.find(z=>z.id===b.dataset.o);if(!o||!sure('Удалить эту оплату?'))return;const a=[...(o.pays||[])];a.splice(Number(b.dataset.payDel),1);try{await db.doc('orders/'+o.id).update({pays:a});}catch(x){toast(dbErr(x));}return;}
+    try{await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayUnion(p)});toast('Оплата записана');}catch(x){toast(dbErr(x));}return;}
+  if((b=t.closest('[data-pay-del]'))){const o=allOrd().find(z=>z.id===b.dataset.o);if(!o||!sure('Удалить эту оплату?'))return;const x=(o.pays||[])[Number(b.dataset.payDel)];if(!x)return;try{await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayRemove(x)});}catch(x){toast(dbErr(x));}return;}
 });
 /* клиенты: из справочника клиентов и из названий в заказах */
 function cliAll(){const m=new Map();for(const c of CL.list)m.set(cliKey(c.n),{...c});
@@ -4558,7 +4561,7 @@ const MAN='__man';
 /* списки, где своё значение не имеет смысла: выбор записи (заказ, приход) или где ручной ввод уже есть */
 const MAN_SKIP=/^(f-n|tk-to|tk-ord|qc-pin|qc-pord|ch-ord|o-flt|r-flt|tk-who|qc-ff|.*-by)$/;
 function manKey(el){return el.id||(el.dataset.k?'k:'+el.dataset.k:'')||(el.dataset.li?'li:'+el.dataset.li:'')||(el.dataset.in?'in:'+el.dataset.in:'')||(el.dataset.cu!=null?'cu':'');}
-function manOk(el){return el.tagName==='SELECT'&&!el.multiple&&!el.disabled&&!el.hasAttribute('data-noman')&&!MAN_SKIP.test(el.id||'')&&!el.closest('[data-noman]');}
+function manOk(el){return el.tagName==='SELECT'&&!/^(f-st|f-tost)$/.test(el.id||'')&&!['sort','st','sb','tost'].includes(el.dataset.li||'')&&!el.multiple&&!el.disabled&&!el.hasAttribute('data-noman')&&!MAN_SKIP.test(el.id||'')&&!el.closest('[data-noman]');}
 function manIsMat(el){return /^mo-(s?mid)$/.test(el.id||'')||el.hasAttribute('data-pl')||el.getAttribute('data-k')==='mid';}
 function manIsWh(el){return /^(mo-wh|mo-to|pr-wh)$/.test(el.id||'');}
 function manIsPerson(el){return el.id==='mo-who';}
