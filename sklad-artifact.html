@@ -515,7 +515,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
   <section class="view" id="v-mops" hidden><div id="mops-b"></div></section>
   <section class="view" id="v-buy" hidden><div id="buy-b"></div></section>
   <section class="view" id="v-qc" hidden><div id="qc-b"></div></section>
-  <section class="view" id="v-help" hidden><div id="help-b"></div></section>
+  <section class="view" id="v-help" hidden><div id="help-b"></div></section><section class="view" id="v-labels" hidden><div id="labels-b"></div></section>
   <section class="view" id="v-log" hidden><div id="log-b"></div></section>
   <section class="view" id="v-mrep" hidden><div id="mrep-b"></div></section><section class="view" id="v-mrep11" hidden><div id="mrep11-b"></div></section><section class="view" id="v-mrep9" hidden><div id="mrep9-b"></div></section><section class="view" id="v-mrepS" hidden><div id="mrepS-b"></div></section><section class="view" id="v-mrepM" hidden><div id="mrepM-b"></div></section><section class="view" id="v-reps" hidden><div id="reps-b"></div></section>
   <section class="view" id="v-prep11" hidden><div id="prep11-b"></div></section>
@@ -560,8 +560,8 @@ const START_Y=2026, START_M=1;
 const TABS=[['home','Главная','home'],['help','Инструкция','home'],['tasks','Задачи','tasks'],['orders','Заказы','office'],['returns','Возвраты','office'],['clients','Клиенты и долги','office'],['mrep','Отчёт за месяц','office'],
   ['porders','Заказы в работе','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['dry11','Сушка','p11'],['demold11','Распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],['mrep11','Отчёт за месяц','p11'],
   ['porders9','Заказы в работе','p9'],['cast9','Заливка','p9'],['dry9','Сушка','p9'],['demold9','Распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],['mrep9','Отчёт за месяц','p9'],
-  ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['period','За период','store'],['sizes','По размерам','store'],['months','По месяцам','store'],['plan','План','store'],['report','Сводка','store'],['mrepS','Отчёт за месяц','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['mrepM','Отчёт за месяц','mat'],['qc','Формы качества','qc'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['reps','Все отчёты','rep'],['chat','Сообщения','chat']];
-const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['qc','Качество'],['rep','Отчёты'],['ref','Справочник']];
+  ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['period','За период','store'],['sizes','По размерам','store'],['months','По месяцам','store'],['plan','План','store'],['report','Сводка','store'],['mrepS','Отчёт за месяц','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['mrepM','Отчёт за месяц','mat'],['qc','Формы качества','qc'],['labels','Этикетки','lab'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['reps','Все отчёты','rep'],['chat','Сообщения','chat']];
+const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['qc','Качество'],['lab','Этикетки'],['rep','Отчёты'],['ref','Справочник']];
 const REPORT_TABS=new Set(['mrep','mrep11','mrep9','mrepS','mrepM','reps','log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
 window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
@@ -1307,7 +1307,7 @@ VIEWS.catalog={
         listPanel('forms','Формы','Строка: название формы, двоеточие и буквы видов камня. Например «Скала: R» или «Травертин: TR, TB».',formsList().map(f=>f.n+': '+(f.p||[]).join(', ')))+
         listPanel('pos','Посыпки','По одной посыпке в строке.',posList())+'</div>'+posMapPanel()+
       '<h2 class="refh" id="ref-p9">Производство 9</h2><div class="cat-grid">'+listPanel('w9','Рабочие','По одному имени в строке.',workersOf('w9'))+'</div>'+
-      '<h2 class="refh" id="ref-st">Склад</h2>'+backupPanel()+labelsPanel());wireStaff();wireLists();
+      '<h2 class="refh" id="ref-st">Склад</h2>'+backupPanel());wireStaff();wireLists();
     const sv=$('cat-save');
     if(sv)sv.onclick=async()=>{
       const next={order:cats(),cats:{}};
@@ -3112,7 +3112,7 @@ function lbGroups(){if(LB.m==='qr')return cats().map(c=>opt(c,c,LB.c)).join('')+
   const has=new Set((LB.m==='prod'?BRP:BRS).map(r=>lbSer(r[0])));return opt('','Все серии',LB.c)+BR_SER.filter(s=>has.has(s[0])).map(s=>opt(s[0],s[1],LB.c)).join('');}
 function labelsPanel(){if(LB.m==='qr'&&!LB.c)LB.c=cats()[0]||'__mat';
   const hint={prod:'Как ваши наклейки на коробки: название, артикул, штук и м² в коробке, вес, штрихкод, размер, «Batch number» и «Date». Лист A4 по 12 наклеек (105×49,5 мм).',samp:'Как ваши наклейки на образцы: название, артикул и QR-код со ссылкой на сайт. Лист A4 по 12 наклеек. Отдельной кнопкой — обратная сторона «Product size».',qr:'Внутренние QR для склада. В «Вводе и перемещениях» и в «Приходе материалов» нажмите «📷 Сканировать» — товар выберется сам. Заводские штрихкоды тоже можно сканировать: при первом скане программа предложит привязать код к товару.'}[LB.m];
-  return '<div class="panel" style="margin-top:14px"><h3>🏷 Этикетки</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+[['prod','📦 На продукцию (штрихкод)'],['samp','🔲 Для образцов (QR на сайт)'],['qr','🏬 Внутренние QR для склада']].map(([k,t])=>'<button type="button" class="'+(LB.m===k?'primary':'ghost')+'" data-lb-m="'+k+'">'+t+'</button>').join(' ')+'</div><p class="muted" style="margin:0 0 10px;font-size:13px">'+hint+'</p>'+
+  return '<div class="panel" style="margin-top:14px"><h3>🏷 Этикетки и наклейки</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+[['prod','📦 На продукцию (штрихкод)'],['samp','🔲 Для образцов (QR на сайт)'],['qr','🏬 Внутренние QR для склада']].map(([k,t])=>'<button type="button" class="'+(LB.m===k?'primary':'ghost')+'" data-lb-m="'+k+'">'+t+'</button>').join(' ')+'</div><p class="muted" style="margin:0 0 10px;font-size:13px">'+hint+'</p>'+
   '<div class="filters"><label class="fld"><span>'+(LB.m==='qr'?'Группа':'Серия')+'</span><select id="lb-c" data-noman>'+lbGroups()+'</select></label><label class="fld" style="flex:1;min-width:180px"><span>Поиск: название, артикул, размер</span><input type="text" id="lb-q" value="'+esc(LB.q)+'" placeholder="например: R01 или 15x30" autocomplete="off"></label><label class="fld"><span>'+(LB.m==='qr'?'Копий каждой':'Наклеек каждой (12 = лист)')+'</span><input type="text" id="lb-n" value="'+LB.n+'" inputmode="numeric" style="max-width:80px"></label>'+
   (LB.m==='prod'?'<label class="fld"><span>Batch number (можно пусто)</span><input type="text" id="lb-batch" value="'+esc(LB.batch)+'" style="max-width:150px"></label><label class="fld"><span>Date (можно пусто)</span><input type="text" id="lb-date" value="'+esc(LB.date)+'" placeholder="дд.мм.гггг" style="max-width:120px"></label>':'')+'</div><div id="lb-box">'+lbBox()+'</div></div>';}
 function lbRedraw(){const b=$('lb-box');if(b)b.innerHTML=lbBox();}
@@ -4388,8 +4388,8 @@ function emps(){const l=S.lists&&S.lists.emps;if(Array.isArray(l)&&l.length)retu
 function workersOf(key){const l=S.lists&&S.lists[key];return Array.isArray(l)?l:[];}
 function listPanel(key,title,hint,vals){const ro=RO('catalog')?' disabled':'';
   return '<div class="panel cat-card"><h3>'+esc(title)+'</h3><label class="fld"><span>'+esc(hint)+'</span><textarea data-lst="'+key+'" style="min-height:120px"'+ro+'>'+esc(vals.join('\n'))+'</textarea></label>'+(ro?'':'<div><button type="button" class="ghost" data-lst-save="'+key+'">Сохранить</button></div>')+'</div>';}
-function posMapPanel(){const ro=RO('catalog');const m=posMap();const names=cat('Плитка').names;
-  return '<div class="panel" style="margin-top:14px"><h3>Какие виды заливают с какой посыпкой</h3><p class="muted" style="margin:0 0 10px;font-size:13px">Отметьте виды камня для каждой посыпки. Вид, который нигде не отмечен, заливают без посыпки. Пока посыпка не настроена, на заливке её разрешено выбирать для любого вида.</p>'+
+function posMapPanel(cur){const ro=RO('catalog');const m=cur||posMap();const names=cat('Плитка').names;
+  return '<div class="panel" id="pm-panel" style="margin-top:14px"><h3>Какие виды заливают с какой посыпкой</h3><p class="muted" style="margin:0 0 10px;font-size:13px">Отметьте виды камня для каждой посыпки. Вид, который нигде не отмечен, заливают без посыпки. Пока посыпка не настроена, на заливке её разрешено выбирать для любого вида.</p>'+
     posList().filter(p=>p!==NOPOS).map(p=>'<div class="fld" style="margin-bottom:10px"><span><b>'+esc(p)+'</b></span><div class="chips names" data-pm="'+esc(p)+'">'+names.map(n=>'<button type="button" class="chip" data-v="'+esc(n)+'" aria-pressed="'+(m[p]||[]).includes(n)+'"'+(ro?' disabled':'')+'>'+esc(n)+'</button>').join('')+'</div></div>').join('')+
     (ro?'':'<button type="button" class="ghost" id="pm-save">Сохранить посыпки по видам</button>')+'</div>';}
 async function saveLists(patch){try{await db.doc('config/lists').set({...(S.lists||{}),...patch});S.lists={...(S.lists||{}),...patch};toast('Справочник сохранён');return true;}catch(e){toast(dbErr(e));return false;}}
@@ -4400,7 +4400,8 @@ function wireLists(){
     let val=lines;
     if(key==='forms'){val=lines.map(l=>{const [n,pp]=l.split(':');return {n:n.trim(),p:String(pp||'').split(/[,\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean)};}).filter(f=>f.n);}
     if(key==='pos'&&!val.includes(NOPOS))val=[NOPOS,...val];
-    await saveLists({[key]:val});});
+    const ok=await saveLists({[key]:val});
+    if(ok&&(key==='pos'||key==='forms')){const P=$('pm-panel');if(P){const cur={...posMap()};P.querySelectorAll('[data-pm]').forEach(r=>{cur[r.dataset.pm]=[...r.querySelectorAll('.chip[aria-pressed="true"]')].map(b=>b.dataset.v);});P.outerHTML=posMapPanel(cur);wireLists();}}});
   box.querySelectorAll('[data-pm] .chip').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')));
   const pm=$('pm-save');if(pm)pm.onclick=async()=>{const m={};box.querySelectorAll('[data-pm]').forEach(r=>{m[r.dataset.pm]=[...r.querySelectorAll('.chip[aria-pressed="true"]')].map(b=>b.dataset.v);});await saveLists({posMap:m});};
 }
@@ -4824,6 +4825,7 @@ const HELP=[
   'В любом выпадающем списке последний пункт — '+HBX('✍️ Найти или вписать своё…')+'. Начните писать: программа найдёт нужное, а если такого нет — добавит новое.',
   'В полях с подсказками (поставщик, тара, единица) программа помнит всё, что вписывали раньше.']}
 ];
+VIEWS.labels={controls(){if(S.can&&S.can.full)subscribeMats();},update(){const el=$('labels-b');if(!el)return;if(!el.querySelector('#lb-box'))el.innerHTML=labelsPanel();else lbRedraw();}};
 VIEWS.help={controls(){},update(){const el=$('help-b');if(!el)return;const L=HELP.filter(x=>{try{return x.ok();}catch(e){return false;}});
   el.innerHTML='<div class="panel"><div class="panel-head"><h2>❓ Инструкция</h2></div><p class="muted" style="margin:0 0 10px">Коротко, как работать в программе. Нажмите на раздел, чтобы открыть.</p><div class="hlp-toc">'+L.map(x=>'<button type="button" class="chip" data-hlp-go="'+x.k+'">'+x.ico+' '+esc(x.t)+'</button>').join('')+'</div>'+
     L.map(x=>'<details class="hlp" id="hlp-'+x.k+'"'+(x.k==='start'?' open':'')+'><summary>'+x.ico+' '+esc(x.t)+'</summary><ol>'+x.s.map(t=>'<li>'+t+'</li>').join('')+'</ol></details>').join('')+
