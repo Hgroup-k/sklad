@@ -25,6 +25,22 @@ const auth=firebase.auth();
 const fs=firebase.firestore();
 try{fs.settings({ignoreUndefinedProperties:true,merge:true});}catch(e){}
 try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});}catch(e){}
+/* ---- работа без интернета: записи сразу сохраняются на устройстве и уходят сами, когда появится связь ---- */
+function netNote(html,cls,ms){let b=document.getElementById('net-note');if(!b){b=document.createElement('div');b.id='net-note';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:99998;max-width:92vw;padding:8px 14px;border-radius:10px;font:14px/1.35 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3)';document.body.appendChild(b);}
+  b.innerHTML=html;b.style.background=cls==='bad'?'#b3261e':cls==='ok'?'#2b7a4b':'#5b4a00';b.style.color='#fff';b.hidden=!html;clearTimeout(b._t);if(ms)b._t=setTimeout(()=>{b.hidden=true;},ms);}
+window.SKLAD_NET_NOTE=netNote;
+function offOn(){if(navigator.onLine){netNote('');try{fs.waitForPendingWrites().then(()=>{if(window.__offWrites){window.__offWrites=0;netNote('✓ Связь есть. Всё, что записали без интернета, отправлено.','ok',5000);}}).catch(()=>{});}catch(e){}}
+  else netNote('📴 Нет интернета. Можно работать дальше: всё сохранится на этом устройстве и отправится само, когда связь появится.','',0);}
+window.addEventListener('online',offOn);window.addEventListener('offline',offOn);document.addEventListener('DOMContentLoaded',()=>{if(!navigator.onLine)offOn();});
+const wDone=p=>{const off=!navigator.onLine;if(off)window.__offWrites=(window.__offWrites||0)+1;
+  p.catch(e=>{const c=String(e&&e.code||'');netNote('⚠️ Запись не сохранилась'+(/permission/.test(c)?': нет прав на это действие.':'. '+(e&&e.message||''))+' <a href="#" onclick="this.parentElement.hidden=true;return false" style="color:#fff">✕</a>','bad',12000);});
+  /* без связи не ждём сервера: на устройстве уже сохранено */
+  return Promise.race([p,new Promise(r=>setTimeout(r,off?250:10000))]);};
+try{const FD=firebase.firestore.DocumentReference.prototype,FC=firebase.firestore.CollectionReference.prototype;
+  for(const m of ['set','update','delete']){const o=FD[m];if(o)FD[m]=function(...a){return wDone(o.apply(this,a));};}
+  const oAdd=FC.add;
+  if(oAdd)FC.add=function(d){if(navigator.onLine)return oAdd.call(this,d);const ref=this.doc();return FD.set.call(ref,d).then(()=>ref);};
+}catch(e){}
 
 const lower=s=>String(s||'').trim().toLowerCase();
 const ACC=fs.doc('access/main');
@@ -218,7 +234,11 @@ auth.onAuthStateChanged(async u=>{
   }else fs.doc('people/'+u.uid).set({email,at:new Date().toISOString()},{merge:true}).catch(()=>{});
   /* потом доступ: новый аккаунт ничего не видит, пока владелец не даст права */
   let snap;
-  try{await u.getIdToken(true);snap=await ACC.get({source:'server'});}catch(e){if(e&&/permission/.test(e.code||'')){showPending(u,prof.name);return;}gate('<h2>Нет связи с базой</h2><p>Проверьте интернет и обновите страницу.</p>');return;}
+  try{await u.getIdToken(true);}catch(e){}
+  try{snap=await ACC.get({source:'server'});}catch(e){if(e&&/permission/.test(e.code||'')){showPending(u,prof.name);return;}
+    /* нет интернета: входим по сохранённым на устройстве правам */
+    try{const c=await ACC.get({source:'cache'});if(c.exists)snap=c;}catch(_){}
+    if(!snap){gate('<h2>Нет связи с базой</h2><p>Проверьте интернет и обновите страницу. Без интернета программа открывается, только если на этом устройстве в неё уже входили.</p>');return;}}
   if(!snap.exists){showPending(u,prof.name);return;}
   access=snap.data();role=roleOf(access,email);window.SKLAD_ROLE=role;
   if(role==='none'){showPending(u,prof.name);return;}

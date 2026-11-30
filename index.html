@@ -38,11 +38,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 09:29';</script>
-<script src="firebase-config.js?v=36fdbbd9"></script>
-<script src="shim.js?v=36fdbbd9"></script>
+<script>window.SKLAD_VERSION='30.11 09:33';</script>
+<script src="firebase-config.js?v=75a53c81"></script>
+<script src="shim.js?v=75a53c81"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='36fdbbd9',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='75a53c81',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -2830,8 +2830,26 @@ async function fullBackupData(){
   const doc=async p=>{try{const s=await rawdb.doc(p).get();return s.exists?s.data():null;}catch(e){return null;}};
   const [tasks,matops,buy,qc,clients,mats,taskSees]=await Promise.all([col('tasks'),col('matops'),col('buy'),col('qc'),col('clients'),doc('config/mats'),doc('config/taskSees')]);
   return {v:2,at:new Date().toISOString(),catalog:S.catalog,plan:S.plan||null,lists:S.lists||null,orders:allOrd().map(o=>({...o})),returns:S.returns.map(r=>({...r})),ops,tasks,matops,buy,qc,clients,mats,taskSees};}
-async function fileBackup(manual){if(!dl||!rawdb)return;try{const snap=await fullBackupData();const t=new Date();
-  await dl.save({filename:'Общий учёт копия '+t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())+'.json',data:JSON.stringify(snap)});ls.set('bk.file',todayStr());if(manual)toast('Копия скачана в папку «Загрузки»');if(S.view==='home')VIEWS.home.update();}
+/* та же копия в Excel: каждая таблица — отдельный лист (для просмотра; восстанавливается из .json) */
+function loadXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok();sc.onerror=()=>no(new Error('xlsx'));document.head.appendChild(sc);});}
+const XL_H={no:'№',d:'Дата',cli:'Клиент',firm:'Фирма',obj:'Объект',addr:'Адрес',phone:'Телефон',n:'Наименование',s:'Размер',q:'Количество',pcs:'Штук',c:'Категория',u:'Ед.',wh:'Склад',to:'Куда',st:'Состояние',sort:'Сорт',note:'Примечание',name:'Кто',who:'Кто делал',at:'Создано',upd:'Изменено',pay:'Оплата',total:'Сумма',paid:'Оплачено',due:'Срок',t:'Текст',type:'Тип',party:'Партия',batch:'Партия',f:'Форма',dec:'Решение',toName:'Кому',min:'Мин. запас',g:'Группа',inv:'Накладная',by:'Автор (код)',id:'Код записи'};
+function xlRows(list,extra){return (list||[]).map(o=>{const r={};if(extra)Object.assign(r,extra(o));for(const [k,v] of Object.entries(o||{})){if(k==='m')continue;const h=XL_H[k]||k;r[h]=v==null?'':typeof v==='object'?JSON.stringify(v):v;}return r;});}
+async function excelBackup(snap,fname){await loadXLSX();const X=window.XLSX;const wb=X.utils.book_new();
+  const add=(nm,rows)=>{if(rows&&rows.length)X.utils.book_append_sheet(wb,X.utils.json_to_sheet(rows),nm.slice(0,31));};
+  const st=o=>{try{return {'Статус':orderStatus(o)[0]};}catch(e){return {};}};
+  add('Заказы',xlRows(snap.orders.map(o=>{const c={...o};delete c.items;return c;}),st));
+  const it=[];for(const o of snap.orders)for(const i of (o.items||[]))it.push({'Заказ №':o.no,'Клиент':o.cli||o.firm||o.obj||'',...i});add('Позиции заказов',xlRows(it));
+  add('Возвраты',xlRows(snap.returns.map(r=>{const c={...r};return c;})));
+  const ops=[];for(const m in snap.ops)for(const o of snap.ops[m])ops.push(o);ops.sort((a,b)=>String(a.d).localeCompare(String(b.d)));add('Журнал склада',xlRows(ops));
+  const mn=id=>((snap.mats&&snap.mats.list)||[]).find(x=>x.id===id);
+  add('Материалы',xlRows((snap.mats&&snap.mats.list)||[]));
+  add('Журнал материалов',xlRows(snap.matops||[],o=>({'Материал':(mn(o.mid)||{}).n||''})));
+  add('Закупки',xlRows(snap.buy||[]));add('Задачи',xlRows(snap.tasks||[]));add('Клиенты',xlRows(snap.clients||[]));add('Формы качества',xlRows(snap.qc||[]));
+  const out=X.write(wb,{bookType:'xlsx',type:'array'});
+  await dl.save({filename:fname+'.xlsx',data:new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});}
+async function fileBackup(manual){if(!dl||!rawdb)return;try{const snap=await fullBackupData();const t=new Date();const fname='Общий учёт копия '+t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+  await dl.save({filename:fname+'.json',data:JSON.stringify(snap)});
+  try{await excelBackup(snap,fname);}catch(e){console.warn('excel backup',e);}ls.set('bk.file',todayStr());if(manual)toast('Копия скачана в папку «Загрузки»');if(S.view==='home')VIEWS.home.update();}
   catch(e){if(manual)toast('Не удалось сохранить копию');}}
 /* на компьютере владельца — сама, раз в день; на телефоне — кнопка на Главной */
 function fileBackupAuto(){if(!S.can||!S.can.full||ls.get('bk.file','')===todayStr())return;
@@ -4137,7 +4155,7 @@ function backupPanel(){
   if(!S.can.full)return '';
   const list=(S.bk&&S.bk.list)||[];
   let h='<div class="panel" style="margin-top:14px"><div class="panel-head" style="margin-bottom:8px"><h3>Резервные копии</h3>'+(!S.can.full?'':'<span><button type="button" class="ghost" data-bkfile>💾 Скачать полную копию файлом</button> <button type="button" class="ghost" id="bk-now">Сделать копию сейчас</button></span>')+'</div>'+
-    '<p class="note" style="margin:0 0 8px">Полная копия файлом (заказы, журнал, задачи, материалы, формы качества, клиенты) на компьютере владельца скачивается сама раз в день в папку «Загрузки». Последняя: '+(ls.get('bk.file','')?fmtDate(ls.get('bk.file','')):'ещё не было')+'.</p>'+
+    '<p class="note" style="margin:0 0 8px">Полная копия файлом (заказы, журнал, задачи, материалы, формы качества, клиенты) на компьютере владельца скачивается сама раз в день в папку «Загрузки» двумя файлами: Excel (.xlsx, чтобы смотреть) и .json (из него можно восстановить). Последняя: '+(ls.get('bk.file','')?fmtDate(ls.get('bk.file','')):'ещё не было')+'.</p>'+
     '<p class="note" style="margin:0 0 10px">Копия всех данных (заказы, возвраты, журнал, справочники, план) делается сама через несколько секунд после каждого изменения. Хранятся 5 последних: новая заменяет самую старую. Любую копию можно скачать файлом на компьютер или восстановить.</p>';
   if(!list.length)h+='<div class="muted">Копий пока нет. Первая появится после ближайшего изменения.</div>';
   else{h+='<div class="tbl-wrap"><table><thead><tr><th>Когда</th><th class="num">Заказов</th><th class="num">Возвратов</th><th class="num">Записей журнала</th><th></th></tr></thead><tbody>';
