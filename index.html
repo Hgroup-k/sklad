@@ -39,11 +39,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 14:14';</script>
-<script src="firebase-config.js?v=b30c5420"></script>
-<script src="shim.js?v=b30c5420"></script>
+<script>window.SKLAD_VERSION='30.11 14:25';</script>
+<script src="firebase-config.js?v=1dd8d12c"></script>
+<script src="shim.js?v=1dd8d12c"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='b30c5420',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='1dd8d12c',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -1860,6 +1860,8 @@ function startIssue(o){
   const whole=o.whole==='Весь заказ сразу';
   OV.mode='issue';
   OV.iss={mode:'',d:todayStr(),wh:WH_OUT.includes(ls.get('o.wh',''))?ls.get('o.wh',''):WH_OUT[0],lines:(o.items||[]).map((it,i)=>{const rest=Math.max(0,r2(it.q-issuedQ(o,i)));return {i,q:rest?String(rest).replace('.',','):'',sort:REQ.has(it.c)?ls.get('sort','Первый'):'',st:REQ.has(it.c)?(it.ex?'Эксклюзив':ls.get('st','Новая технология')):'',sb:'',rest};}).filter(l=>l.rest>0)};
+  /* выдача по С/Б — как оплатил клиент: всё по Б, всё по С или поровну с оплатой (Б и С) */
+  {const ps=paySB(o);const def=ps.b>0&&ps.c>0?'БС':ps.b>0?'Б':ps.c>0?'С':'';if(def)for(const l of OV.iss.lines){l.sb=def;if(def==='БС')l.shareB=ps.b/(ps.b+ps.c);}}
   renderIssue(o,whole);
 }
 function setIssueMode(m){const I=OV.iss;I.mode=m;for(const l of I.lines)l.q=m==='all'?String(l.rest).replace('.',','):'';}
@@ -1874,7 +1876,7 @@ function renderIssue(o){navPush('omode',()=>{openOrder(o.id);});
     '<div class="filters" style="margin:0"><label class="fld" style="max-width:220px"><span>Дата выдачи</span><input type="date" id="i-d" value="'+esc(I.d)+'" min="'+esc(o.d||'')+'" max="'+todayStr()+'"></label>'+
     '<label class="fld"><span>Выдаёт</span><input type="text" value="'+esc(myName())+'" readonly style="background:var(--sunk);max-width:200px"></label>'+
     '<label class="fld" style="flex:1;min-width:200px"><span>Кто принял (получатель)</span><input type="text" id="i-to" value="'+esc(I.to!=null?I.to:(o.obj||''))+'" list="i-tol" placeholder="клиент, водитель…" autocomplete="off"><datalist id="i-tol">'+[...new Set([o.obj,...(typeof emps==='function'?emps():[])].filter(Boolean))].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></label></div>'+
-    (sbOn(I.d)?'<div class="fld"><span>Продажа по (на весь заказ)</span><div class="chips" id="i-sball">'+SBS.map(x=>'<button type="button" class="chip" data-sball="'+x+'" aria-pressed="'+(I.lines.length&&I.lines.every(l=>l.sb===x))+'">'+x+'</button>').join('')+'</div><small class="muted">У позиции можно поменять или выбрать «Б и С», чтобы разделить её.</small></div>':'')+
+    (sbOn(I.d)?'<div class="fld"><span>Продажа по (на весь заказ)</span><div class="chips" id="i-sball">'+SBS.map(x=>'<button type="button" class="chip" data-sball="'+x+'" aria-pressed="'+(I.lines.length&&I.lines.every(l=>l.sb===x))+'">'+x+'</button>').join('')+'</div><small class="muted">У позиции можно поменять или выбрать «Б и С», чтобы разделить её.'+(sbPayOk()&&(paySB(o).b||paySB(o).c)?' По оплате клиента: Б '+money(paySB(o).b)+', С '+money(paySB(o).c)+' — выбрано так же.':'')+'</small></div>':'')+
     (I.mode==='part'?'<div style="margin:4px 0 8px"><button type="button" class="ghost" id="i-scan">📷 Сканировать коробку</button> <small class="muted">каждый скан добавляет одну коробку к нужной строке</small></div>':'')+
     '<div style="margin:4px 0 8px"><label class="ghost btnlike" style="cursor:pointer">📷 Фото выдачи<input type="file" accept="image/*" capture="environment" data-oph-add="issue" data-oid="'+esc(o.id)+'" data-d="'+esc(I.d)+'" hidden multiple></label> <small class="muted">'+((OPH.list[o.id]||[]).filter(x=>x.kind==='issue').length?'фото выдачи: '+(OPH.list[o.id]||[]).filter(x=>x.kind==='issue').length:'необязательно')+'</small></div>'+
     '<p class="muted" style="margin:0;font-size:13px">'+(I.mode==='all'?'Выдаётся всё, что осталось по заказу.':'Впишите, сколько выдаёте сейчас. Пустые строки не выдаются. Метраж округлится до целых плиток.')+'</p><div class="issue">';
@@ -1914,6 +1916,9 @@ async function doIssue(o){
   if(issuing)return;readIssue();
   const I=OV.iss;const err=m=>{const e=$('i-err');e.textContent=m;e.hidden=!m;};
   const lines=I.lines.map(l=>({...l,qn:parseQ(l.q)})).filter(l=>String(l.q).trim()!=='');
+  for(const l of lines)if(l.sb==='БС'&&!String(l.qb||'').trim()&&l.shareB>0&&l.shareB<1&&l.qn>0){const it=o.items[l.i];const raw=l.qn*l.shareB;
+    let qb=unit(it.c)==='м²'?roundArea(it.c,it.s||'',raw).q:unit(it.c)==='шт.'?Math.round(raw):r2(raw);qb=r2(Math.min(qb,l.qn));
+    if(!(qb>0))l.sb='С';else if(qb>=l.qn-1e-9)l.sb='Б';else l.qb=String(qb);}
   if(lines.some(l=>!(l.qn>=0)))return err('Проверьте количества: только числа.');
   const go_=lines.filter(l=>l.qn>0);
   if(!go_.length)return err('Впишите, сколько выдаёте.');
@@ -3241,28 +3246,61 @@ function ppTotal(o){return r2((o.items||[]).reduce((a,it,i)=>a+(o.prices&&o.pric
 function payPanel(o,ro){const st=payState(o);const t=Number(o.total)||0;const p=paidSum(o);
   return '<div class="panel" style="margin-top:12px"><div class="panel-head"><h3>💰 Оплата</h3>'+(st?'<span class="badge '+st[1]+'">'+st[0]+'</span>':'')+'</div>'+
     '<p style="margin:0 0 8px">Сумма заказа: <b>'+(t?money(t):'не указана')+'</b> · оплачено: <b>'+money(p)+'</b>'+(t?' · долг: <b class="'+(debtOf(o)>0?'warn':'')+'">'+money(debtOf(o))+'</b>':'')+'</p>'+
-    ((o.pays||[]).length?'<div class="tbl-wrap"><table><tbody>'+(o.pays||[]).map((x,i)=>'<tr><td>'+fmtDate(x.d)+'</td><td class="num"><b>'+money(x.sum)+'</b></td><td>'+esc(x.how||'')+'</td><td class="muted">'+esc(x.note||'')+' '+esc(x.by||'')+'</td><td>'+(ro?'':'<button type="button" class="link" data-pay-del="'+i+'" data-o="'+esc(o.id)+'">✕</button>')+'</td></tr>').join('')+'</tbody></table></div>':'')+
+    ((o.pays||[]).length?'<div class="tbl-wrap"><table><tbody>'+(o.pays||[]).map((x,i)=>'<tr><td>'+fmtDate(x.d)+'</td><td class="num"><b>'+money(x.sum)+'</b>'+(sbPayOk()&&!ro?' <select data-pay-v="'+i+'" data-o="'+esc(o.id)+'" data-noman style="padding:1px 4px;font-size:12px">'+opt('?','С/Б?',x.v||'?')+opt('Б','Б',x.v||'?')+opt('С','С',x.v||'?')+'</select>':payVBadge(x))+'</td><td>'+esc(x.how||'')+'</td><td class="muted">'+esc(x.note||'')+' '+esc(x.by||'')+'</td><td>'+(ro?'':'<button type="button" class="link" data-pay-del="'+i+'" data-o="'+esc(o.id)+'">✕</button>')+'</td></tr>').join('')+'</tbody></table></div>':'')+
+    (overOf(o)>0?'<p style="margin:4px 0">'+(o.cancel?'Заказ отменён, оплачено':'Переплата')+': <b>'+money(overOf(o))+'</b> → аванс клиента'+(o.cancel?'':' (видно в «Клиенты и долги», можно списать на другие заказы)')+'</p>'+(ro?'':'<button type="button" class="ghost" data-pay-ref="'+esc(o.id)+'" style="margin:4px 0">↩ Вернуть клиенту '+money(overOf(o))+'</button>'):'')+
     (!ro&&debtOf(o)>0?'<button type="button" class="ghost" data-pay-full="'+esc(o.id)+'" style="margin:4px 0">✓ Оплачено полностью (+'+money(debtOf(o))+')</button>':'')+
     (ro?'':'<details class="pprice"'+(o.prices?'':'')+'><summary>🧮 Цены по позициям → сумма заказа посчитается сама</summary><div class="tbl-wrap"><table><thead><tr><th>Позиция</th><th class="num">Кол-во</th><th class="num">Цена за ед., лей</th><th class="num">Сумма</th></tr></thead><tbody>'+
       (o.items||[]).map((it,i)=>{const pr=o.prices&&o.prices[i]!=null?o.prices[i]:'';return '<tr><td>'+esc(it.n)+(it.s?' '+esc(it.s):'')+'</td><td class="num">'+fmt(it.q)+' '+esc(unit(it.c))+'</td><td class="num"><input type="text" inputmode="decimal" data-pp="'+i+'" data-q="'+(Number(it.q)||0)+'" value="'+esc(pr!==''?String(pr).replace('.',','):'')+'" style="max-width:100px;text-align:right"></td><td class="num" data-pps="'+i+'">'+(pr!==''?money(r2(pr*(Number(it.q)||0))):'—')+'</td></tr>';}).join('')+
       '</tbody></table></div><p style="margin:6px 0">Итого: <b id="pp-tot">'+money(ppTotal(o))+'</b> <button type="button" class="primary" data-pp-save="'+esc(o.id)+'">Сохранить цены и сумму</button></p></details>')+
     (ro?'':'<div class="filters" style="margin-top:8px"><label class="fld"><span>Сумма заказа, лей</span><input type="text" inputmode="decimal" id="pay-total" value="'+esc(t?String(t).replace('.',','):'')+'" style="max-width:130px"></label><label class="fld"><span>&nbsp;</span><button type="button" class="ghost" data-pay-total="'+esc(o.id)+'">Сохранить сумму</button></label></div>'+
-      '<div class="filters"><label class="fld"><span>Оплата, лей</span><input type="text" inputmode="decimal" id="pay-sum" style="max-width:120px"></label><label class="fld"><span>Как</span><select id="pay-how">'+oc(PAY,o.pay||'').map(x=>opt(x,x,o.pay||'')).join('')+'</select></label><label class="fld"><span>Дата</span><input type="date" id="pay-d" value="'+todayStr()+'" max="'+todayStr()+'"></label><label class="fld"><span>Примечание</span><input type="text" id="pay-note"></label><label class="fld"><span>&nbsp;</span><button type="button" class="primary" data-pay-add="'+esc(o.id)+'">+ Оплата</button></label></div>')+'</div>';}
+      '<div class="filters"><label class="fld"><span>Оплата, лей</span><input type="text" inputmode="decimal" id="pay-sum" style="max-width:120px"></label><label class="fld"><span>Как</span><select id="pay-how">'+oc(PAY,o.pay||'').map(x=>opt(x,x,o.pay||'')).join('')+'</select></label>'+payVSel('pay-v',(o.pays||[]).length?(o.pays[o.pays.length-1].v||'?'):'?')+'<label class="fld"><span>Дата</span><input type="date" id="pay-d" value="'+todayStr()+'" max="'+todayStr()+'"></label><label class="fld"><span>Примечание</span><input type="text" id="pay-note"></label><label class="fld"><span>&nbsp;</span><button type="button" class="primary" data-pay-add="'+esc(o.id)+'">+ Оплата</button></label></div>')+'</div>';}
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.pp==null)return;let tot=0;document.querySelectorAll('[data-pp]').forEach(x=>{const v=parseQ(x.value);const sm=document.querySelector('[data-pps="'+x.dataset.pp+'"]');if(v>=0&&x.value.trim()!==''){const z=r2(v*Number(x.dataset.q));tot+=z;if(sm)sm.textContent=money(z);}else if(sm)sm.textContent='—';});const T=$('pp-tot');if(T)T.textContent=money(r2(tot));});
 document.addEventListener('click',async e=>{const t=e.target;let b;
   if((b=t.closest('[data-pp-save]'))){const o=allOrd().find(z=>z.id===b.dataset.ppSave);if(!o)return;const pr={};let bad=false;document.querySelectorAll('[data-pp]').forEach(x=>{const v=x.value.trim();if(!v)return;const n=parseQ(v);if(!(n>=0)){bad=true;return;}pr[x.dataset.pp]=r2(n);});
     if(bad){toast('Цены — только числа');return;}const tot=ppTotal({...o,prices:pr});try{await db.doc('orders/'+o.id).update({prices:pr,total:tot});toast('Сумма заказа: '+money(tot));}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-pay-full]'))){const o=allOrd().find(z=>z.id===b.dataset.payFull);if(!o)return;const d=debtOf(o);if(!(d>0))return;if(!sure('Записать оплату '+money(d)+'?'))return;
-    const np={d:todayStr(),sum:d,how:o.pay||'',note:'остаток',by:myName(),at:new Date().toISOString()};try{await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayUnion(np)});toast('Оплачено полностью');}catch(x){toast(dbErr(x));}return;}
+    const np={d:todayStr(),sum:d,...($('pay-v')?{v:$('pay-v').value}:{}),how:o.pay||'',note:'остаток',by:myName(),at:new Date().toISOString()};try{await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayUnion(np)});toast('Оплачено полностью');}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-pay-total]'))){const v=parseQ($('pay-total').value);if(!(v>=0)){toast('Впишите сумму числом');return;}try{await db.doc('orders/'+b.dataset.payTotal).update({total:r2(v)});toast('Сумма сохранена');}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-pay-add]'))){const o=allOrd().find(z=>z.id===b.dataset.payAdd);if(!o)return;const v=parseQ($('pay-sum').value);if(!(v>0)){toast('Впишите сумму оплаты');return;}
-    const p={d:$('pay-d').value||todayStr(),sum:r2(v),how:$('pay-how').value,note:$('pay-note').value.trim(),by:myName(),at:new Date().toISOString()};
+    const p={d:$('pay-d').value||todayStr(),sum:r2(v),...($('pay-v')?{v:$('pay-v').value}:{}),how:$('pay-how').value,note:$('pay-note').value.trim(),by:myName(),at:new Date().toISOString()};
     try{await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayUnion(p)});toast('Оплата записана');}catch(x){toast(dbErr(x));}return;}
-  if((b=t.closest('[data-pay-del]'))){const o=allOrd().find(z=>z.id===b.dataset.o);if(!o||!sure('Удалить эту оплату?'))return;const x=(o.pays||[])[Number(b.dataset.payDel)];if(!x)return;try{await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayRemove(x)});}catch(x){toast(dbErr(x));}return;}
+  if((b=t.closest('[data-pay-del]'))){const o=allOrd().find(z=>z.id===b.dataset.o);if(!o)return;const x=(o.pays||[])[Number(b.dataset.payDel)];if(!x)return;
+    const c=x.cp?CL.list.find(z=>(z.pays||[]).some(p=>p.id===x.cp)):null;const p=c&&(c.pays||[]).find(q=>q.id===x.cp);
+    if(p){if(!sure('Удалить? Это часть '+(p.refund?'возврата':'оплаты')+' клиента от '+fmtDate(p.d)+' ('+money(p.sum)+') — отменится вся она, в истории клиента тоже.'))return;try{await cpCancel(c,p);toast('Отменено');}catch(z){toast(dbErr(z));}return;}
+    if(!sure('Удалить эту оплату?'))return;try{await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayRemove(x)});}catch(x){toast(dbErr(x));}return;}
+  if((b=t.closest('[data-pay-ref]'))){const o=allOrd().find(z=>z.id===b.dataset.payRef);if(!o)return;const ov=overOf(o);if(!(ov>0))return;const c=cliOfOrder(o);const lim=c?Math.min(ov,cliAdv(c)):ov;
+    if(!(lim>0.005)){toast('Эта переплата уже списана на другие заказы клиента');return;}
+    if(!sure('Вернуть клиенту '+money(lim)+'?'))return;try{const n=await cpRefund(c,o,lim,o.pay||'Наличкой','');toast('Возвращено клиенту: '+money(n));}catch(z){toast(dbErr(z));}return;}
 });
+/* поменять С/Б у уже внесённой оплаты (и у записи клиента, если оплата пришла через клиента) */
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||t.dataset.payV==null)return;const o=allOrd().find(z=>z.id===t.dataset.o);if(!o)return;const i=Number(t.dataset.payV);const x=(o.pays||[])[i];if(!x)return;const v=t.value;
+  try{if(x.cp){for(const c of CL.list){const pp=(c.pays||[]).find(q=>q.id===x.cp);if(!pp)continue;await db.doc('clients/'+c.id).update({pays:(c.pays||[]).map(q=>q.id===x.cp?{...q,v}:q)});
+        for(const al of pp.al||[]){const oo=allOrd().find(z=>z.id===al.o);if(oo)await db.doc('orders/'+oo.id).update({pays:(oo.pays||[]).map(q=>q.cp===x.cp?{...q,v}:q)});}break;}}
+    else await db.doc('orders/'+o.id).update({pays:(o.pays||[]).map((q,j)=>j===i?{...q,v}:q)});toast('Оплата по '+(v==='?'?'— пока не знаю':v));}catch(z){toast(dbErr(z));}});
 /* оплата долга клиента: сумма распределяется по неоплаченным заказам (с самых старых или вручную); лишнее — аванс.
    история — в clients/{id}.pays:[{id,d,sum,how,note,by,at,al:[{o,no,s}],adv,fromAdv}]; в заказ пишется оплата с cp=id */
-function cliAdv(c){return Math.max(0,r2((c.pays||[]).reduce((a,p)=>a+(Number(p.adv)||0),0)));}
+/* переплата по заказу (оплачено больше суммы, или заказ отменён после оплаты) — это аванс клиента */
+/* С/Б у оплат: как заплатил клиент (видят владелец и те, у кого есть «С/Б за месяц») */
+function sbPayOk(){return S.isOwner||tabOk('sbrep');}
+function payVSel(id,cur,attr){if(!sbPayOk())return '';cur=cur||'?';return '<label class="fld"><span>Оплата по</span><select id="'+id+'" '+(attr||'')+' data-noman>'+opt('?','Пока не знаю',cur)+opt('Б','Б',cur)+opt('С','С',cur)+'</select></label>';}
+const payVBadge=x=>sbPayOk()&&(x.v==='Б'||x.v==='С')?' <span class="badge" style="font-size:11px">'+x.v+'</span>':'';
+function paySB(o){let b=0,c=0;for(const p of o.pays||[]){const x=Number(p.sum)||0;if(p.v==='Б')b+=x;else if(p.v==='С')c+=x;}return {b:Math.max(0,r2(b)),c:Math.max(0,r2(c))};}
+function overOf(o){const p=paidSum(o);if(!(p>0.005))return 0;if(o.cancel)return p;const t=Number(o.total)||0;if(!t)return 0;return Math.max(0,r2(p-t));}
+function cliOver(c){return r2(cliOrders(c).reduce((a,o)=>a+overOf(o),0));}
+function cliAdv(c){return Math.max(0,r2((c.pays||[]).reduce((a,p)=>a+(Number(p.adv)||0),0)+cliOver(c)));}
+function cliOfOrder(o){return cliAll().find(c=>cliOrders(c).some(x=>x.id===o.id))||null;}
+const cpId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* вернуть клиенту аванс: сначала из переплат по заказам (в заказ пишется минус), остальное — из аванса оплат клиента */
+async function cpRefund(c,o0,amt,how,note){const at=new Date().toISOString();
+  if(!c){if(!o0)return 0;const x=r2(Math.min(amt,overOf(o0)));if(!(x>0))return 0;await db.doc('orders/'+o0.id).update({pays:firebase.firestore.FieldValue.arrayUnion({d:todayStr(),sum:-x,how,note:'возврат переплаты клиенту'+(note?' · '+note:''),by:myName(),at,refund:true})});return x;}
+  const use=r2(Math.min(amt,cliAdv(c)));if(!(use>0))return 0;let rest=use;const al=[];
+  const os=cliOrders(c).filter(o=>overOf(o)>0).sort((a,b)=>(o0&&a.id===o0.id?-1:0)-(o0&&b.id===o0.id?-1:0)||String(a.d||'').localeCompare(String(b.d||'')));
+  for(const o of os){if(rest<=0.005)break;const x=r2(Math.min(rest,overOf(o)));al.push({o,s:-x});rest=r2(rest-x);}
+  const entry={id:cpId(),d:todayStr(),sum:-use,how,note:(note||'').trim(),by:myName(),at,al:al.map(x=>({o:x.o.id,no:x.o.no||'',s:x.s})),adv:-Math.max(0,rest),refund:true};
+  await cpWrite({c},entry,al);return use;}
+/* отменить запись истории клиента целиком (и её части в заказах) */
+async function cpCancel(c,p){for(const x of p.al||[]){const o=allOrd().find(z=>z.id===x.o);const op=o&&(o.pays||[]).find(z=>z.cp===p.id);if(op)await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayRemove(op)});}
+  if(c&&c.id)await db.doc('clients/'+c.id).update({pays:firebase.firestore.FieldValue.arrayRemove(p)});}
 function cliDebtOrd(os){return os.filter(o=>debtOf(o)>0).sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||String(a.no||'').localeCompare(String(b.no||''),'ru',{numeric:true}));}
 function cpAlloc(os,sum,P){const L=cliDebtOrd(os);let rest=r2(sum);const al=[];let over=false;
   if(P.mode==='man'){for(const o of L){if(!P.ck[o.id])continue;const want=P.am[o.id]!=null&&P.am[o.id]!==''?parseQ(P.am[o.id]):debtOf(o);if(!(want>0))continue;const x=r2(Math.min(want,debtOf(o)));al.push({o,s:x});rest=r2(rest-x);}if(rest<-0.005)over=true;}
@@ -3274,18 +3312,28 @@ function cpPrev(os,sum,P){if(!(sum>0))return '<p class="muted" style="margin:6px
     (r.rest>0?'<li>Остаётся <b>'+money(r.rest)+'</b> → аванс клиента (спишется на следующие заказы кнопкой «Списать с аванса»)</li>':'')+(!r.al.length&&!r.rest?'<li>Ничего не выбрано.</li>':'')+'</ul>';}
 function cliPayBox(sel,ro){const c=sel.c;const adv=cliAdv(c);const L=cliDebtOrd(sel.os);const P=CL.pay&&CL.pay.k===cliKey(c.n)?CL.pay:null;let h='';
   if(!ro){h+='<div class="actions" style="margin:6px 0 10px">'+(P?'':'<button type="button" class="primary" data-cp-open>💰 Принять оплату</button>')+
-    (adv>0&&sel.debt>0?'<button type="button" class="ghost" data-cp-adv>Списать с аванса '+money(Math.min(adv,sel.debt))+'</button>':'')+'</div>';
+    (adv>0&&sel.debt>0?'<button type="button" class="ghost" data-cp-adv>Списать с аванса '+money(Math.min(adv,sel.debt))+'</button>':'')+(adv>0?'<button type="button" class="ghost" data-cp-ref>↩ Вернуть аванс клиенту</button>':'')+'</div>';
     if(P){h+='<div class="panel" id="cp-box" style="margin:0 0 12px;background:var(--bg2,transparent)"><div class="panel-head"><h3>💰 Оплата от клиента</h3><button type="button" class="link" data-cp-x>✕</button></div>'+
-      '<div class="filters"><label class="fld"><span>Сумма, лей</span><input type="text" inputmode="decimal" id="cp-sum" data-cpf="sum" value="'+esc(P.sum||'')+'" style="max-width:130px"></label><label class="fld"><span>Как</span><select id="cp-how" data-cpf="how">'+oc(PAY,P.how||'').map(x=>opt(x,x,P.how||'')).join('')+'</select></label><label class="fld"><span>Дата</span><input type="date" id="cp-d" data-cpf="d" value="'+esc(P.d||todayStr())+'" max="'+todayStr()+'"></label><label class="fld"><span>Примечание</span><input type="text" id="cp-note" data-cpf="note" value="'+esc(P.note||'')+'"></label></div>'+
+      '<div class="filters"><label class="fld"><span>Сумма, лей</span><input type="text" inputmode="decimal" id="cp-sum" data-cpf="sum" value="'+esc(P.sum||'')+'" style="max-width:130px"></label><label class="fld"><span>Как</span><select id="cp-how" data-cpf="how">'+oc(PAY,P.how||'').map(x=>opt(x,x,P.how||'')).join('')+'</select></label>'+payVSel('cp-v',P.v,'data-cpf="v"')+'<label class="fld"><span>Дата</span><input type="date" id="cp-d" data-cpf="d" value="'+esc(P.d||todayStr())+'" max="'+todayStr()+'"></label><label class="fld"><span>Примечание</span><input type="text" id="cp-note" data-cpf="note" value="'+esc(P.note||'')+'"></label></div>'+
       '<div class="fld"><span>На какие заказы</span><div class="chips"><button type="button" class="chip" data-cp-mode="auto" aria-pressed="'+(P.mode!=='man')+'">Автоматически, с самых старых</button><button type="button" class="chip" data-cp-mode="man" aria-pressed="'+(P.mode==='man')+'">Вручную</button></div></div>'+
       (P.mode==='man'?(L.length?'<div class="tbl-wrap"><table><thead><tr><th></th><th>Заказ</th><th>Дата</th><th class="num">Долг</th><th class="num">Оплатить, лей</th></tr></thead><tbody>'+L.map(o=>'<tr><td><input type="checkbox" data-cp-ck="'+esc(o.id)+'"'+(P.ck[o.id]?' checked':'')+'></td><td>№'+esc(o.no)+' '+esc(o.obj||'')+'</td><td>'+fmtDate(o.d)+'</td><td class="num">'+fmt(debtOf(o))+'</td><td class="num"><input type="text" inputmode="decimal" data-cp-am="'+esc(o.id)+'" value="'+esc(P.am[o.id]!=null?P.am[o.id]:'')+'" placeholder="'+esc(String(debtOf(o)).replace('.',','))+'" style="max-width:100px;text-align:right"></td></tr>').join('')+'</tbody></table></div><p class="muted" style="font-size:13px;margin:4px 0">Отметьте заказы. Пустое поле — оплатить долг заказа полностью.</p>':'<p class="muted">Неоплаченных заказов нет — вся сумма пойдёт в аванс.</p>'):'')+
       '<div id="cp-prev">'+cpPrev(sel.os,parseQ(P.sum),P)+'</div><div class="actions"><button type="button" class="primary" data-cp-save>Записать оплату</button><button type="button" class="ghost" data-cp-x>Отмена</button></div></div>';}}
-  const ps=(c.pays||[]).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  if(ps.length||adv>0)h+='<details class="cp-hist"'+(ps.length<6?' open':'')+'><summary><b>История оплат клиента</b>'+(adv>0?' · аванс: <b>'+money(adv)+'</b>':'')+'</summary>'+(ps.length?'<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th class="num">Сумма</th><th>Как</th><th>На что пошло</th><th>Кто</th><th></th></tr></thead><tbody>'+ps.map(p=>'<tr><td>'+fmtDate(p.d)+'</td><td class="num"><b>'+(p.fromAdv?'из аванса':money(p.sum))+'</b></td><td>'+esc(p.how||'')+'</td><td class="wrap">'+(p.al||[]).map(x=>'№'+esc(x.no)+' — '+fmt(x.s)).join('; ')+(Number(p.adv)>0?((p.al||[]).length?'; ':'')+'в аванс '+fmt(p.adv):'')+(p.note?' <span class="muted">'+esc(p.note)+'</span>':'')+'</td><td class="muted">'+esc(p.by||'')+'</td><td>'+(ro?'':'<button type="button" class="link" data-cp-del="'+esc(p.id)+'" title="Отменить эту оплату">✕</button>')+'</td></tr>').join('')+'</tbody></table></div>':'')+'</details>';
+  /* одна история: оплаты через клиента + оплаты, внесённые прямо в заказах */
+  const ps=(c.pays||[]).map(p=>({...p,_k:'cp'}));
+  for(const o of cliOrders(c))(o.pays||[]).forEach((x,i)=>{if(!x.cp)ps.push({...x,_k:'o',_o:o,_i:i});});
+  ps.sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))||String(b.at||'').localeCompare(String(a.at||'')));
+  const ovs=cliOrders(c).filter(o=>overOf(o)>0);
+  const what=p=>{if(p._k==='o'){const ov=overOf(p._o);return '№'+esc(p._o.no)+' <span class="muted">(внесено в заказе)</span>'+(Number(p.sum)<0?' — возврат клиенту':'')+(ov>0&&Number(p.sum)>0?' <span class="badge part">переплата '+fmt(ov)+' → аванс</span>':'');}
+    if(p.refund)return 'возврат аванса клиенту'+((p.al||[]).length?': '+(p.al||[]).map(x=>'№'+esc(x.no)+' '+fmt(x.s)).join('; '):'');
+    return (p.al||[]).map(x=>'№'+esc(x.no)+' — '+fmt(x.s)).join('; ')+(Number(p.adv)>0?((p.al||[]).length?'; ':'')+'в аванс '+fmt(p.adv):'');};
+  const sumTxt=p=>(p.fromAdv?'из аванса':'<span class="'+(Number(p.sum)<0?'warn':'')+'">'+money(p.sum)+'</span>')+payVBadge(p);
+  if(ps.length||adv>0)h+='<details class="cp-hist"'+(ps.length<6?' open':'')+'><summary><b>История оплат клиента</b>'+(adv>0?' · аванс: <b>'+money(adv)+'</b>':'')+'</summary>'+
+    (ovs.length?'<p class="muted" style="margin:6px 0;font-size:13px">В аванс входят переплаты по заказам: '+ovs.map(o=>'№'+esc(o.no)+(o.cancel?' (отменён)':'')+' — '+fmt(overOf(o))).join('; ')+'.</p>':'')+
+    (ps.length?'<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th class="num">Сумма</th><th>Как</th><th>На что пошло</th><th>Кто</th><th></th></tr></thead><tbody>'+ps.map(p=>'<tr><td>'+fmtDate(p.d)+'</td><td class="num"><b>'+sumTxt(p)+'</b></td><td>'+esc(p.how||'')+'</td><td class="wrap">'+what(p)+(p.note&&p._k==='cp'?' <span class="muted">'+esc(p.note)+'</span>':'')+'</td><td class="muted">'+esc(p.by||'')+'</td><td>'+(ro?'':p._k==='cp'?'<button type="button" class="link" data-cp-del="'+esc(p.id)+'" title="Отменить эту запись">✕</button>':'<button type="button" class="link" data-cp-deld="'+esc(p._o.id)+'|'+p._i+'" title="Удалить эту оплату из заказа">✕</button>')+'</td></tr>').join('')+'</tbody></table></div>':'')+'</details>';
   return h;}
 function cpSel(){const r=CL.sel&&cliAll().find(c=>cliKey(c.n)===CL.sel);if(!r)return null;const os=cliOrders(r).filter(o=>!o.pre);return {c:r,os,debt:r2(os.reduce((a,o)=>a+debtOf(o),0))};}
 async function cpWrite(sel,entry,al){const c=sel.c;
-  for(const x of al){const np={d:entry.d,sum:x.s,how:entry.how,note:(entry.fromAdv?'из аванса клиента':'оплата долга клиента')+(entry.note?' · '+entry.note:''),by:entry.by,at:entry.at,cp:entry.id};
+  for(const x of al){const np={d:entry.d,sum:x.s,...(entry.v?{v:entry.v}:{}),how:entry.how,note:(entry.refund?'возврат клиенту (аванс)':entry.fromAdv?'из аванса клиента':'оплата долга клиента')+(entry.note?' · '+entry.note:''),by:entry.by,at:entry.at,cp:entry.id};
     await db.doc('orders/'+x.o.id).update({pays:firebase.firestore.FieldValue.arrayUnion(np)});}
   if(c.id)await db.doc('clients/'+c.id).update({pays:firebase.firestore.FieldValue.arrayUnion(entry)});
   else await db.collection('clients').add({n:c.n,phone:'',email:'',firm:'',addr:'',note:'',at:entry.at,upd:entry.at,by:S.me||'',pays:[entry]});}
@@ -3300,7 +3348,7 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest('#cli
   if((b=t.closest('[data-cp-mode]'))){CL.pay.mode=b.dataset.cpMode;VIEWS.clients.update();return;}
   if(t.closest('[data-cp-save]')){const sel=cpSel();const P=CL.pay;if(!sel||!P)return;const sum=parseQ(P.sum);if(!(sum>0)){toast('Впишите сумму оплаты');return;}
     const r=cpAlloc(sel.os,sum,P);if(r.over){toast('По заказам выходит больше, чем сумма оплаты');return;}
-    const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:P.d||todayStr(),sum:r2(sum),how:P.how||($('cp-how')&&$('cp-how').value)||'',note:(P.note||'').trim(),by:myName(),at:new Date().toISOString(),al:r.al.map(x=>({o:x.o.id,no:x.o.no||'',s:x.s})),adv:r.rest};
+    const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:P.d||todayStr(),sum:r2(sum),...(sbPayOk()?{v:P.v||($('cp-v')&&$('cp-v').value)||'?'}:{}),how:P.how||($('cp-how')&&$('cp-how').value)||'',note:(P.note||'').trim(),by:myName(),at:new Date().toISOString(),al:r.al.map(x=>({o:x.o.id,no:x.o.no||'',s:x.s})),adv:r.rest};
     const btn=t.closest('[data-cp-save]');btn.disabled=true;
     try{await cpWrite(sel,entry,r.al);CL.pay=null;if(document.activeElement)document.activeElement.blur();toast('Оплата записана: '+money(sum)+(r.al.length?' · заказов: '+r.al.length:'')+(r.rest>0?' · аванс '+money(r.rest):''));VIEWS.clients.update();}
     catch(x){btn.disabled=false;toast(dbErr(x));}return;}
@@ -3309,9 +3357,13 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest('#cli
     const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:todayStr(),sum:0,how:'аванс',note:'',by:myName(),at:new Date().toISOString(),al:r.al.map(x=>({o:x.o.id,no:x.o.no||'',s:x.s})),adv:-spent,fromAdv:true};
     try{await cpWrite(sel,entry,r.al);toast('Списано из аванса: '+money(spent));}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-cp-del]'))){const sel=cpSel();if(!sel)return;const p=(sel.c.pays||[]).find(z=>z.id===b.dataset.cpDel);if(!p)return;
-    if(!sure('Отменить эту оплату? Она уберётся и из заказов, долг вернётся.'))return;
-    try{for(const x of p.al||[]){const o=allOrd().find(z=>z.id===x.o);const op=o&&(o.pays||[]).find(z=>z.cp===p.id);if(op)await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayRemove(op)});}
-      await db.doc('clients/'+sel.c.id).update({pays:firebase.firestore.FieldValue.arrayRemove(p)});toast('Оплата отменена');}catch(x){toast(dbErr(x));}return;}
+    if(!sure(p.refund?'Отменить этот возврат? Аванс клиента вернётся.':'Отменить эту оплату? Она уберётся и из заказов, долг вернётся.'))return;
+    try{await cpCancel(sel.c,p);toast(p.refund?'Возврат отменён':'Оплата отменена');}catch(x){toast(dbErr(x));}return;}
+  if((b=t.closest('[data-cp-deld]'))){const [oid,i]=b.dataset.cpDeld.split('|');const o=allOrd().find(z=>z.id===oid);const x=o&&(o.pays||[])[Number(i)];if(!x||!sure('Удалить эту оплату из заказа №'+o.no+'?'))return;
+    try{await db.doc('orders/'+o.id).update({pays:firebase.firestore.FieldValue.arrayRemove(x)});toast('Оплата удалена');}catch(z){toast(dbErr(z));}return;}
+  if(t.closest('[data-cp-ref]')){const sel=cpSel();if(!sel)return;const adv=cliAdv(sel.c);if(!(adv>0))return;
+    const v=await askVal('Сколько вернуть клиенту, лей (аванс '+fmt(adv)+')?',String(adv).replace('.',','));if(v==null)return;const a=parseQ(v);if(!(a>0)){toast('Впишите сумму числом');return;}if(a>adv+0.005){toast('Больше аванса ('+money(adv)+') вернуть нельзя');return;}
+    try{const n=await cpRefund(sel.c,null,a,'Наличкой','');toast('Возвращено клиенту: '+money(n));VIEWS.clients.update();}catch(x){toast(dbErr(x));}return;}
 });
 /* клиенты: из справочника клиентов и из названий в заказах */
 function cliAll(){const m=new Map();for(const c of CL.list)m.set(cliKey(c.n),{...c});
