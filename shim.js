@@ -28,6 +28,48 @@ try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});}catch(e){}
 
 const lower=s=>String(s||'').trim().toLowerCase();
 const ACC=fs.doc('access/main');
+const KICK=fs.doc('config/kick');
+/* выход на всех устройствах и удаление аккаунтов (config/kick: all — все, u — один человек, del — удалённые аккаунты) */
+const tms=v=>v&&v.toMillis?v.toMillis():v?Date.parse(v)||0:0;
+async function selfDestruct(u){gate('<h2>Аккаунт удалён</h2><p>Этот аккаунт удалён владельцем программы. Войти в него больше нельзя.</p>');
+  try{const ps=await fs.doc('people/'+u.uid).get();const un=ps.exists&&ps.data().uname;if(un)await fs.doc('unames/'+un).delete().catch(()=>{});}catch(e){}
+  await fs.doc('people/'+u.uid).delete().catch(()=>{});await fs.doc('push/'+u.uid).delete().catch(()=>{});
+  try{await u.delete();}catch(e){}try{await auth.signOut();}catch(e){}
+  gate('<h2>Аккаунт удалён</h2><p>Этот аккаунт удалён владельцем программы. Войти в него больше нельзя.</p>');}
+function watchKick(u,email){KICK.onSnapshot(s=>{if(!s.exists||s.metadata.hasPendingWrites)return;const k=s.data()||{};const cu=auth.currentUser;if(!cu)return;
+  if(k.del&&k.del[email]){selfDestruct(cu);return;}
+  const li=Date.parse(cu.metadata&&cu.metadata.lastSignInTime)||0;
+  const a=k.all||{};const all=tms(a.at)>li&&a.except!==cu.uid&&role!=='owner';const one=tms((k.u||{})[cu.uid])>li&&role!=='owner';
+  if(all||one){gate('<h2>Выход</h2><p>Вас вышли из программы на всех устройствах. Войдите снова.</p>');setTimeout(()=>auth.signOut(),1200);}},()=>{});}
+function canKick(){if(role==='owner'||role==='editor')return true;const a=access||{};const k=Object.keys(a.perms||{}).find(x=>lower(x)===lower(me&&me.email));return !!(k&&a.perms[k].kick==='edit');}
+let UIDS={},UNS={};
+function openAccounts(){let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';document.body.appendChild(d);}
+  const own=role==='owner';const myE=lower(me.email);
+  fs.collection('people').get().then(q=>{const L=[];q.forEach(x=>{const v=x.data();if(v.email)L.push({uid:x.id,email:lower(v.email),name:v.name||'',uname:v.uname||''});});
+    KICK.get().then(ks=>{const k=ks.exists?ks.data():{};const del=Object.keys(k.del||{});
+      L.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ru'));
+      const S2=(id,txt,cls)=>'<button type="button" class="'+(cls||'ghost')+' sa-b" '+id+'>'+txt+'</button>';
+      d.innerHTML='<div class="ag-card" style="max-width:560px;text-align:left"><div class="panel-head" style="margin-bottom:8px"><h2>Аккаунты</h2><button type="button" class="link" id="sa-x">Закрыть</button></div>'+
+        '<p class="muted" style="margin:0 0 10px;font-size:13px"><b>Выйти</b> — человека выкинет из программы на всех его телефонах и компьютерах, пароль не меняется, он может войти снова. '+(own?'<b>Удалить аккаунт</b> — учётная запись и все права удаляются полностью, войти в неё больше нельзя.':'')+'</p>'+
+        '<p>'+S2('id="sa-kall"','🚪 Выйти на всех устройствах у всех (кроме меня)','primary')+'</p><p class="err" id="sa-kerr" hidden></p>'+
+        L.filter(x=>x.uid!==me.uid&&!del.includes(x.email)).map(x=>'<div class="sa-person" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:160px"><b>'+esc(x.name||'без имени')+'</b><br><small class="muted" style="word-break:break-all">'+esc(x.email)+'</small></span>'+
+          (lower(access&&access.owner)===x.email?'<small class="muted">владелец</small>':S2('data-k1="'+esc(x.uid)+'"','Выйти')+(own?S2('data-kdel="'+esc(x.uid)+'" data-em="'+esc(x.email)+'" data-un="'+esc(x.uname)+'"','Удалить аккаунт','ghost del'):''))+'</div>').join('')+
+        (own&&del.length?'<h3 style="margin:16px 0 6px">Удалённые аккаунты</h3>'+del.map(e=>'<div class="sa-person" style="display:flex;gap:8px;align-items:center"><span style="flex:1;word-break:break-all">'+esc(e)+'</span>'+S2('data-kback="'+esc(e)+'"','Вернуть')+'</div>').join('')+'<p class="muted" style="font-size:12px">«Вернуть» разрешает снова создать аккаунт с этой почтой (права нужно будет дать заново).</p>':'')+'</div>';
+      d.hidden=false;const err=m=>{const e=$('sa-kerr');e.textContent=m||'';e.hidden=!m;};
+      const two=(b,fn)=>{if(!b.classList.contains('confirm')){b.dataset.t0=b.textContent;b.classList.add('confirm');b.style.background='#c62828';b.style.color='#fff';b.textContent='Точно? Нажмите ещё раз';setTimeout(()=>{if(b.isConnected&&b.classList.contains('confirm')){b.classList.remove('confirm');b.style.background='';b.style.color='';b.textContent=b.dataset.t0;}},6000);return;}fn();};
+      $('sa-x').onclick=()=>{d.hidden=true;};
+      $('sa-kall').onclick=e=>two(e.currentTarget,async()=>{try{await KICK.set({all:{at:firebase.firestore.FieldValue.serverTimestamp(),by:me.uid,except:me.uid}},{merge:true});err('');e.target.textContent='Готово: все вышли (кроме вас)';}catch(x){err('Не удалось: '+(x.code||x.message)+'. Обновите правила базы в Firebase.');}});
+      d.querySelectorAll('[data-k1]').forEach(b=>b.onclick=()=>two(b,async()=>{try{await KICK.set({u:{[b.dataset.k1]:firebase.firestore.FieldValue.serverTimestamp()}},{merge:true});b.textContent='Вышел';b.disabled=true;}catch(x){err('Не удалось: '+(x.code||x.message)+'. Обновите правила базы в Firebase.');}}));
+      d.querySelectorAll('[data-kdel]').forEach(b=>b.onclick=()=>two(b,async()=>{const e=b.dataset.em,uid=b.dataset.kdel;
+        try{const a=access||{};const pr={...(a.perms||{})};for(const k of Object.keys(pr))if(lower(k)===e)delete pr[k];
+          const ed=(a.editors||[]).filter(x=>lower(x)!==e),vw=(a.viewers||[]).filter(x=>lower(x)!==e);
+          await ACC.update({editors:ed,viewers:vw,perms:pr});access={...a,editors:ed,viewers:vw,perms:pr};
+          await KICK.set({del:{[e]:new Date().toISOString()},u:{[uid]:firebase.firestore.FieldValue.serverTimestamp()}},{merge:true});
+          if(b.dataset.un)await fs.doc('unames/'+b.dataset.un).delete().catch(()=>{});
+          await fs.doc('people/'+uid).delete().catch(()=>{});await fs.doc('push/'+uid).delete().catch(()=>{});
+          openAccounts();}catch(x){err('Не удалось: '+(x.code||x.message)+'. Обновите правила базы в Firebase.');}}));
+      d.querySelectorAll('[data-kback]').forEach(b=>b.onclick=async()=>{try{await KICK.update(new firebase.firestore.FieldPath('del',b.dataset.kback),firebase.firestore.FieldValue.delete());}catch(y){err('Не удалось: '+(y.code||y.message));return;}openAccounts();});
+    });}).catch(e=>{d.innerHTML='<div class="ag-card"><p>Не удалось загрузить: '+esc(e.code||e.message)+'</p><button type="button" class="ghost" onclick="this.closest(\'#sa-access\').hidden=true">Закрыть</button></div>';d.hidden=false;});}
 let me=null,role='none',access=null;
 
 function roleOf(a,email){
@@ -163,6 +205,8 @@ auth.onAuthStateChanged(async u=>{
   const isGoogle=(u.providerData||[]).some(p=>p.providerId==='google.com');
   try{await u.reload();u=auth.currentUser||u;}catch(e){}
   if(!u.emailVerified){showVerify(u);return;}
+  /* аккаунт удалён владельцем: удаляем учётную запись полностью и не пускаем */
+  try{const ks=await KICK.get({source:'server'});const kd=ks.exists?ks.data():{};if(kd.del&&kd.del[email]){await selfDestruct(u);return;}}catch(e){}
   gate('<h2>Общий учёт</h2><p>Загрузка…</p>');
   /* сначала аккаунт: без имени пользователя в программу не пускаем */
   let prof=null;try{const ps=await fs.doc('people/'+u.uid).get();prof=ps.exists?ps.data():null;}catch(e){}
@@ -182,6 +226,7 @@ auth.onAuthStateChanged(async u=>{
   window.SKLAD_ME_EMAIL=email;
   window.SKLAD_ID_TOKEN=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.resolve('');
   ungate();started=true;
+  watchKick(u,email);
   addBar();
   resolveReady(api());
 });
@@ -230,7 +275,7 @@ function addBar(){
   brand.appendChild(bar);
   $('sa-prof').onclick=openProfile;
   /* для мобильного меню ☰ */
-  window.SKLAD_ME={get p(){return MYP||{};},ava:sz=>avaHtml(MYP||{},sz),profile:openProfile,access:role==='owner'?openAccessFresh:null,signOut:()=>{if((window.sure||confirm)('Выйти из программы?'))auth.signOut();},email:me.email};
+  window.SKLAD_ME={get p(){return MYP||{};},ava:sz=>avaHtml(MYP||{},sz),profile:openProfile,access:role==='owner'?openAccessFresh:null,accounts:canKick()?openAccounts:null,signOut:()=>{if((window.sure||confirm)('Выйти из программы?'))auth.signOut();},email:me.email};
   if(role==='owner')loadPeople().then(()=>{const n=pendingList().length;const b=$('sa-acc');if(b&&n)b.innerHTML='Доступ <span class="cbadge">'+n+'</span>';});
   $('sa-install').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice;}catch(e){}installEvt=null;$('sa-install').hidden=true;};
   const ab=$('sa-acc');if(ab)ab.onclick=openAccessFresh;
@@ -317,7 +362,7 @@ function openAccess(){
   const a=access||{};const P=people(a);
   const pend=pendingList();
   const rows=[...pend.map(e=>[e,allNone(),true]),...P.entries()];
-  d.innerHTML='<div class="ag-card" style="max-width:560px;text-align:left"><div class="panel-head" style="margin-bottom:8px"><h2>Доступ</h2><button type="button" class="link" id="sa-x">Закрыть</button></div>'+
+  d.innerHTML='<div class="ag-card" style="max-width:560px;text-align:left"><div class="panel-head" style="margin-bottom:8px"><h2>Доступ</h2><span><button type="button" class="ghost sa-b" id="sa-accs">👥 Аккаунты: выход и удаление</button> <button type="button" class="link" id="sa-x">Закрыть</button></span></div>'+
     '<p class="muted" style="margin:0 0 12px;font-size:13px">Версия программы: '+esc(window.SKLAD_VERSION||'')+'. Владелец: <b>'+esc(PEOPLE[lower(a.owner)]||a.owner)+'</b>. Каждый сам создаёт аккаунт (имя пользователя и пароль). Новые аккаунты стоят первыми и ничего не видят, пока вы не дадите права. Нажмите на человека, чтобы открыть его права. Для каждой вкладки: <b>Редактирует</b>, <b>Просмотр</b> или <b>Нет доступа</b> (вкладки не видно совсем). Изменения сохраняются сразу.</p>'+
     (rows.length?rows.map(([e,p,isNew])=>'<details class="sa-person'+(isNew?' sa-new':'')+'" data-sa-d="'+esc(e)+'"'+(OPEN.has(e)?' open':'')+'><summary class="sa-ph"><span style="min-width:0"><b>'+esc(PEOPLE[e]||'ещё не создал аккаунт')+'</b> '+(isNew?'<span class="cbadge" style="background:#d97706">новый, без доступа</span> ':'')+'<span class="muted" style="font-size:12px;word-break:break-all">'+esc(e)+(isNew?'':' · '+summary(p))+'</span></span>'+(isNew?'':'<button type="button" class="ghost del sa-b" data-sa-rm="'+esc(e)+'" style="margin-left:auto">Убрать</button>')+'</summary>'+
       SEC().map(([k,l,t,ed,g],i,A)=>(i===0||A[i-1][4]!==g?'<div class="sa-grp">'+esc(g)+'</div>':'')+'<label class="sa-row"><span>'+esc(l)+(t?'<br><small class="muted">'+esc(t)+'</small>':'')+'</span><select data-sa-p="'+esc(e)+'" data-k="'+k+'">'+LV.filter(([v])=>ed||v!=='edit').map(([v,n])=>'<option value="'+v+'"'+(p[k]===v?' selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</details>').join('')
@@ -336,12 +381,13 @@ function openAccess(){
     try{await ACC.update({editors,viewers,perms});access={...access,editors,viewers,perms};openAccess();}catch(x){err('Не удалось сохранить: '+(x.code||x.message));}
   };
   $('sa-x').onclick=()=>{d.hidden=true;};
+  $('sa-accs').onclick=openAccounts;
   $('sa-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const h=$('sa-imp');
     try{const snap=JSON.parse(await f.text());h.textContent='Переносим…';const n=await importSnap(snap,k=>h.textContent='Переносим… записано '+k);h.textContent='Готово: перенесено '+n+' записей. Страница обновится.';setTimeout(()=>location.reload(),1500);}
     catch(x){h.textContent='Не получилось: '+(x.message||x.code||x);}};
   $('sa-add').onclick=()=>{const e=lower($('sa-email').value);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){err('Впишите почту полностью, например name@gmail.com');return;}
     if(e===lower(a.owner)){err('Это ваш адрес, у вас и так все права.');return;}
-    const pr=PRESET[$('sa-role').value];const p={};SEC().forEach(([k,,,ed])=>{const l=k==='chatmod'||k==='tasks'?'none':isChat(k)&&$('sa-role').value!=='view'?'edit':pr(k);p[k]=l==='edit'&&!ed?'view':l;});
+    const pr=PRESET[$('sa-role').value];const p={};SEC().forEach(([k,,,ed])=>{const l=k==='chatmod'||k==='tasks'||k==='kick'?'none':isChat(k)&&$('sa-role').value!=='view'?'edit':pr(k);p[k]=l==='edit'&&!ed?'view':l;});
     const P2=people(access);P2.set(e,p);save(P2);};
   d.querySelectorAll('[data-sa-d]').forEach(x=>x.addEventListener('toggle',()=>{if(x.open)OPEN.add(x.dataset.saD);else OPEN.delete(x.dataset.saD);}));
   d.querySelectorAll('[data-sa-rm]').forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='Точно?';return;}const P2=people(access);P2.delete(b.dataset.saRm);save(P2);});

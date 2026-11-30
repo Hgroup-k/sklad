@@ -33,6 +33,13 @@ service cloud.firestore {
     match /people/{uid} {
       allow read: if anyAccess() || (request.auth != null && request.auth.uid == uid);
       allow write: if request.auth != null && request.auth.uid == uid;
+      allow delete: if isOwner();
+    }
+    match /config/kick {
+      allow read: if signedIn();
+      allow create, update: if isOwner() || (canEdit('kick') && (resource == null
+        ? request.resource.data.keys().hasOnly(['all', 'u'])
+        : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['all', 'u'])));
     }
     match /unames/{n} {
       allow get: if true;
@@ -40,7 +47,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid
         && request.resource.data.email == request.auth.token.email.lower()
         && (resource == null || resource.data.uid == request.auth.uid);
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if (request.auth != null && resource.data.uid == request.auth.uid) || isOwner();
     }
     function fx(i) { return i == 'all' || i == 'orders' || i == 'tasks'; }
     function fk(i) { return i == 'all' ? 'chatall' : i == 'tasks' ? 'chattask' : 'chatord'; }
@@ -94,6 +101,7 @@ service cloud.firestore {
     match /push/{uid} {
       allow read: if anyAccess();
       allow write: if anyAccess() && request.auth.uid == uid;
+      allow delete: if isOwner() || (request.auth != null && request.auth.uid == uid);
     }
     match /orders/{id} {
       allow read: if canView('orders') || canView('porders') || canView('porders9') || canView('grout') || canView('sorders');
