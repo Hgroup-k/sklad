@@ -373,6 +373,21 @@ function people(a){
 const grpOf=k=>(SEC().find(t=>t[0]===k)||[])[4]||'';
 const PRESET={view:k=>'view',edit:k=>'edit',orders:k=>k==='orders'?'edit':'view',ordersOnly:k=>k==='orders'?'edit':'none',
   office:k=>grpOf(k)==='Офис'?'edit':'none',p11:k=>grpOf(k)==='Производство 11'?'edit':'none',p9:k=>grpOf(k)==='Производство 9'?'edit':'none'};
+/* готовые роли: одним выбором ставятся права на все вкладки (потом можно поправить вручную) */
+const G_OF='Офис',G_P11='Производство 11',G_P9='Производство 9',G_ST='Склад',G_MAT='Материалы',G_QC='Качество',G_LAB='Этикетки',G_REP='Отчёты',G_REF='Справочник';
+const ROLES=[
+  ['office','Офис (заказы, клиенты, возвраты)',(k,g)=>g===G_OF?'edit':['sorders','stock','porders','porders9','plan','labels','catalog','report','mrep'].includes(k)?'view':isChat(k)?'edit':'none'],
+  ['m11','Мастер Производства 11',(k,g)=>g===G_P11||g===G_QC||g===G_LAB?'edit':['mops','buy'].includes(k)?'edit':['mstock','catalog','stock','plan','mrep11'].includes(k)?'view':isChat(k)?'edit':'none'],
+  ['w11','Рабочий Производства 11 (только этапы)',(k,g)=>['grease11','cast11','demold11','cut11','pack11','grout','prep11'].includes(k)?'edit':['porders','plan11','dry11','wh11','qc'].includes(k)?'view':k==='chatall'?'edit':'none'],
+  ['m9','Мастер Производства 9',(k,g)=>g===G_P9||g===G_QC||g===G_LAB?'edit':['mops','buy'].includes(k)?'edit':['mstock','catalog','stock','plan','mrep9'].includes(k)?'view':isChat(k)?'edit':'none'],
+  ['w9','Рабочий Производства 9 (только этапы)',(k,g)=>['cast9','demold9','sand9','pack9'].includes(k)?'edit':['porders9','plan9','dry9','wh9'].includes(k)?'view':k==='chatall'?'edit':'none'],
+  ['store','Кладовщик',(k,g)=>g===G_ST||g===G_MAT||g===G_LAB?'edit':k==='returns'?'edit':['orders','catalog','porders','porders9','wh11','wh9','mrepS','mrepM','report','period','sizes','months'].includes(k)?'view':isChat(k)?'edit':'none'],
+  ['acc','Бухгалтер (всё смотрит, ведёт оплаты)',(k,g)=>k==='clients'?'edit':isChat(k)?'edit':/^Администратор/.test(g)?'none':'view'],
+  ['driver','Водитель',(k,g)=>['orders','sorders'].includes(k)?'view':isChat(k)?'edit':'none'],
+  ['view','Всё только смотрит',(k,g)=>/^Администратор/.test(g)?'none':'view'],
+  ['edit','Всё редактирует (кроме особых прав)',(k,g)=>/^Администратор/.test(g)?'none':'edit']];
+function rolePerms(id){const R=ROLES.find(x=>x[0]===id);if(!R)return null;const p={};SEC().forEach(([k,,,ed,g])=>{const l=R[2](k,g||'');p[k]=l==='edit'&&!ed?'view':l;});return p;}
+function roleOf(p){for(const [id] of ROLES){const q=rolePerms(id);if(SEC().every(([k])=>(p[k]||'none')===q[k]))return id;}return '';}
 function summary(p){const v=SEC().map(([k])=>p[k]);if(SEC().every(([k,,,e])=>p[k]===(e?'edit':'view')))return 'всё редактирует';if(v.every(x=>x==='view'))return 'всё только смотрит';return 'по разделам';}
 const OPEN=new Set();let PEOPLE={};
 const OPENG=new Set();
@@ -390,15 +405,16 @@ function openAccess(){
   const pend=pendingList();
   const rows=[...pend.map(e=>[e,allNone(),true]),...P.entries()];
   d.innerHTML='<div class="ag-card" style="max-width:560px;text-align:left"><div class="panel-head" style="margin-bottom:8px"><h2>Доступ</h2><span><button type="button" class="ghost sa-b" id="sa-accs">👥 Аккаунты: выход и удаление</button> <button type="button" class="link" id="sa-x">Закрыть</button></span></div>'+
-    '<p class="muted" style="margin:0 0 12px;font-size:13px">Версия программы: '+esc(window.SKLAD_VERSION||'')+'. Владелец: <b>'+esc(PEOPLE[lower(a.owner)]||a.owner)+'</b>. Каждый сам создаёт аккаунт (имя пользователя и пароль). Новые аккаунты стоят первыми и ничего не видят, пока вы не дадите права. Нажмите на человека, чтобы открыть его права. Права даются по разделам: справа у раздела выберите <b>Полный</b>, <b>Просмотр</b> или <b>Нет доступа</b> — сразу для всех его вкладок. <b>Вручную…</b> или стрелочка ▸ раскрывают раздел, и каждую вкладку можно настроить отдельно. Изменения сохраняются сразу.</p>'+
+    '<p class="muted" style="margin:0 0 12px;font-size:13px">Версия программы: '+esc(window.SKLAD_VERSION||'')+'. Владелец: <b>'+esc(PEOPLE[lower(a.owner)]||a.owner)+'</b>. Каждый сам создаёт аккаунт (имя пользователя и пароль). Новые аккаунты стоят первыми и ничего не видят, пока вы не дадите права. Нажмите на человека, чтобы открыть его права. Проще всего выбрать <b>Роль</b> (Офис, Мастер, Рабочий, Кладовщик, Водитель…) или «как у сотрудника» — все галочки поставятся сами. Можно и по разделам: справа у раздела выберите <b>Полный</b>, <b>Просмотр</b> или <b>Нет доступа</b> — сразу для всех его вкладок. <b>Вручную…</b> или стрелочка ▸ раскрывают раздел, и каждую вкладку можно настроить отдельно. Изменения сохраняются сразу.</p>'+
     (rows.length?rows.map(([e,p,isNew])=>'<details class="sa-person'+(isNew?' sa-new':'')+'" data-sa-d="'+esc(e)+'"'+(OPEN.has(e)?' open':'')+'><summary class="sa-ph"><span style="min-width:0"><b>'+esc(PEOPLE[e]||'ещё не создал аккаунт')+'</b> '+(isNew?'<span class="cbadge" style="background:#d97706">новый, без доступа</span> ':'')+'<span class="muted" style="font-size:12px;word-break:break-all">'+esc(e)+(isNew?'':' · '+summary(p))+'</span></span>'+(isNew?'':'<button type="button" class="ghost del sa-b" data-sa-rm="'+esc(e)+'" style="margin-left:auto">Убрать</button>')+'</summary>'+
+      '<div class="sa-gh" style="margin-bottom:4px"><b style="font-size:13px">Роль</b><select data-sa-role="'+esc(e)+'" style="max-width:300px"><option value="">'+(roleOf(p)?'':'своя настройка (по разделам ниже)')+'</option>'+ROLES.map(([id,n])=>'<option value="'+id+'"'+(roleOf(p)===id?' selected':'')+'>'+esc(n)+'</option>').join('')+'<optgroup label="Как у сотрудника">'+[...P.keys()].filter(x=>x!==e).map(x=>'<option value="as:'+esc(x)+'">как у '+esc(PEOPLE[x]||x)+'</option>').join('')+'</optgroup></select></div>'+
       secGroups().map(([g,items])=>{const adm=/^Администратор/.test(g);let gv=grpVal(p,items);if(adm&&(gv==='edit'||gv==='view'))gv='mix';const gk=e+'|'+g;const op=OPENG.has(gk)||(adm&&gv==='mix');const anyEd=items.some(x=>x[3]);
         return '<div class="sa-gbox'+(op?' open':'')+'" data-sa-gk="'+esc(gk)+'"><div class="sa-gh"><button type="button" class="sa-arr" data-sa-tg="'+esc(gk)+'">'+(op?'▾':'▸')+' '+esc(g)+' <small class="muted">('+items.length+')</small></button><select data-sa-g="'+esc(e)+'" data-g="'+esc(g)+'">'+
           (adm?[['none','Нет доступа'],['mix','По одному (выберите ниже)']]:[['none','Нет доступа'],['view','Просмотр'],...(anyEd?[['edit','Полный (редактирует)']]:[]),['mix','Вручную…']]).map(([v,n])=>'<option value="'+v+'"'+(gv===v?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'+
           '<div class="sa-gb"'+(op?'':' hidden')+'>'+items.map(([k,l,t,ed])=>'<label class="sa-row"><span>'+esc(l)+(t?'<br><small class="muted">'+esc(t)+'</small>':'')+'</span><select data-sa-p="'+esc(e)+'" data-k="'+k+'">'+LV.filter(([v])=>ed||v!=='edit').map(([v,n])=>'<option value="'+v+'"'+(p[k]===v?' selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</div></div>';}).join('')+'</details>').join('')
       :'<p class="muted">Других пользователей пока нет.</p>')+
     '<h3 style="margin:16px 0 6px">Добавить по почте заранее</h3><div class="filters" style="margin:0"><label class="fld wide"><span>Почта</span><input type="text" id="sa-email" inputmode="email" placeholder="name@gmail.com"></label>'+
-    '<label class="fld"><span>Начать с</span><select id="sa-role"><option value="view">всё только смотрит</option><option value="edit">всё редактирует</option><option value="orders">заказы редактирует, остальное смотрит</option><option value="ordersOnly">только заказы, остального не видит</option><option value="office">только Офис (заказы и возвраты)</option><option value="p11">только Производство 11</option><option value="p9">только Производство 9</option></select></label>'+
+    '<label class="fld"><span>Начать с</span><select id="sa-role"><option value="view">всё только смотрит</option><option value="edit">всё редактирует</option><option value="orders">заказы редактирует, остальное смотрит</option><option value="ordersOnly">только заказы, остального не видит</option><option value="office">только Офис (заказы и возвраты)</option><option value="p11">только Производство 11</option><option value="p9">только Производство 9</option>'+ROLES.map(([id,n])=>'<option value="r:'+id+'">роль: '+esc(n)+'</option>').join('')+'</select></label>'+
     '<label class="fld"><span>&nbsp;</span><button type="button" class="primary" id="sa-add" style="padding:8px 16px">Добавить</button></label></div><p class="muted" style="font-size:12px;margin:6px 0 0">После добавления права по каждому разделу можно поменять выше.</p><p class="err" id="sa-err" hidden></p>'+
     '<h3 style="margin:18px 0 6px">Перенос данных</h3><p class="muted" style="margin:0 0 8px;font-size:13px">Загрузите файл копии склада (.json): заказы, возвраты, журнал, справочники и план запишутся в эту базу. Записи с теми же номерами заменятся, остальное не трогается.</p>'+
     '<input type="file" id="sa-file" accept=".json,application/json"><p class="hint" id="sa-imp"></p></div>';
@@ -417,6 +433,7 @@ function openAccess(){
     catch(x){h.textContent='Не получилось: '+(x.message||x.code||x);}};
   $('sa-add').onclick=()=>{const e=lower($('sa-email').value);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){err('Впишите почту полностью, например name@gmail.com');return;}
     if(e===lower(a.owner)){err('Это ваш адрес, у вас и так все права.');return;}
+    const rv=$('sa-role').value;if(rv.startsWith('r:')){const P2=people(access);P2.set(e,rolePerms(rv.slice(2)));save(P2);return;}
     const pr=PRESET[$('sa-role').value];const p={};SEC().forEach(([k,,,ed])=>{const l=k==='chatmod'||k==='tasks'||k==='kick'?'none':isChat(k)&&$('sa-role').value!=='view'?'edit':pr(k);p[k]=l==='edit'&&!ed?'view':l;});
     const P2=people(access);P2.set(e,p);save(P2);};
   d.querySelectorAll('[data-sa-d]').forEach(x=>x.addEventListener('toggle',()=>{if(x.open)OPEN.add(x.dataset.saD);else OPEN.delete(x.dataset.saD);}));
@@ -426,6 +443,8 @@ function openAccess(){
     if(c.value==='mix'){OPENG.add(gk);const box=c.closest('.sa-gbox');box.classList.add('open');box.querySelector('.sa-gb').hidden=false;const b=box.querySelector('[data-sa-tg]');b.firstChild.textContent='▾ '+b.firstChild.textContent.slice(2);return;}
     const G=secGroups().find(x=>x[0]===g);if(!G)return;const P2=people(access);const p={...(P2.get(e)||allNone())};
     for(const [k,,,ed] of G[1])p[k]=c.value==='edit'?(ed?'edit':'view'):c.value;P2.set(e,p);save(P2);});
+  d.querySelectorAll('[data-sa-role]').forEach(c=>c.onchange=()=>{const e=c.dataset.saRole,v=c.value;if(!v)return;const P2=people(access);
+    const p=v.startsWith('as:')?{...(P2.get(v.slice(3))||allNone())}:rolePerms(v);if(!p)return;P2.set(e,p);OPEN.add(e);save(P2);});
   d.querySelectorAll('[data-sa-p]').forEach(c=>c.onchange=()=>{const P2=people(access);const p={...(P2.get(c.dataset.saP)||allNone())};p[c.dataset.k]=c.value;P2.set(c.dataset.saP,p);save(P2);});
 }
 })();
