@@ -2982,7 +2982,7 @@ function openChat(id){
   if(CH.side&&CH.side.chat!==id)CH.side=null;if(CH.limChat&&CH.limChat!==id){CH.lim=0;CH.limChat=null;}
   CH.sel=id;CH.pinIdx=0;CH.err=null;CH.msgs=[];CH.form=null;CH.emo=false;CH.loaded=false;CH.menu=null;CH.edit=null;CH.reply=null;
   CH.msgUnsub=rawdb.collection('chats/'+id+'/msgs').orderBy('at','desc').limit(CH.limChat===id&&CH.lim?CH.lim:CH.more?600:150).onSnapshot(q=>{const l=[];q.forEach(d=>l.push({id:d.id,...d.data()}));const prevLast=CH.msgs.length?CH.msgs[CH.msgs.length-1].id:'';CH.msgs=l.reverse();CH.loaded=true;resolveNames(CH.msgs.map(m=>m.uid));
-    const nl=CH.msgs[CH.msgs.length-1];CH.mineNew=!!(nl&&nl.id!==prevLast&&nl.uid===S.me&&prevLast);if(S.view==='chat')VIEWS.chat.update('snap');if(CH.pendingJump){const j=CH.pendingJump;CH.pendingJump=null;setTimeout(()=>jumpTo(j),80);}},e=>{CH.loaded=true;CH.err=e&&e.code;CH.msgUnsub=null;if(S.view==='chat')VIEWS.chat.update(true);});
+    const nl=CH.msgs[CH.msgs.length-1];CH.mineNew=!!(nl&&nl.id!==prevLast&&nl.uid===S.me&&prevLast);if(S.view==='chat')VIEWS.chat.update('snap');if(id==='tasks')setTimeout(tkCatchUp,600);if(CH.pendingJump){const j=CH.pendingJump;CH.pendingJump=null;setTimeout(()=>jumpTo(j),80);}},e=>{CH.loaded=true;CH.err=e&&e.code;CH.msgUnsub=null;if(S.view==='chat')VIEWS.chat.update(true);});
   VIEWS.chat.update(true);
 }
 function markRead(){const c=CH.list.find(x=>x.id===CH.sel);if(!c||!c.last||document.hidden||S.view!=='chat')return;if(CH.mobList&&window.innerWidth<=800)return;if(CH.reads[c.id]&&CH.reads[c.id]>=c.last.at)return;
@@ -3328,16 +3328,26 @@ function tkFindPerson(nm){nm=String(nm||'').trim().toLowerCase().replace(/[.,:!]
   x=P.find(p=>{const a=p.name.toLowerCase().split(/\s+/)[0];const k=Math.max(3,Math.min(a.length,w.length)-2);return a.slice(0,k)===w.slice(0,k);});return x||null;}
 function chDue(txt){const t=String(txt||'').toLowerCase();const d=new Date();if(/послезавтра/.test(t))d.setDate(d.getDate()+2);else if(/завтра/.test(t))d.setDate(d.getDate()+1);else if(!/сегодня/.test(t))return '';return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 /* без сервера: «Женя, привези коробки. Толя — проверь заказ» */
-function tkHeuristic(text){const out=[];for(const sen of String(text).split(/[.!?\n;]+/)){const s=sen.trim();if(!s)continue;const m=/^([А-ЯЁA-Z][а-яёa-z]+)\s*[,:—–-]\s*(.+)$/.exec(s);if(!m)continue;const p=tkFindPerson(m[1]);if(!p)continue;out.push({to:p.name,task:m[2].trim(),due:chDue(m[2])});}return out;}
+/* без ИИ: предложение, где есть имя сотрудника (в любом падеже): «Женя нужно сделать опыты», «Жене привезти коробки», «Толя, проверь заказ» */
+function tkHeuristic(text){const out=[];
+  for(const sen of String(text).split(/[.!?\n;]+/)){const s0=sen.trim();if(!s0)continue;const words=s0.split(/\s+/);let p=null,wi=-1;
+    for(let k=0;k<words.length&&k<6;k++){const w=words[k].replace(/[^А-ЯЁа-яёA-Za-z-]/g,'');if(w.length<3||!/^[А-ЯЁA-Z]/.test(w)&&k>0)continue;const q=tkFindPerson(w);if(q&&q.name.toLowerCase().slice(0,3)===w.toLowerCase().slice(0,3)){p=q;wi=k;break;}}
+    if(!p)continue;let task=words.filter((_,k)=>k!==wi).join(' ').replace(/^[\s,:—–-]+/,'').replace(/^(пожалуйста|нужно|надо|необходимо|срочно|чтобы|чтоб|ты|вам|тебе)[\s,]+/i,'').replace(/^(нужно|надо|необходимо|чтобы)[\s,]+/i,'').trim();
+    if(task.length<3)continue;out.push({to:p.name,task,due:chDue(s0)});}
+  return out;}
 async function msgBlob(m,chat){if(m.data)return (await fetch(m.data)).blob();return new Blob(await getParts(chat,m),{type:m.mime||(m.kind==='voice'?'audio/webm':'video/mp4')});}
 async function msgFullText(m,chat){const P=[];if(m.t)P.push(m.t);
   if(m.kind==='voice'){let t=sttGet(m);if(t==null){try{t=await speechText(await msgBlob(m,chat));STT[m.id]={t};try{localStorage.setItem('sklad-stt-'+m.id,t);}catch(_){}}catch(e){t='';}}if(t)P.push(t);}
   if(m.kind==='video'||isVidFile(m)){const v=vinfoGet(m.id);let t=v&&v.sp;if(!t){try{t=await speechText(await msgBlob(m,chat));}catch(e){t='';}}if(t)P.push(t);}
   return P.join('\n').trim();}
 async function tkExtract(text){const names=chPeople().map(p=>p.name);
-  try{const j=await wcallApp('/tasks',{text,names,from:myName(),today:todayStr()});return {list:(j.tasks||[]).filter(x=>x&&String(x.task||'').trim()),ai:true};}
+  try{const j=await wcallApp('/tasks',{text,names,from:myName(),today:todayStr()});const l=(j.tasks||[]).filter(x=>x&&String(x.task||'').trim());return {list:l.length?l:tkHeuristic(text),ai:true};}
   catch(e){return {list:tkHeuristic(text),ai:false,err:String(e)};}}
 const TKDONE=new Set();
+/* свои сообщения в чате «Задачи» за последние сутки, по которым задачи ещё не поставлены, — разобрать (один раз на этом устройстве) */
+function tkCatchUp(){if(CH.sel!=='tasks')return;const since=new Date(Date.now()-864e5).toISOString();const done=new Set(CH.msgs.filter(m=>m.tkfor).map(m=>m.tkfor));
+  for(const m of CH.msgs){if(m.uid!==S.me||m.tkfor||m.kind==='del'||m.kind==='img'||String(m.at)<since||done.has(m.id)||TKDONE.has(m.id))continue;let tried=false;try{tried=!!localStorage.getItem('sklad-tk-'+m.id);}catch(_){}if(tried)continue;
+    try{localStorage.setItem('sklad-tk-'+m.id,'1');}catch(_){}tasksFromMsg(m,'tasks',false);}}
 async function tasksFromMsg(m,chat,manual){if(TKDONE.has(m.id)&&!manual)return;TKDONE.add(m.id);
   if(manual)toast('Ищем поручения в сообщении…');
   const text=await msgFullText(m,chat);if(!text){if(manual)toast('В сообщении нет текста или слов, задачи не найдены.');return;}
