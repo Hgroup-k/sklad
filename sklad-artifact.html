@@ -4349,7 +4349,7 @@ const HOMEX={all:false};
 function remindNotify(){const k='rem.n';if(ls.get(k,'')===todayStr())return;const R=remindList();if(!R.length)return;ls.set(k,todayStr());
   try{if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;const late=R.filter(x=>x.r===0).length;
     navigator.serviceWorker.ready.then(reg=>reg.showNotification('🔔 Напоминания на сегодня',{body:R.slice(0,4).map(x=>x.t).join('\n')+(R.length>4?'\n…и ещё '+(R.length-4):''),icon:'icons/icon-192.png',tag:'remind',data:{go:'home',tag:'remind'}})).catch(()=>{});}catch(e){}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-rem]');if(b){const g=b.dataset.rem;if(g.indexOf('o:')===0){go('orders');openOrder(g.slice(2));}else go(g);return;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rem]');if(b){const g=b.dataset.rem;if(g.indexOf('o:')===0){if(tabOk('orders')){go('orders');openOrder(g.slice(2));}else{const o=S.orders.find(z=>z.id===g.slice(2));const p9=o&&(o.items||[]).length&&(o.items||[]).every(it=>it.c==='Карниз');go(p9&&tabOk('porders9')?'porders9':tabOk('porders')?'porders':tabOk('porders9')?'porders9':'sorders');}}else go(g);return;}
   if(e.target.closest('[data-rem-all]')){HOMEX.all=true;VIEWS.home.update();}});
 VIEWS.home={controls(){if(tabOk('mstock')||tabOk('buy')||tabOk('mops'))subscribeMats();setTimeout(remindNotify,4000);},update(){
   const el=$('home-b');if(!el)return;

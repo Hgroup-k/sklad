@@ -39,11 +39,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 14:07';</script>
-<script src="firebase-config.js?v=8e3a8f4c"></script>
-<script src="shim.js?v=8e3a8f4c"></script>
+<script>window.SKLAD_VERSION='30.11 14:12';</script>
+<script src="firebase-config.js?v=bdda6c67"></script>
+<script src="shim.js?v=bdda6c67"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='8e3a8f4c',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='bdda6c67',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -4396,7 +4396,7 @@ const HOMEX={all:false};
 function remindNotify(){const k='rem.n';if(ls.get(k,'')===todayStr())return;const R=remindList();if(!R.length)return;ls.set(k,todayStr());
   try{if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;const late=R.filter(x=>x.r===0).length;
     navigator.serviceWorker.ready.then(reg=>reg.showNotification('🔔 Напоминания на сегодня',{body:R.slice(0,4).map(x=>x.t).join('\n')+(R.length>4?'\n…и ещё '+(R.length-4):''),icon:'icons/icon-192.png',tag:'remind',data:{go:'home',tag:'remind'}})).catch(()=>{});}catch(e){}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-rem]');if(b){const g=b.dataset.rem;if(g.indexOf('o:')===0){go('orders');openOrder(g.slice(2));}else go(g);return;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rem]');if(b){const g=b.dataset.rem;if(g.indexOf('o:')===0){if(tabOk('orders')){go('orders');openOrder(g.slice(2));}else{const o=S.orders.find(z=>z.id===g.slice(2));const p9=o&&(o.items||[]).length&&(o.items||[]).every(it=>it.c==='Карниз');go(p9&&tabOk('porders9')?'porders9':tabOk('porders')?'porders':tabOk('porders9')?'porders9':'sorders');}}else go(g);return;}
   if(e.target.closest('[data-rem-all]')){HOMEX.all=true;VIEWS.home.update();}});
 VIEWS.home={controls(){if(tabOk('mstock')||tabOk('buy')||tabOk('mops'))subscribeMats();setTimeout(remindNotify,4000);},update(){
   const el=$('home-b');if(!el)return;
