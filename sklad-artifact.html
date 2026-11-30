@@ -378,6 +378,8 @@ td.act button{font-size:13px;padding:3px 8px}
 .badge.new{color:var(--accent-ink);border-color:var(--accent);background:var(--accent-soft)}
 .badge.part{color:var(--fg);border-color:var(--muted)}
 .partl{display:block;color:#b45309;font-weight:600}.partbox{border:1px solid #f0b46a;background:rgba(240,160,60,.12);border-radius:10px;padding:8px 12px;margin:8px 0}
+.sure{background:var(--danger,#c62828)!important;color:#fff!important;border-color:transparent!important}
+.askbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:1000;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 32px)}.askbar span{flex:1 1 200px}
 .badge.pre{color:#6A3D9A;border-color:#B48CDB;background:rgba(150,100,210,.12)}
 .prebox{border:1px dashed #B48CDB;border-radius:10px;padding:10px 12px;margin:8px 0;background:rgba(150,100,210,.07)}
 .pastebox{border:1px dashed var(--muted);border-radius:10px;padding:10px;margin:8px 0}.pastebox textarea{width:100%;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace}
@@ -651,6 +653,17 @@ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=
 
 /* ---------- toast ---------- */
 let toastT=0;
+/* подтверждение прямо на кнопке: первое нажатие — кнопка становится «Точно удалить? Нажмите ещё раз», второе — выполняет. Без окошек браузера */
+let LASTBTN=null,SURE=null;document.addEventListener('click',e=>{LASTBTN=e.target&&e.target.closest?e.target.closest('button,a,[role=button]'):null;},true);
+function sureKey(b){const d={...b.dataset};delete d.sureHtml;return b.tagName+'|'+(b.id||'')+'|'+JSON.stringify(d);}
+function sure(msg){const b=LASTBTN;if(!b)return true;const k=sureKey(b);if(SURE&&SURE.k===k&&Date.now()-SURE.at<8000){SURE=null;return true;}
+  SURE={k,at:Date.now()};const v=(String(msg).match(/^(Удалить|Убрать|Выйти|Очистить|Отменить)/)||[])[1];
+  if(!b.dataset.sureHtml)b.dataset.sureHtml=b.innerHTML;b.innerHTML=(v?'Точно '+v.toLowerCase()+'?':'Точно?')+' Нажмите ещё раз';b.classList.add('sure');toast(String(msg).replace(/\?$/,'')+' — нажмите кнопку ещё раз.');
+  setTimeout(()=>{if(b.isConnected&&b.dataset.sureHtml!=null){b.innerHTML=b.dataset.sureHtml;delete b.dataset.sureHtml;b.classList.remove('sure');}},6000);return false;}
+/* вопрос «да / нет» полоской внизу экрана (когда нет кнопки, на которой спросить) */
+function askBar(msg,yes){let d=document.getElementById('askbar');if(d)d.remove();d=document.createElement('div');d.id='askbar';d.className='askbar';
+  d.innerHTML='<span>'+esc(msg)+'</span><button type="button" class="primary" data-ab="1">Да</button><button type="button" class="ghost" data-ab="0">Нет</button>';
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-ab]');if(!b)return;d.remove();if(b.dataset.ab==='1')yes();});document.body.appendChild(d);}
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200);}
 
 /* ---------- entry form ---------- */
@@ -1428,6 +1441,12 @@ function bindChips(root,obj,after){
 
 /* ---- заказы: вычисления ---- */
 function issuedQ(o,i){let t=0;for(const s of o.iss||[])for(const l of s.lines||[])if(l.i===i)t+=Number(l.q)||0;return r2(t);}
+/* старые заказы: метраж округлялся до 2 знаков вверх (21,02 вместо 21,015) — пересчитываем точно по числу плиток, один раз */
+let FIXR=false;async function fixOldRound(){if(FIXR||RO('orders')||!db)return;FIXR=true;
+  for(const o of S.allOrders||[]){if(o.cancel)continue;let ch=false;
+    const items=(o.items||[]).map((it,i)=>{const a=pieceArea(it.c,it.s);if(!(it.pcs>0)||!a)return it;const ex=Math.round(it.pcs*a*10000)/10000;const q=Number(it.q)||0;
+      if(q>ex+1e-9&&q-ex<0.01+1e-9&&issuedQ(o,i)<=ex+1e-9){ch=true;return {...it,q:ex};}return it;});
+    if(ch)try{await db.doc('orders/'+o.id).update({items});}catch(e){try{console.warn('fixround',e);}catch(_){}}}}
 function issLeft(o){return (o.items||[]).map((it,i)=>({it,i,given:issuedQ(o,i),left:Math.max(0,r2((Number(it.q)||0)-issuedQ(o,i)))}));}
 function isPartial(o){return !o.cancel&&(o.iss||[]).length>0&&issLeft(o).some(x=>x.left>1e-9);}
 function leftText(o){return issLeft(o).filter(x=>x.left>1e-9).map(x=>x.it.n+(x.it.s?' '+x.it.s:'')+' — '+fmt(x.left)+' '+unit(x.it.c)).join('; ');}
@@ -2403,11 +2422,11 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
     const i=L.findIndex(z=>z.id===m.id);if(i>=0)L[i]=m;else L.push(m);
     try{await matSaveCfg({list:L});MT.ef=null;document.activeElement.blur();toast('Материал сохранён');VIEWS.mstock.update();}catch(x){er.textContent=dbErr(x);er.hidden=false;}return;}
   if(t.closest('[data-mf-del]')){const id=MT.ef.id;const used=MT.ops.some(o=>o.mid===id||(o.src&&o.src.mid===id));
-    if(!confirm(used?'По этому материалу есть записи в журнале. Удалить его из списка? Записи останутся в журнале.':'Удалить материал из списка?'))return;
+    if(!sure(used?'По этому материалу есть записи в журнале. Удалить его из списка? Записи останутся в журнале.':'Удалить материал из списка?'))return;
     try{await matSaveCfg({list:matList().filter(m=>m.id!==id)});MT.ef=null;VIEWS.mstock.update();}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-mo-t]'))){mopsForm().type=b.dataset.moT;VIEWS.mops.update();return;}
   if(t.closest('[data-mo-save]')){await mopsSave();return;}
-  if((b=t.closest('[data-mo-del]'))){const o=MT.ops.find(z=>z.id===b.dataset.moDel);if(!o||!confirm('Удалить запись «'+(MAT_T[o.type]||'')+' '+((matById(o.mid)||{}).n||'')+' '+fmt(o.q)+'»?'))return;try{await db.doc('matops/'+o.id).delete();toast('Запись удалена');}catch(x){toast(dbErr(x));}return;}
+  if((b=t.closest('[data-mo-del]'))){const o=MT.ops.find(z=>z.id===b.dataset.moDel);if(!o||!sure('Удалить запись «'+(MAT_T[o.type]||'')+' '+((matById(o.mid)||{}).n||'')+' '+fmt(o.q)+'»?'))return;try{await db.doc('matops/'+o.id).delete();toast('Запись удалена');}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-buy-ord]'))){const m=matById(b.dataset.buyOrd);if(!m)return;const v=prompt('Сколько заказали ('+(m.u||'')+')?',String(b.dataset.q||'').replace('.',','));if(v===null)return;
     try{await db.doc('buy/'+m.id).set({mid:m.id,n:m.n,u:m.u||'',q:r2(parseQ(v)||0),st:'ordered',at:new Date().toISOString(),by:S.me||'',name:myName()});}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-buy-drv]'))){const m=matById(b.dataset.buyDrv);if(m){const ok=await buyTask(m,Number(b.dataset.q)||0,matTotal(matBal(),m.id));if(ok===false&&TK.driver)toast('Задача водителю по этому материалу уже есть');}return;}
@@ -2417,7 +2436,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if((b=t.closest('[data-buy-eq]'))){const z=MT.buy.find(y=>y.id===b.dataset.buyEq);if(!z)return;const v=prompt('Сколько заказали ('+(z.u||'')+')?',String(z.q||'').replace('.',','));if(v===null)return;try{await db.doc('buy/'+z.id).update({q:r2(parseQ(v)||0)});}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-buy-ed]'))){const z=MT.buy.find(y=>y.id===b.dataset.buyEd);if(!z)return;const n=prompt('Что купить?',z.n||'');if(n===null||!n.trim())return;const q=prompt('Сколько?',String(z.q||'').replace('.',','));if(q===null)return;const u=prompt('Единица (шт., кг, л…)',z.u||'шт.');if(u===null)return;
     try{await db.doc('buy/'+z.id).update({n:n.trim(),q:r2(parseQ(q)||0),u:u.trim()});toast('Изменено');}catch(x){toast(dbErr(x));}return;}
-  if((b=t.closest('[data-buy-rm]'))){if(!confirm('Убрать из закупок?'))return;try{await db.doc('buy/'+b.dataset.buyRm).delete();}catch(x){toast(dbErr(x));}return;}
+  if((b=t.closest('[data-buy-rm]'))){if(!sure('Убрать из закупок?'))return;try{await db.doc('buy/'+b.dataset.buyRm).delete();}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-buy-mo]'))){try{await db.doc('buy/'+b.dataset.buyMo).update({st:'ordered'});}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-buy-done]'))){try{await db.doc('buy/'+b.dataset.buyDone).delete();toast('Отмечено как куплено');}catch(x){toast(dbErr(x));}return;}
   if(t.closest('[data-buy-add]')){const n=$('by-n').value.trim();if(!n){toast('Впишите, что купить');return;}
@@ -2631,9 +2650,9 @@ async function qcSave(){qcRead();const F=QC.form;const er=$('qc-err');const def=
   const now=new Date().toISOString();const x={f:F.f,d:F.d,batch:F.batch||'',no:F.no||'',v:F.v,who:F.who||myName(),upd:now};
   try{if(F.id)await db.doc('qc/'+F.id).update(x);else{const r=await db.collection('qc').add({...x,by:S.me||'',name:myName(),at:now});F.id=r.id;}
     toast('Форма сохранена');
-    if(F.f!=='F04'&&qcHasNo(F)&&!RO('qc')&&confirm('В форме есть «Нет». Оформить карточку несоответствия?')){const bad=[];for(const s of def.secs)for(const it of s.items)if(it.t==='yn'&&F.v[it.id]==='n')bad.push(it.ru+(F.v[it.id+'_n']?' ('+F.v[it.id+'_n']+')':''));
+    if(F.f!=='F04'&&qcHasNo(F)&&!RO('qc')){askBar('В форме есть «Нет». Оформить карточку несоответствия?',()=>{const bad=[];for(const s of def.secs)for(const it of s.items)if(it.t==='yn'&&F.v[it.id]==='n')bad.push(it.ru+(F.v[it.id+'_n']?' ('+F.v[it.id+'_n']+')':''));
       const st={'F01':'Входной контроль сырья','F02':'Подготовка смеси','F03-1A':'Подготовка формы / смазка','F03-1B':'Подготовка формы / смазка','F03-1C':'Подготовка формы / смазка','F03-1D':'Подготовка мембраны','F03-2':'Формование','F03-3A':'Сушка','F03-3B':'Резка','F03-4':'Финальный контроль'}[F.f]||'';
-      QC.form={f:'F04',d:F.d,batch:F.batch,no:qcNextNo('F04'),who:myName(),v:{dept:def.dep,stage:st,x_dt:bad.join('; '),x_dq:F.v.x_dq||'',desc:'Из формы «'+def.ru+'» от '+fmtDate(F.d)+'. Не выполнено: '+bad.join('; ')}};$('qc-b').innerHTML='';VIEWS.qc.update();window.scrollTo(0,0);return;}
+      QC.form={f:'F04',d:F.d,batch:F.batch,no:qcNextNo('F04'),who:myName(),v:{dept:def.dep,stage:st,x_dt:bad.join('; '),x_dq:F.v.x_dq||'',desc:'Из формы «'+def.ru+'» от '+fmtDate(F.d)+'. Не выполнено: '+bad.join('; ')}};$('qc-b').innerHTML='';VIEWS.qc.update();window.scrollTo(0,0);return;});}
     QC.form=null;VIEWS.qc.update();}catch(e){er.textContent=dbErr(e);er.hidden=false;}}
 document.addEventListener('click',async e=>{const t=e.target;let b;
   if((b=t.closest('[data-qc-go]'))){qcOpen(b.dataset.qcGo);return;}
@@ -2648,7 +2667,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(t.closest('[data-qc-print]')){qcRead();doPrint([qcPrintHtml(QC.form)],QFD(QC.form.f).ru);return;}
   if(t.closest('[data-qc-blank]')){doPrint([qcPrintHtml(QC.form,true)],QFD(QC.form.f).ru+' — пустой бланк');return;}
   if(t.closest('[data-qc-x]')){QC.form=null;VIEWS.qc.update();return;}
-  if(t.closest('[data-qc-del]')){if(!confirm('Удалить эту форму?'))return;try{await db.doc('qc/'+QC.form.id).delete();QC.form=null;VIEWS.qc.update();}catch(x){toast(dbErr(x));}return;}
+  if(t.closest('[data-qc-del]')){if(!sure('Удалить эту форму?'))return;try{await db.doc('qc/'+QC.form.id).delete();QC.form=null;VIEWS.qc.update();}catch(x){toast(dbErr(x));}return;}
 });
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#qc-b'))return;
   if(t.id==='qc-d'||t.id==='qc-batch'){qcRead();$('qc-b').innerHTML='';VIEWS.qc.update();return;}
@@ -2737,7 +2756,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if((b=t.closest('[data-pay-add]'))){const o=S.orders.find(z=>z.id===b.dataset.payAdd);if(!o)return;const v=parseQ($('pay-sum').value);if(!(v>0)){toast('Впишите сумму оплаты');return;}
     const p={d:$('pay-d').value||todayStr(),sum:r2(v),how:$('pay-how').value,note:$('pay-note').value.trim(),by:myName(),at:new Date().toISOString()};
     try{await db.doc('orders/'+o.id).update({pays:[...(o.pays||[]),p]});toast('Оплата записана');}catch(x){toast(dbErr(x));}return;}
-  if((b=t.closest('[data-pay-del]'))){const o=S.orders.find(z=>z.id===b.dataset.o);if(!o||!confirm('Удалить эту оплату?'))return;const a=[...(o.pays||[])];a.splice(Number(b.dataset.payDel),1);try{await db.doc('orders/'+o.id).update({pays:a});}catch(x){toast(dbErr(x));}return;}
+  if((b=t.closest('[data-pay-del]'))){const o=S.orders.find(z=>z.id===b.dataset.o);if(!o||!sure('Удалить эту оплату?'))return;const a=[...(o.pays||[])];a.splice(Number(b.dataset.payDel),1);try{await db.doc('orders/'+o.id).update({pays:a});}catch(x){toast(dbErr(x));}return;}
 });
 /* клиенты: из справочника клиентов и из названий в заказах */
 function cliAll(){const m=new Map();for(const c of CL.list)m.set(cliKey(c.n),{...c});
@@ -2777,7 +2796,7 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest('#cli
   if(t.closest('[data-cl-save]')){const f={...CL.form};document.querySelectorAll('[data-cf]').forEach(i=>f[i.dataset.cf]=i.value.trim());if(!f.n){const er=$('cl-err');er.textContent='Впишите имя клиента.';er.hidden=false;return;}
     const x={n:f.n,phone:f.phone||'',email:f.email||'',firm:f.firm||'',addr:f.addr||'',note:f.note||'',upd:new Date().toISOString()};
     try{if(f.id)await db.doc('clients/'+f.id).update(x);else await db.collection('clients').add({...x,at:x.upd,by:S.me||''});CL.form=null;CL.sel=cliKey(f.n);document.activeElement.blur();toast('Клиент сохранён');VIEWS.clients.update();}catch(x2){toast(dbErr(x2));}return;}
-  if(t.closest('[data-cl-del]')){if(!confirm('Удалить клиента из справочника? Заказы останутся.'))return;try{await db.doc('clients/'+CL.form.id).delete();CL.form=null;CL.sel=null;VIEWS.clients.update();}catch(x){toast(dbErr(x));}return;}
+  if(t.closest('[data-cl-del]')){if(!sure('Удалить клиента из справочника? Заказы останутся.'))return;try{await db.doc('clients/'+CL.form.id).delete();CL.form=null;CL.sel=null;VIEWS.clients.update();}catch(x){toast(dbErr(x));}return;}
 });
 document.addEventListener('input',e=>{if(e.target.id==='cl-q'){CL.q=e.target.value;const p=e.target.selectionStart;VIEWS.clients.update();const i=$('cl-q');if(i){i.focus();try{i.setSelectionRange(p,p);}catch(_){}}}});
 /* ================= Сканер штрихкодов и QR камерой телефона; этикетки с QR ================= */
@@ -2804,10 +2823,10 @@ function codeToItem(code){if(code.indexOf('SK|')===0){const [,c,n,s]=code.split(
 function codeToMat(code){if(code.indexOf('MT|')===0)return matById(code.slice(3));const m=matList().find(x=>x.bc===code);return m||null;}
 /* ввод на складе: скан заполняет категорию, вид и размер */
 function scanForInput(){scanStart(code=>{const it=codeToItem(code);
-  if(!it){if(!RO('catalog')&&form.c&&form.n&&confirm('Код «'+code+'» не знаком. Привязать его к товару «'+form.n+(form.s?' '+form.s:'')+'»?')){const bc={...((S.lists&&S.lists.bc)||{}),[code]:form.c+'|'+form.n+'|'+(form.s||'')};saveLists({bc});}else toast('Код «'+code+'» не найден. Выберите товар вручную, потом отсканируйте ещё раз — программа предложит привязать код.');return;}
+  if(!it){if(!RO('catalog')&&form.c&&form.n){askBar('Код «'+code+'» не знаком. Привязать его к товару «'+form.n+(form.s?' '+form.s:'')+'»?',()=>{const bc={...((S.lists&&S.lists.bc)||{}),[code]:form.c+'|'+form.n+'|'+(form.s||'')};saveLists({bc});});}else toast('Код «'+code+'» не найден. Выберите товар вручную, потом отсканируйте ещё раз — программа предложит привязать код.');return;}
   if(!cats().includes(it.c)){toast('Нет категории «'+it.c+'»');return;}setCat(it.c);form.n=it.n;form.s=it.s;form.x=!cat(it.c).names.includes(it.n);renderForm();toast('Найдено: '+it.n+(it.s?' '+it.s:''));const q=$('f-q');if(q)q.focus();},'Сканируйте товар');}
 function scanForMat(){scanStart(code=>{const m=codeToMat(code);const f=mopsForm();
-  if(!m){if(f.mid&&!RO('mstock')&&confirm('Код «'+code+'» не знаком. Привязать его к материалу «'+(matById(f.mid)||{}).n+'»?')){const L=matList().map(x=>x.id===f.mid?{...x,bc:code}:x);matSaveCfg({list:L}).then(()=>toast('Код привязан'));}else toast('Код «'+code+'» не найден. Выберите материал вручную и отсканируйте ещё раз, чтобы привязать код.');return;}
+  if(!m){if(f.mid&&!RO('mstock')){askBar('Код «'+code+'» не знаком. Привязать его к материалу «'+(matById(f.mid)||{}).n+'»?',()=>{const L=matList().map(x=>x.id===f.mid?{...x,bc:code}:x);matSaveCfg({list:L}).then(()=>toast('Код привязан'));});}else toast('Код «'+code+'» не найден. Выберите материал вручную и отсканируйте ещё раз, чтобы привязать код.');return;}
   f.mid=m.id;VIEWS.mops.update();toast('Найдено: '+m.n);const q=$('mo-q');if(q)q.focus();},'Сканируйте материал');}
 document.addEventListener('click',e=>{if(e.target.closest('[data-scan-in]'))scanForInput();if(e.target.closest('[data-scan-mat]'))scanForMat();});
 /* этикетки с QR для печати */
@@ -2907,7 +2926,7 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest('#pre
   if(t.closest('[data-pradd]')){prepRead();PR.f.lines.push({mid:'',q:''});VIEWS.prep11.update();return;}
   if((b=t.closest('[data-prdel]'))){prepRead();PR.f.lines.splice(Number(b.dataset.prdel),1);if(!PR.f.lines.length)PR.f.lines.push({mid:'',q:''});VIEWS.prep11.update();return;}
   if(t.closest('[data-prsave]')){await prepSave();return;}
-  if((b=t.closest('[data-prrm]'))){const x=PR.list.find(z=>z.id===b.dataset.prrm);if(!x||!confirm('Удалить запись «'+(PREP_K[x.kind]||[''])[0]+' '+x.batch+'»? Списание материалов отменится.'))return;
+  if((b=t.closest('[data-prrm]'))){const x=PR.list.find(z=>z.id===b.dataset.prrm);if(!x||!sure('Удалить запись «'+(PREP_K[x.kind]||[''])[0]+' '+x.batch+'»? Списание материалов отменится.'))return;
     try{for(const o of MT.ops.filter(o=>o.prep===x.id))await db.doc('matops/'+o.id).delete();await db.doc('preps/'+x.id).delete();toast('Удалено');}catch(err){toast(dbErr(err));}return;}
 });
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#prep11-b'))return;if(t.tagName==='SELECT'||t.id==='pr-d'||t.id==='pr-drum'){prepRead();t.blur();VIEWS.prep11.update();}});
@@ -3143,16 +3162,16 @@ async function chatAction(a,id){const c=CH.list.find(x=>x.id===id)||{id};const n
   try{
     if(a==='x'){CH.chDel=null;}
     else if(a==='pin')await readsSet('cpins',id,chatPinned(c)?null:now);
-    else if(a==='clear'){if(!confirm('Очистить историю этого чата у вас? У других сообщения останутся.'))return;await readsSet('cleared',id,now);toast('История очищена');}
+    else if(a==='clear'){if(!sure('Очистить историю этого чата у вас? У других сообщения останутся.')){CH.chMenu=id;return;}await readsSet('cleared',id,now);toast('История очищена');}
     else if(a==='close'){await readsSet('closed',id,now);if(CH.sel===id){CH.mobList=true;}toast('Чат закрыт. Он вернётся, когда придёт новое сообщение, или в «Закрытые чаты»');}
     else if(a==='open')await readsSet('closed',id,null);
-    else if(a==='leave'){if(!confirm('Выйти из группы «'+chatName(c)+'»?'))return;await rawdb.doc('chats/'+id).update({members:(c.members||[]).filter(u=>u!==S.me)});chatGone(id);toast('Вы вышли из группы');}
+    else if(a==='leave'){if(!sure('Выйти из группы «'+chatName(c)+'»?')){CH.chMenu=id;return;}await rawdb.doc('chats/'+id).update({members:(c.members||[]).filter(u=>u!==S.me)});chatGone(id);toast('Вы вышли из группы');}
     else if(a==='del'){CH.chDel=id;CH.chMenu=id;}
     else if(a==='delme'){CH.chDel=null;
       if(c.type==='group'&&c.by!==S.me){await rawdb.doc('chats/'+id).update({members:(c.members||[]).filter(u=>u!==S.me)});chatGone(id);}
       else{await readsSet('cleared',id,now);await readsSet('closed',id,now);if(CH.sel===id)CH.mobList=true;}
       toast('Чат удалён у вас');}
-    else if(a==='delall'){if(!confirm(c.type==='dm'?'Удалить переписку у обоих? Это нельзя отменить.':'Удалить группу «'+chatName(c)+'» для всех участников? Это нельзя отменить.'))return;CH.chDel=null;toast('Удаляем…');await wipeChat(id);chatGone(id);toast('Чат удалён');}
+    else if(a==='delall'){if(!sure(c.type==='dm'?'Удалить переписку у обоих? Это нельзя отменить.':'Удалить группу «'+chatName(c)+'» для всех участников? Это нельзя отменить.')){CH.chMenu=id;return;}CH.chDel=null;toast('Удаляем…');await wipeChat(id);chatGone(id);toast('Чат удалён');}
   }catch(x){toast(dbErr(x));}
   VIEWS.chat.update();}
 /* правая кнопка: микрофон, а когда есть что отправить — самолётик */
@@ -3248,7 +3267,7 @@ async function msgAction(a,mid){const m=CH.msgs.find(x=>x.id===mid);CH.menu=null
   CH.delAsk=null;
   if(a==='hide'){try{await rawdb.doc('reads/'+S.me).set({hide:{[m.id]:1}},{merge:true});CH.reads.hide={...(CH.reads.hide||{}),[m.id]:1};toast('Удалено у вас');}catch(x){toast(dbErr(x));}VIEWS.chat.update();return;}
   if(a==='delall'){try{await rawdb.doc('chats/'+CH.sel+'/msgs/'+m.id).set({uid:m.uid,at:m.at,kind:'del',del:new Date().toISOString(),by:S.me});if(m.fid)delParts(CH.sel,m);}catch(x){toast(dbErr(x));}VIEWS.chat.update();return;}
-  if(a==='wipe'){if(!confirm('Удалить сообщение полностью? Никто не увидит, что оно было.')){VIEWS.chat.update();return;}try{await rawdb.doc('chats/'+CH.sel+'/msgs/'+m.id).delete();if(m.fid)delParts(CH.sel,m);}catch(x){toast(dbErr(x));}VIEWS.chat.update();return;}
+  if(a==='wipe'){if(!sure('Удалить сообщение полностью? Никто не увидит, что оно было.')){CH.menu=mid;return;}try{await rawdb.doc('chats/'+CH.sel+'/msgs/'+m.id).delete();if(m.fid)delParts(CH.sel,m);}catch(x){toast(dbErr(x));}VIEWS.chat.update();return;}
 }
 VIEWS.chat={controls(){if(!rawdb||!S.me)return;if(!CH.sel)openChat(chatLv('all')!=='none'?'all':chatLv('orders')!=='none'?'orders':(CH.list[0]||{}).id||'all');},update(onlyMsgs){
   const el=$('chat-b');if(!el||!rawdb||!S.me)return;
@@ -3552,7 +3571,7 @@ document.addEventListener('click',async e=>{
     if(!name){er.textContent='Впишите название группы.';er.hidden=false;return;}if(!f.members.length){er.textContent='Отметьте хотя бы одного участника.';er.hidden=false;return;}
     try{if(f.id){await rawdb.doc('chats/'+f.id).update({name,members:[S.me,...f.members]});CH.form=null;VIEWS.chat.update();}
       else{const d={type:'group',name,members:[S.me,...f.members],by:S.me,at:new Date().toISOString()};const r=await rawdb.collection('chats').add(d);rememberChat(r.id,d);CH.form=null;CH.mobList=false;openChat(r.id);}}catch(x){er.textContent=dbErr(x);er.hidden=false;}return;}
-  if(t.closest('[data-cg-leave]')){const f=CH.form;const c=CH.list.find(x=>x.id===f.id);if(!c||!confirm('Выйти из группы «'+(c.name||'')+'»?'))return;
+  if(t.closest('[data-cg-leave]')){const f=CH.form;const c=CH.list.find(x=>x.id===f.id);if(!c||!sure('Выйти из группы «'+(c.name||'')+'»?'))return;
     try{await rawdb.doc('chats/'+c.id).update({members:(c.members||[]).filter(u=>u!==S.me)});CH.form=null;if(CH.msgUnsub){CH.msgUnsub();CH.msgUnsub=null;}CH.sel=null;openChat('all');}catch(x){toast(dbErr(x));}return;}
 });
 document.addEventListener('submit',async e=>{if(e.target.id!=='ch-f')return;e.preventDefault();const i=$('ch-in');const t=i.value.trim();if(!t&&!(CH.sel==='orders'&&CH.attach))return;
@@ -3693,7 +3712,7 @@ document.addEventListener('click',async e=>{
     try{if(f.id){await rawdb.doc('tasks/'+f.id).update(x);if(f.to!==x.to)tkNotify(x,f.id,true);}
       else{const r=await rawdb.collection('tasks').add({...x,st:'new',by:S.me,at:now,cm:[]});tkNotify(x,r.id,true);}
       TK.form=null;toast(f.id?'Задача сохранена':'Задача поставлена'+(x.to&&x.to!==S.me?', исполнитель получит уведомление':isN?'. У сотрудника нет аккаунта: распечатайте задачу':''));VIEWS.tasks.update();}catch(x2){er.textContent=dbErr(x2);er.hidden=false;}return;}
-  if((b=t.closest('[data-tk-del]'))){const x=TK.list.find(z=>z.id===b.dataset.tkDel);if(!x||!confirm('Удалить задачу «'+x.t+'»?'))return;try{await rawdb.doc('tasks/'+x.id).delete();}catch(x2){toast(dbErr(x2));}return;}
+  if((b=t.closest('[data-tk-del]'))){const x=TK.list.find(z=>z.id===b.dataset.tkDel);if(!x||!sure('Удалить задачу «'+x.t+'»?'))return;try{await rawdb.doc('tasks/'+x.id).delete();}catch(x2){toast(dbErr(x2));}return;}
   if((b=t.closest('[data-tk-st]'))){const id=b.dataset.id;const x=TK.list.find(z=>z.id===id);if(!x||x.st===b.dataset.tkSt)return;
     try{await rawdb.doc('tasks/'+id).update({st:b.dataset.tkSt,upd:new Date().toISOString()});
       if(b.dataset.tkSt==='done'&&x.by&&x.by!==S.me)try{const cid='dm_'+[S.me,x.by].sort().join('_');const s=await rawdb.doc('chats/'+cid).get().catch(()=>null);if(s&&s.exists)chatSend({t:'✅ Задача выполнена: '+x.t},cid);}catch(_){}
@@ -3965,7 +3984,7 @@ function wirePrintBar(){
 
 /* ---- подписки на заказы и возвраты ---- */
 function subscribeOrders(){
-  if(!(tabOk('orders')||tabOk('porders')||tabOk('porders9')||tabOk('grout')||tabOk('sorders')))S.ordersLoaded=true;else db.collection('orders').onSnapshot(s=>{S.allOrders=s.docs.map(d=>Object.assign({id:d.id},d.data()));S.orders=S.allOrders.filter(o=>!o.pre);S.preOrders=S.allOrders.filter(o=>o.pre);S.ordersLoaded=true;
+  if(!(tabOk('orders')||tabOk('porders')||tabOk('porders9')||tabOk('grout')||tabOk('sorders')))S.ordersLoaded=true;else db.collection('orders').onSnapshot(s=>{S.allOrders=s.docs.map(d=>Object.assign({id:d.id},d.data()));S.orders=S.allOrders.filter(o=>!o.pre);S.preOrders=S.allOrders.filter(o=>o.pre);S.ordersLoaded=true;setTimeout(fixOldRound,2000);
     try{const ch=s.docChanges?s.docChanges().map(c=>({type:c.type,local:c.doc.metadata&&c.doc.metadata.hasPendingWrites,o:{id:c.doc.id,...c.doc.data()}})):[];orderEvents(S.allOrders,ch);}catch(e){}try{nowBar();}catch(e){}render();},e=>{S.ordersLoaded=true;S.err=e&&e.code;render();});
   if(!tabOk('returns'))S.returnsLoaded=true;else db.collection('returns').onSnapshot(s=>{S.returns=s.docs.map(d=>Object.assign({id:d.id},d.data()));S.returnsLoaded=true;render();},e=>{S.returnsLoaded=true;S.err=e&&e.code;render();});
   db.doc('config/lists').onSnapshot(s=>{S.lists=s.exists?s.data():null;},()=>{});

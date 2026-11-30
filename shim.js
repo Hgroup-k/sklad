@@ -230,7 +230,7 @@ function addBar(){
   brand.appendChild(bar);
   $('sa-prof').onclick=openProfile;
   /* для мобильного меню ☰ */
-  window.SKLAD_ME={get p(){return MYP||{};},ava:sz=>avaHtml(MYP||{},sz),profile:openProfile,access:role==='owner'?openAccessFresh:null,signOut:()=>{if(confirm('Выйти из программы?'))auth.signOut();},email:me.email};
+  window.SKLAD_ME={get p(){return MYP||{};},ava:sz=>avaHtml(MYP||{},sz),profile:openProfile,access:role==='owner'?openAccessFresh:null,signOut:()=>{if((window.sure||confirm)('Выйти из программы?'))auth.signOut();},email:me.email};
   if(role==='owner')loadPeople().then(()=>{const n=pendingList().length;const b=$('sa-acc');if(b&&n)b.innerHTML='Доступ <span class="cbadge">'+n+'</span>';});
   $('sa-install').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice;}catch(e){}installEvt=null;$('sa-install').hidden=true;};
   const ab=$('sa-acc');if(ab)ab.onclick=openAccessFresh;
@@ -259,7 +259,7 @@ function openProfile(){
   $('pf-name').value=p.name||'';$('pf-full').value=p.full||'';$('pf-pos').value=p.pos||'';$('pf-phone').value=p.phone||'';
   const err=(id,m,ok)=>{const e=$(id);e.textContent=m||'';e.hidden=!m;e.style.color=ok?'var(--accent,#2b6)':'';};
   $('pf-x').onclick=()=>{d.hidden=true;};
-  $('pf-out').onclick=()=>{if(confirm('Выйти из программы?'))auth.signOut();};
+  $('pf-out').onclick=()=>{if((window.sure||confirm)('Выйти из программы?'))auth.signOut();};
   $('pf-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const a=await smallAva(f);await fs.doc('people/'+me.uid).set({ava:a},{merge:true});MYP.ava=a;openProfile();}catch(x){err('pf-err','Не удалось загрузить фото.');}};
   const na=$('pf-noava');if(na)na.onclick=async()=>{await fs.doc('people/'+me.uid).set({ava:''},{merge:true});MYP.ava='';openProfile();};
   $('pf-save').onclick=async()=>{const name=$('pf-name').value.trim().replace(/\s+/g,' ');
