@@ -39,11 +39,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 15:13';</script>
-<script src="firebase-config.js?v=8ff435c8"></script>
-<script src="shim.js?v=8ff435c8"></script>
+<script>window.SKLAD_VERSION='30.11 15:15';</script>
+<script src="firebase-config.js?v=8f5a4d03"></script>
+<script src="shim.js?v=8f5a4d03"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='8ff435c8',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='8f5a4d03',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -155,7 +155,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
 .crow{position:relative;display:grid}
 .crow .citem{padding-right:40px}
 .chdots{position:absolute;right:4px;top:6px;font-size:18px;padding:2px 8px;text-decoration:none}
-.chmenu{margin:4px 0 6px;border-top:none;padding-top:0}
+.chmenu{margin:4px 0 6px;border-top:none;padding-top:0}.chead{position:relative}.chdots{font-size:22px;line-height:1;padding:2px 10px;text-decoration:none;color:var(--muted)}.chdd{position:absolute;right:6px;top:100%;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column;min-width:230px;max-height:70vh;overflow:auto}.chdd>button,.chdd .cmenu button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;background:none;color:var(--fg);border-radius:8px;font-size:14.5px;cursor:pointer}.chdd>button:hover,.chdd .cmenu button:hover{background:var(--sunk)}.chdd hr{border:0;border-top:1px solid var(--line);margin:4px 0}.chdd .cmenu{display:flex;flex-direction:column;margin:0;padding:0;border:0;gap:0}
 .cbadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--danger,#c62828);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700}
 .cpane{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;height:calc(100vh - var(--toph,120px) - 40px);height:calc(var(--vvh,100dvh) - var(--toph,120px) - 40px);min-height:380px}
 .cback{display:none}
@@ -3981,6 +3981,13 @@ function sideBody(){const S2=CH.side;const H=((CH.hist||{})[CH.sel])||{};const L
   if(S2.t==='voice'){const v=L.filter(m=>m.kind==='voice');return more+(v.length?v.map(m=>{const t=sttGet(m);return sideRow(m,'🎤','Голосовое'+(m.dur?' · '+Math.floor(m.dur/60)+':'+String(Math.round(m.dur%60)).padStart(2,'0'):''),t?esc(t.slice(0,160)):'');}).join(''):'<p class="muted">Голосовых в этом чате нет.</p>');}
   if(S2.t==='link'){for(const m of L){const u=(String(m.t||'').match(URL_RE)||[]);for(const x of u){n++;out+=sideRow(m,'🔗','<a href="'+esc(x)+'" target="_blank" rel="noopener" style="word-break:break-all">'+esc(x)+'</a>','');}}return more+(n?out:'<p class="muted">Ссылок в этом чате нет.</p>');}
   return '';}
+function cheadMenu(c){const I=(attr,l)=>'<button type="button" '+attr+'>'+l+'</button>';
+  return '<div class="chdd">'+(c.type==='group'?I('data-cmembers','👥 Участники ('+(c.members||[]).length+')'):FIXED[c.id]?I('data-cmembers','👥 Участники'):'')+
+    SIDE_T.map(([k,l])=>I('data-cside="'+k+'"',l)).join('')+'<hr>'+chatMenuHtml(c)+'</div>';}
+document.addEventListener('click',e=>{const t=e.target;if(t.closest('[data-chead-menu]')){CH.hMenu=CH.hMenu===CH.sel?null:CH.sel;CH.chClr=null;CH.chDel=null;VIEWS.chat.update();return;}
+  const open=CH.hMenu||(CH.sel&&(CH.chClr===CH.sel||CH.chDel===CH.sel)&&document.querySelector('.chdd'));if(!open)return;
+  if(t.closest('.chdd')&&!t.closest('[data-cmembers],[data-cside]'))return;
+  CH.hMenu=null;if(!t.closest('.chdd')&&!t.closest('.chmenu,[data-chmenu]')){CH.chClr=null;CH.chDel=null;}if(!t.closest('[data-cmembers],[data-cside]'))VIEWS.chat.update();else{CH.chClr=null;CH.chDel=null;}},true);
 function sideHtml(){const S2=CH.side;return '<div class="cside"><div class="cside-h"><b style="flex:1">'+(S2.t==='search'?'Поиск по чату':'Медиа чата')+'</b><button type="button" class="link" data-cside-x>✕ Закрыть</button></div>'+
   '<div class="cside-t">'+SIDE_T.map(([k,l])=>'<button type="button" class="chip" data-cside-t="'+k+'" aria-pressed="'+(S2.t===k)+'">'+l+'</button>').join('')+'</div>'+
   (S2.t==='search'?'<div style="padding:8px 14px 0"><input type="search" id="ch-sq" value="'+esc(S2.q||'')+'" placeholder="Что найти?" style="width:100%"></div>':'')+
@@ -4048,7 +4055,7 @@ VIEWS.chat={controls(){if(!rawdb||!S.me)return;if(!CH.sel)openChat(chatLv('all')
   const keepM=new Map();if(box)box.querySelectorAll('[data-mk]').forEach(e=>keepM.set(e.dataset.mk+'|'+e.getAttribute('src'),e));
   const firstNew=NF?(visMsgs().find(m=>m.uid!==S.me&&m.kind!=='del'&&(!NF.at||m.at>NF.at))||{}).id:'';
   const otherUnread=CH.list.filter(x=>x.id!==c.id&&chatUnread(x)).length;
-  P.innerHTML='<div class="chead"><button type="button" class="link cback" data-cback>← Чаты'+(otherUnread?' <span class="cbadge">'+otherUnread+'</span>':'')+'</button><b>'+esc(chatName(c))+'</b>'+(c.type==='group'?' <button type="button" class="link" data-cmembers style="font-size:13px">👥 '+(c.members||[]).length+' участн.</button>':FIXED[c.id]?' <button type="button" class="link" data-cmembers style="font-size:13px">👥 кто в чате</button>':'')+'<span style="flex:1"></span><button type="button" class="link" data-cside="search" title="Поиск по чату" style="text-decoration:none;color:var(--muted);display:inline-flex">'+IC.search+'</button><button type="button" class="link" data-cside="img" title="Фото, видео, файлы, голосовые, ссылки" style="text-decoration:none;color:var(--muted);display:inline-flex;margin-left:6px">'+IC.media+'</button></div>'+
+  P.innerHTML='<div class="chead"><button type="button" class="link cback" data-cback>← Чаты'+(otherUnread?' <span class="cbadge">'+otherUnread+'</span>':'')+'</button><b>'+esc(chatName(c))+'</b>'+'<span style="flex:1"></span><button type="button" class="link chdots" data-chead-menu title="Меню чата" aria-label="Меню чата">⋮</button>'+(CH.hMenu===c.id||CH.chClr===c.id||CH.chDel===c.id?cheadMenu(c):'')+'</div>'+
     pinBar(c)+
     '<div class="cmsgs" id="ch-msgs">'+(!CH.loaded?'<p class="muted">Загрузка…</p>':CH.err?'<p class="muted">Нет доступа к этому чату.'+(CH.sel==='tasks'?' Если вы владелец: обновите правила базы в Firebase (Firestore → «Правила» → вставить файл firestore.rules.txt → «Опубликовать»), затем обновите страницу.':'')+'</p>':(CH.msgs.length>=150&&!CH.more?'<button type="button" class="link" data-cmore>Показать более ранние</button>':'')+(CH.msgs.length?visMsgs().map((m,i,L)=>(m.id===firstNew&&NF.at?'<div class="cnewbar" id="ch-new"><span>Новые сообщения</span></div>':'')+msgHtml(m,L[i-1])).join(''):'<p class="muted">Сообщений пока нет. Напишите первым.</p>'))+'</div>'+
     (CH.emo?'<div class="cemo">'+EMOJI.map(e=>'<button type="button" data-emo="'+e+'">'+e+'</button>').join('')+'</div>':'')+
