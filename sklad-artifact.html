@@ -419,6 +419,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 .hremind{margin-bottom:14px}.hremind h3{margin:0 0 8px}.hrem{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--line);padding:6px 10px;margin:4px 0;cursor:pointer;color:inherit;font:inherit}.hrem:hover{background:var(--sunk)}.hrem-late{border-color:#e5484d}.hrem-hot{border-color:#f5a623}.hrem-mat{border-color:#3b82f6}
 .oph{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.oph-i{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:110px}.oph-i img{width:100px;height:100px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line)}.oph-i small{font-size:11px;color:var(--muted)}.oph-add{width:100px;height:100px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--muted);cursor:pointer}.btnlike{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:8px}
 .mr-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 14px}.mr-kpi>div{background:var(--sunk);border-radius:10px;padding:10px 12px}.mr-kpi small{display:block;color:var(--muted);font-size:12px}.mr-kpi b{font-size:17px}#mrep-b h3{margin:16px 0 6px}
+.hlp{border-top:1px solid var(--line);padding:6px 0}.hlp summary{cursor:pointer;font-weight:700;font-size:17px;padding:8px 0}.hlp ol{margin:4px 0 8px;padding-left:22px;line-height:1.7}.hlp li{margin:4px 0}.hlp-toc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.hb{display:inline-block;padding:1px 8px;margin:0 1px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:.92em;line-height:1.5;white-space:nowrap}.hb-p{background:var(--accent,#2e6a6c);color:#fff;border-color:transparent}.hb-d{color:#c62828;border-color:#e5a5a5}.hb-w{background:#fff4d6;color:#6b4e00}
 </style>
 
 <header class="top"><div class="wrap">
@@ -510,6 +511,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
   <section class="view" id="v-mops" hidden><div id="mops-b"></div></section>
   <section class="view" id="v-buy" hidden><div id="buy-b"></div></section>
   <section class="view" id="v-qc" hidden><div id="qc-b"></div></section>
+  <section class="view" id="v-help" hidden><div id="help-b"></div></section>
   <section class="view" id="v-log" hidden><div id="log-b"></div></section>
   <section class="view" id="v-mrep" hidden><div id="mrep-b"></div></section>
   <section class="view" id="v-prep11" hidden><div id="prep11-b"></div></section>
@@ -551,13 +553,13 @@ const REQ=new Set(['Плитка','Клинкер','Сетка']);
 const GROUPS={prod:'Произведено',in:'Прочий приход',ship:'Отгрузка',out:'Прочий расход'};
 const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 const START_Y=2026, START_M=1;
-const TABS=[['home','Главная','home'],['tasks','Задачи','tasks'],['orders','Заказы','office'],['returns','Возвраты','office'],['clients','Клиенты и долги','office'],['mrep','Отчёт за месяц','office'],
+const TABS=[['home','Главная','home'],['help','Инструкция','home'],['tasks','Задачи','tasks'],['orders','Заказы','office'],['returns','Возвраты','office'],['clients','Клиенты и долги','office'],['mrep','Отчёт за месяц','office'],
   ['porders','Заказы в работе','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['dry11','Сушка','p11'],['demold11','Распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],
   ['porders9','Заказы в работе','p9'],['cast9','Заливка','p9'],['dry9','Сушка','p9'],['demold9','Распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],
   ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['period','За период','store'],['sizes','По размерам','store'],['months','По месяцам','store'],['plan','План','store'],['report','Сводка','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['qc','Формы качества','qc'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['chat','Сообщения','chat']];
 const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['qc','Качество'],['ref','Справочник']];
 const REPORT_TABS=new Set(['mrep','log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
-window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
+window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
 window.SKLAD_TABS.unshift({k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'kick',l:'Выкидывать из программы (выход на всех устройствах)',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true},{k:'chattask',l:'Чат «Задачи»',g:'Сообщения',ed:true,chat:true});
 
@@ -604,7 +606,7 @@ const TABKEYS=TABS.map(t=>t[0]);
 function RO(sec){return S.readOnly||(!S.can.full&&!S.can[sec]);}
 /* старые права по разделам (stock = все складские вкладки) переводятся в права по вкладкам */
 const OLD_SEC={input:'stock',journal:'stock',stock:'stock',period:'stock',sizes:'stock',months:'stock',orders:'orders',returns:'returns',plan:'plan',catalog:'catalog'};
-function tabOk(k){return k==='chat'||k==='home'||k==='tasks'||S.see[k]!==false;}
+function tabOk(k){return k==='chat'||k==='home'||k==='help'||k==='tasks'||S.see[k]!==false;}
 function opsReadable(){return TABKEYS.some(k=>k!=='catalog'&&k!=='chat'&&k!=='home'&&S.see[k]!==false);}
 /* ---------- catalog accessors ---------- */
 function cats(){return S.catalog?(S.catalog.order||Object.keys(S.catalog.cats||{})):[];}
@@ -3867,7 +3869,7 @@ function mTitle(){const t=TABS.find(x=>x[0]===S.view);const g=t&&TGROUPS.find(x=
 function drawerHtml(){const me=window.SKLAD_ME;const p=me?me.p:{};const cur=(TABS.find(x=>x[0]===S.view)||[])[2];
   const gs=TGROUPS.filter(([g])=>TABS.some(t=>t[2]===g&&tabOk(t[0])));
   return '<div class="md-bg" data-md-x></div><nav class="md"><div class="md-me"><div class="md-top">'+(me?me.ava(64):'')+'<button type="button" class="md-out" data-md-out>🚪 Выйти</button></div>'+'<b>'+esc(p.name||window.SKLAD_ME_NAME||'')+'</b>'+(p.pos?'<small>'+esc(p.pos)+'</small>':'')+(p.full?'<small>'+esc(p.full)+'</small>':'')+'</div>'+
-    '<button type="button" class="md-item" data-md-set>⚙️ Настройки профиля</button>'+(me&&me.access?'<button type="button" class="md-item" data-md-acc>🔑 Доступ</button>':'')+(me&&me.accounts?'<button type="button" class="md-item" data-md-accs>👥 Аккаунты: выход у всех</button>':'')+
+    '<button type="button" class="md-item" data-md-help>❓ Инструкция</button><button type="button" class="md-item" data-md-set>⚙️ Настройки профиля</button>'+(me&&me.access?'<button type="button" class="md-item" data-md-acc>🔑 Доступ</button>':'')+(me&&me.accounts?'<button type="button" class="md-item" data-md-accs>👥 Аккаунты: выход у всех</button>':'')+
     '<div class="md-h">Категории</div>'+gs.map(([g,l])=>{const tabs=TABS.filter(t=>t[2]===g&&tabOk(t[0]));const one=tabs.length===1;const op=MD.open===g||(MD.open===null&&g===cur);
       return '<div class="md-row"><button type="button" class="md-item'+(g===cur?' on':'')+'" data-md-go="'+tabs[0][0]+'">'+(HOME_ICO[g]||(g==='home'?'🏠':'•'))+' '+esc(l)+'</button>'+(one?'':'<button type="button" class="md-exp" data-md-g="'+g+'" aria-expanded="'+op+'" title="Показать подпункты"><span class="md-arr">›</span></button>')+'</div>'+
         (!one&&op?tabs.map(t=>'<button type="button" class="md-item md-sub'+(t[0]===S.view?' cur':'')+'" data-md-go="'+t[0]+'">'+esc(t[1])+'</button>').join(''):'');}).join('')+
@@ -3882,6 +3884,7 @@ document.addEventListener('click',e=>{
   if((b=e.target.closest('[data-md-g]'))){const g=b.dataset.mdG;const cur=(TABS.find(x=>x[0]===S.view)||[])[2];const isOpen=MD.open===g||(MD.open===null&&g===cur);MD.open=isOpen?'':g;mdRedraw(d);return;}
   if((b=e.target.closest('[data-md-go]'))){const v=b.dataset.mdGo;closeDrawer();if(v==='chat'){CH.mobList=true;CH.form=null;}go(v);window.scrollTo(0,0);return;}
   if(e.target.closest('[data-md-set]')){closeDrawer();window.SKLAD_ME&&window.SKLAD_ME.profile();return;}
+  if(e.target.closest('[data-md-help]')){closeDrawer();go('help');return;}
   if(e.target.closest('[data-md-accs]')){closeDrawer();window.SKLAD_ME&&window.SKLAD_ME.accounts&&window.SKLAD_ME.accounts();return;}
   if(e.target.closest('[data-md-acc]')){closeDrawer();window.SKLAD_ME&&window.SKLAD_ME.access&&window.SKLAD_ME.access();return;}
   if(e.target.closest('[data-md-out]')){closeDrawer();window.SKLAD_ME&&window.SKLAD_ME.signOut();return;}
@@ -4568,6 +4571,67 @@ VIEWS.mrep={controls(){if(S.can&&S.can.full)subscribeMats();},update(){const el=
   el.innerHTML='<div class="panel"><div class="panel-head"><h2>Отчёт за месяц</h2><span><button type="button" class="ghost" data-mr-print>🖨 Печать</button></span></div><div class="filters"><label class="fld"><span>Месяц</span><select id="mr-ym" data-noman>'+ms.map(m=>opt(m,monthName(m),MR.ym)).join('')+'</select></label></div>'+mrepHtml(MR.ym)+'</div>';}};
 document.addEventListener('change',e=>{if(e.target.id==='mr-ym'){MR.ym=e.target.value;VIEWS.mrep.update();}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-mr-print]')){doPrint([wrapDoc('prod','<div class="dbar"></div><div class="dtop"><div><div class="dtitle">Отчёт за '+esc(monthName(MR.ym))+'</div></div></div>'+mrepHtml(MR.ym,true).replace(/<h3>/g,'<div style="margin-top:3mm;font-weight:700">').replace(/<\/h3>/g,'</div>'))],'Отчёт за '+monthName(MR.ym));}});
+
+/* ================= Инструкция для новых работников (показывает только разделы, к которым есть доступ) ================= */
+const HBX=(t,c)=>'<span class="hb'+(c?' hb-'+c:'')+'">'+t+'</span>';
+const HELP=[
+ {k:'start',ico:'👋',t:'С чего начать',ok:()=>true,s:[
+  'Вверху — разделы ('+HBX('Главная')+HBX('Сообщения')+HBX('Задачи')+HBX('Офис')+'…). Под ними — вкладки раздела. Видны только те, к которым вам дали доступ.',
+  'На телефоне меню открывается кнопкой '+HBX('☰')+' слева вверху. Там же '+HBX('⚙️ Настройки профиля')+' (имя, фото, пароль) и эта инструкция.',
+  'На '+HBX('Главная')+' вверху — '+HBX('🔔 Напоминания','w')+': что горит сегодня. Нажмите на строку — откроется нужное место.',
+  'Если вверху появилась полоска «Вышла новая версия» — нажмите '+HBX('Обновить','p')+'.',
+  'Нет интернета — работайте дальше: всё сохранится на телефоне и отправится само, когда связь вернётся.',
+  'Удаление: кнопку '+HBX('Удалить','d')+' нужно нажать два раза — первый раз она спросит «Точно?».']},
+ {k:'chat',ico:'💬',t:'Сообщения',ok:()=>true,s:[
+  'Слева список чатов, справа переписка. Напишите текст и нажмите '+HBX('➤','p')+'.',
+  'Голосовое: нажмите 🎤 и говорите, потом отправьте. Программа сама перепишет его текстом.',
+  'Фото, видео, файлы — скрепка 📎. На фото можно порисовать перед отправкой.',
+  '🔍 — поиск по чату, 🗂 — все фото, видео, файлы и голосовые этого чата.',
+  'Чат '+HBX('Задачи')+': напишите «Женя, завтра покрасить 20 м² белым» — программа сама поставит задачу Жене.',
+  'Вопрос по заказу: в карточке заказа '+HBX('💬 Спросить по заказу')+'.']},
+ {k:'tasks',ico:'✅',t:'Задачи',ok:()=>true,s:[
+  'В '+HBX('Задачи')+' видно ваши задачи. Нажмите на задачу, чтобы открыть подробности.',
+  'Начали — нажмите '+HBX('В работе')+', сделали — '+HBX('Готово','p')+'. Можно оставить комментарий.',
+  'Новая задача: '+HBX('+ Новая задача','p')+' → кому, что сделать, срок → '+HBX('Поставить задачу','p')+'.']},
+ {k:'orders',ico:'📋',t:'Заказы',ok:()=>tabOk('orders'),s:[
+  HBX('Офис')+' → '+HBX('Заказы')+' → '+HBX('Новый заказ','p')+'. Заполните клиента, объект, срок, затем добавьте позиции: категория → вид → размер → количество.',
+  'Список из Excel: '+HBX('📋 Вставить список из таблицы (Excel)')+' — скопируйте строки в Excel и вставьте.',
+  'Клиент ещё думает — отметьте «Предзаказ». Метраж и оплата не обязательны, в производство не уходит. Решил — '+HBX('✅ Клиент решил: оформить заказ','p')+'.',
+  'Оплаты — в карточке заказа, блок '+HBX('💰 Оплата')+': сумма заказа и каждая оплата. Долг считается сам.',
+  'Выдача: '+HBX('Выдать','p')+' → «Весь заказ» или «Частично». При частичной можно '+HBX('📷 Сканировать коробку')+'. Можно сразу сфотографировать выдачу.',
+  'Фото к заказу — блок '+HBX('📷 Фото')+' внизу карточки.',
+  'Печать: '+HBX('Печать нарядов')+', акт выдачи — после выдачи.']},
+ {k:'returns',ico:'↩️',t:'Возвраты',ok:()=>tabOk('returns'),s:[
+  'В карточке выданного заказа — '+HBX('Оформить возврат')+'. Укажите, что и сколько вернули.',
+  'Возврат принимает склад: '+HBX('Возвраты')+' → «Ждут приёмки».']},
+ {k:'prod',ico:'🏭',t:'Производство',ok:()=>tabOk('porders')||tabOk('porders9')||tabOk('cast11')||tabOk('cast9'),s:[
+  HBX('Заказы в работе')+' — что нужно сделать и сколько осталось.',
+  'Этапы по порядку: '+HBX('Смазка форм')+' → '+HBX('Заливка')+' → '+HBX('Сушка')+' → '+HBX('Распалубка')+' → '+HBX('Резка')+' → '+HBX('Упаковка')+'.',
+  'На каждом этапе: выберите изделие, впишите количество и '+HBX('Кто делал')+' (нажмите на своё имя) → '+HBX('Записать','p')+'. По этим записям считается выработка.',
+  'Приготовление смеси/смазки/посыпки — '+HBX('Приготовление')+': из чего и сколько, получится номер партии.',
+  'При упаковке программа сама пишет, сколько коробок, и списывает коробки со склада материалов.']},
+ {k:'store',ico:'📦',t:'Склад',ok:()=>tabOk('input')||tabOk('stock'),s:[
+  HBX('Ввод и перемещения')+': что пришло, отгрузили, переместили. Кнопка 📷 — отсканировать код с коробки.',
+  HBX('Остатки')+' — сколько чего есть на каждом складе. '+HBX('Журнал')+' — все записи.',
+  'Ошиблись — найдите запись в '+HBX('Журнал')+' и исправьте или удалите её.']},
+ {k:'mat',ico:'🧪',t:'Материалы',ok:()=>tabOk('mops')||tabOk('mstock')||tabOk('buy'),s:[
+  HBX('Приход и расход')+': выберите материал (или 📷), количество, склад → '+HBX('Записать','p')+'. На приходе можно указать цену — она нужна для себестоимости.',
+  'Нет нужного материала в списке — выберите внизу списка '+HBX('✍️ Найти или вписать своё…')+' и впишите название.',
+  HBX('Остатки')+' → ✏️ у материала: минимальный запас и цена. Когда остаток меньше минимума — материал сам попадает в '+HBX('Закупки')+' и в напоминания.']},
+ {k:'qc',ico:'✔️',t:'Формы качества',ok:()=>tabOk('qc'),s:[
+  HBX('Качество')+' → выберите форму. Данные из программы (что сделали за день) подставятся сами.',
+  'Отвечайте '+HBX('Да')+' / '+HBX('Нет')+'. Если «Нет» — после сохранения программа предложит оформить карточку несоответствия.',
+  'Во «Входном контроле» выберите материал — пункты проверки подберутся под этот вид сырья.',
+  HBX('🖨 Печать')+' — распечатать заполненную форму, '+HBX('Пустой бланк')+' — для заполнения ручкой.']},
+ {k:'lists',ico:'🔽',t:'Списки и ручной ввод',ok:()=>true,s:[
+  'В любом выпадающем списке последний пункт — '+HBX('✍️ Найти или вписать своё…')+'. Начните писать: программа найдёт нужное, а если такого нет — добавит новое.',
+  'В полях с подсказками (поставщик, тара, единица) программа помнит всё, что вписывали раньше.']}
+];
+VIEWS.help={controls(){},update(){const el=$('help-b');if(!el)return;const L=HELP.filter(x=>{try{return x.ok();}catch(e){return false;}});
+  el.innerHTML='<div class="panel"><div class="panel-head"><h2>❓ Инструкция</h2></div><p class="muted" style="margin:0 0 10px">Коротко, как работать в программе. Нажмите на раздел, чтобы открыть.</p><div class="hlp-toc">'+L.map(x=>'<button type="button" class="chip" data-hlp-go="'+x.k+'">'+x.ico+' '+esc(x.t)+'</button>').join('')+'</div>'+
+    L.map(x=>'<details class="hlp" id="hlp-'+x.k+'"'+(x.k==='start'?' open':'')+'><summary>'+x.ico+' '+esc(x.t)+'</summary><ol>'+x.s.map(t=>'<li>'+t+'</li>').join('')+'</ol></details>').join('')+
+    '<p class="muted" style="margin-top:12px;font-size:13px">Не получилось? Напишите в чат или руководителю — и приложите фото экрана.</p></div>';}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hlp-go]');if(!b)return;const d=$('hlp-'+b.dataset.hlpGo);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});}});
 init();
 })();
 </script>
