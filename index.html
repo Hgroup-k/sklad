@@ -39,11 +39,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 14:12';</script>
-<script src="firebase-config.js?v=bdda6c67"></script>
-<script src="shim.js?v=bdda6c67"></script>
+<script>window.SKLAD_VERSION='30.11 14:14';</script>
+<script src="firebase-config.js?v=b30c5420"></script>
+<script src="shim.js?v=b30c5420"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='bdda6c67',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='b30c5420',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -2019,6 +2019,16 @@ function sbReport(ym){const R=sbCalc();const rows=[...((R.M[ym])||new Map()).val
   return {rows,A,R,html:'<h3>Б — '+esc(ymName(ym))+'</h3>'+sbTable(rows,'Б')+'<h3 style="margin-top:14px">С — '+esc(ymName(ym))+'</h3>'+sbTable(rows,'С')+(U.length?'<h3 style="margin-top:14px">Не указано (ещё не решили, по Б или по С)</h3><div class="tbl-wrap"><table class="sbt"><thead><tr><th>Вид</th><th>Размер</th><th>Сорт</th><th class="num">Продано</th><th>Ед.</th></tr></thead><tbody>'+U.map(r=>'<tr><td>'+esc(r.n)+'</td><td>'+esc(r.s)+'</td><td>'+esc(r.sort)+'</td><td class="num">'+fmt(r2(r.sU))+'</td><td class="muted">'+esc(unit(r.c))+'</td></tr>').join('')+'</tbody></table></div>':'')};}
 function sbUnkHtml(R,ro){if(!R.unk.length)return '';
   return '<div class="sbdebt" id="sb-unk" style="margin:10px 0"><b>⚠️ Укажите С/Б у выдач ('+R.unk.length+')</b><div class="tbl-wrap"><table><tbody>'+R.unk.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).map(o=>'<tr><td>'+fmtDate(o.d)+'</td><td>'+sbNm(o)+'</td><td class="num">'+fmt(o.q)+' '+esc(unit(o.c))+'</td><td class="muted">'+esc(o.amo||'')+' '+esc(o.note||'')+' · '+esc(o.wh)+'</td><td>'+(ro?'':'<button type="button" class="ghost" style="padding:3px 10px" data-sb-set="Б" data-m="'+esc(o.m)+'" data-id="'+esc(o.id)+'">Б</button> <button type="button" class="ghost" style="padding:3px 10px" data-sb-set="С" data-m="'+esc(o.m)+'" data-id="'+esc(o.id)+'">С</button>')+'</td></tr>').join('')+'</tbody></table></div><small>Если укажете в том же месяце, что и выдача, — посчитается в месяц выдачи. Если уже в следующем месяце — посчитается в месяц, когда указали (прошлый отчёт не меняется).</small></div>';}
+/* материалы: склад один; списанное за месяц делится на Б и С по доле произведённого (м², для карнизов — шт.) */
+function sbMatHtml(rp,ym){if(!matTabs())return '<p class="muted">Нет доступа к материалам.</p>';if(!MT.loaded)return '<p class="muted">Загружаем материалы…</p>';
+  const share=u=>{let b=0,c=0;for(const r of rp.rows){if(unit(r.c)!==u)continue;b+=Math.max(0,r.pB);c+=Math.max(0,r.pC);}return b+c>0?{b,c,k:b/(b+c)}:null;};
+  const sh=share('м²')||share('шт.');
+  const m=new Map();for(const o of MT.ops||[]){if(o.type!=='out'||String(o.d||'').slice(0,7)!==ym)continue;const mt=matById(o.mid);if(!mt||matG(mt)==='Канцелярия')continue;m.set(o.mid,(m.get(o.mid)||0)+(Number(o.q)||0));}
+  if(!m.size)return '<p class="muted">За этот месяц материалы не списывались.</p>';
+  if(!sh)return '<p class="muted">Списано материалов: '+m.size+' вид(ов), но произведённого по Б/С за месяц нет — делить не на что.</p>';
+  const L=[...m.entries()].map(([id,q])=>({mt:matById(id),q:r2(q)})).sort((a,b)=>(matG(a.mt)+a.mt.n).localeCompare(matG(b.mt)+b.mt.n,'ru'));
+  return '<p class="muted" style="margin:0 0 6px">Делится по доле произведённого: по Б '+fmt(r2(sh.b))+', по С '+fmt(r2(sh.c))+' → Б '+Math.round(sh.k*100)+'%, С '+(100-Math.round(sh.k*100))+'%. Канцелярия не учитывается.</p><div class="tbl-wrap"><table class="sbt"><thead><tr><th>Материал</th><th>Группа</th><th class="num">Списано всего</th><th class="num">По Б</th><th class="num">По С</th><th>Ед.</th></tr></thead><tbody>'+
+    L.map(x=>{const b=r2(x.q*sh.k);return '<tr><td>'+esc(x.mt.n)+'</td><td class="muted">'+esc(matG(x.mt))+'</td><td class="num">'+fmt(x.q)+'</td><td class="num">'+fmt(b)+'</td><td class="num">'+fmt(r2(x.q-b))+'</td><td class="muted">'+esc(x.mt.u||'')+'</td></tr>';}).join('')+'</tbody></table></div>';}
 function sbDebtList(R,ro){if(!R.debts.length)return '<p class="muted">Долга перед складом Б нет.</p>';
   return '<div class="tbl-wrap"><table><thead><tr><th>Вид</th><th>Размер</th><th>Сорт</th><th class="num">Долг</th><th>Ед.</th></tr></thead><tbody>'+R.debts.map(x=>'<tr><td>'+esc(x.n)+' <span class="muted">'+esc(x.c)+'</span></td><td>'+esc(x.s)+'</td><td>'+esc(x.sort)+'</td><td class="num"><b>'+fmt(x.q)+'</b></td><td class="muted">'+esc(unit(x.c))+'</td></tr>').join('')+'</tbody></table></div>';}
 /* где лежит товар этого вида (для закрытия стартового долга) */
@@ -2040,7 +2050,7 @@ function sbParse(txt){const rows=[],bad=[];const norm=t=>String(t||'').trim().to
   const m=new Map();for(const r of rows){const k=sbK(r.c,r.n,r.s,r.sort);if(m.has(k))m.get(k).q=r2(m.get(k).q+r.q);else m.set(k,{...r});}
   return {rows:[...m.values()],bad};}
 let SBU=0;
-VIEWS.sbrep={controls(){},update(){if(SBU)return;const el=$('sbrep-b');if(!el)return;if(el.contains(document.activeElement)&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)&&document.activeElement.type!=='file')return;SBU=1;try{if(el.contains(document.activeElement))document.activeElement.blur();sbRender(el);}finally{SBU=0;}}};
+VIEWS.sbrep={controls(){if(matTabs())subscribeMats();},update(){if(SBU)return;const el=$('sbrep-b');if(!el)return;if(el.contains(document.activeElement)&&/TEXTAREA|INPUT/.test(document.activeElement.tagName)&&document.activeElement.type!=='file')return;SBU=1;try{if(el.contains(document.activeElement))document.activeElement.blur();sbRender(el);}finally{SBU=0;}}};
 function sbRender(el){
   const canSet=S.isOwner||!RO('catalog');const st=sbStart();
   let h='<div class="panel"><div class="panel-head"><h2>Учёт С/Б</h2>'+(st?'<span><button type="button" class="ghost" data-sb-print>🖨 Печать</button> <button type="button" class="ghost" data-sb-xl>📊 Excel</button></span>':'')+'</div>';
@@ -2055,6 +2065,7 @@ function sbRender(el){
     rp.html+
     '<details style="margin-top:12px"><summary><b>Как получились цифры: переписывания за месяц ('+rp.A.length+')</b></summary>'+(rp.A.length?'<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Товар</th><th class="num">Кол-во</th><th>Что произошло</th><th>Документ</th></tr></thead><tbody>'+rp.A.map(a=>'<tr><td>'+fmtDate(a.d)+'</td><td>'+sbNm(a)+'</td><td class="num">'+fmt(a.q)+'</td><td>'+esc(SB_KIND[a.kind])+'</td><td class="muted">'+esc(a.amo)+' '+esc(a.note)+' · '+esc(a.wh)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Переписываний не было: всё продано с «своих» складов.</p>')+
     '<div class="tbl-wrap"><table><thead><tr><th>Товар</th><th class="num">Сделали по Б</th><th class="num">Сделали по С</th><th class="num">→ в отчёте Б</th><th class="num">→ в отчёте С</th></tr></thead><tbody>'+rp.rows.filter(r=>r.rB||r.rC||r.pB||r.pC).map(r=>'<tr><td>'+sbNm(r)+'</td><td class="num">'+fmt(r2(r.rB))+'</td><td class="num">'+fmt(r2(r.rC))+'</td><td class="num">'+fmt(r2(r.pB))+'</td><td class="num">'+fmt(r2(r.pC))+'</td></tr>').join('')+'</tbody></table></div></details>'+
+    '<h3 style="margin-top:14px">Материалы: списано по Б и по С — '+esc(ymName(SB.ym))+'</h3>'+sbMatHtml(rp,SB.ym)+
     '<h3 style="margin-top:14px">Долг перед складом Б (на сегодня)</h3>'+sbDebtList(rp.R)+'<p class="note">Долг закрывается так: при перемещении со склада производства на склад нажмите «Закрыть долг этим перемещением» — товар ляжет на склад 1, а в отчёте будет производством по С. Долги видны и в «Заказах в работе» производства.</p></div>';
   /* стартовый долг */
   const d0=SBC().d0||[];
@@ -2091,7 +2102,7 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest('#sbr
     try{if(p.wh===B1){x.cl=r2((Number(x.cl)||0)+q);await saveSb({d0});}
       else{await addOp({d:todayStr(),op:'move',c:x.c,n:x.n,s:x.s||'',q,wh:p.wh,to:B1,sort:x.sort||'',st:p.st||'',tost:'',sb:p.sb||'',v:'С',vd:1,amo:'Долг перед складом Б',note:'стартовый долг'});SBX.k='';}
       toast('Внесено по Б: '+fmt(q)+' '+unit(x.c));VIEWS.sbrep.update();}catch(z){b.disabled=false;toast(dbErr(z));}return;}
-  if(t.closest('[data-sb-print]')){const rp=sbReport(SB.ym);doPrint([wrapDoc('prod','<div class="dbar"></div><div class="dtop"><div><div class="dtitle">Учёт С/Б — '+esc(ymName(SB.ym))+'</div></div></div>'+rp.html.replace(/class="tbl-wrap"/g,'').replace(/<table class="sbt">/g,'<table class="dt">')+'<div style="margin-top:3mm;font-weight:700">Долг перед складом Б на '+fmtDate(todayStr())+'</div>'+sbDebtList(rp.R).replace(/class="tbl-wrap"/g,'').replace(/<table>/g,'<table class="dt">')+dFoot('С/Б')).replace('<div class="doc"','<div class="doc" data-a4')],'С/Б '+ymName(SB.ym));return;}
+  if(t.closest('[data-sb-print]')){const rp=sbReport(SB.ym);doPrint([wrapDoc('prod','<div class="dbar"></div><div class="dtop"><div><div class="dtitle">Учёт С/Б — '+esc(ymName(SB.ym))+'</div></div></div>'+(rp.html+'<h3>Материалы: списано по Б и по С</h3>'+sbMatHtml(rp,SB.ym)).replace(/class="tbl-wrap"/g,'').replace(/<table class="sbt">/g,'<table class="dt">')+'<div style="margin-top:3mm;font-weight:700">Долг перед складом Б на '+fmtDate(todayStr())+'</div>'+sbDebtList(rp.R).replace(/class="tbl-wrap"/g,'').replace(/<table>/g,'<table class="dt">')+dFoot('С/Б')).replace('<div class="doc"','<div class="doc" data-a4')],'С/Б '+ymName(SB.ym));return;}
   if(t.closest('[data-sb-xl]')){try{await loadXLSX();const rp=sbReport(SB.ym);const X=XLSX;const wb=X.utils.book_new();
       for(const v of ['Б','С']){const a=[['Категория','Вид','Размер','Сорт','Продано','Произведено','Ед.']];for(const r of rp.rows){const sv=r2(v==='Б'?r.sB:r.sC),pv=r2(v==='Б'?r.pB:r.pC);if(sv||pv)a.push([r.c,r.n,r.s,r.sort,sv,pv,unit(r.c)]);}X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(a),'По '+v);}
       const dd=[['Категория','Вид','Размер','Сорт','Долг','Ед.']];for(const x of rp.R.debts)dd.push([x.c,x.n,x.s,x.sort,x.q,unit(x.c)]);X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(dd),'Долг Б');
@@ -2625,7 +2636,7 @@ function matById(id){return matList().find(m=>m.id===id);}
 function matTabs(){return ['mstock','mops','buy','prep11','pack11'].some(tabOk);}
 function subscribeMats(){
   if(MT.sub||!db||!matTabs())return;MT.sub=true;
-  const upd=()=>{if(['mstock','mops','buy','home'].includes(S.view))render();matBadge();buySyncSoon();};
+  const upd=()=>{if(['mstock','mops','buy','home','sbrep'].includes(S.view))render();matBadge();buySyncSoon();};
   db.doc('config/mats').onSnapshot(s=>{MT.cfg=s.exists?s.data():{list:[],whs:MAT_WH0};upd();},e=>{MT.cfg=MT.cfg||{list:[],whs:MAT_WH0};upd();});
   db.collection('matops').onSnapshot(q=>{MT.ops=q.docs.map(d=>({id:d.id,...d.data()}));resolveNames(MT.ops.map(o=>o.by));MT.loaded=true;upd();},()=>{MT.loaded=true;upd();});
   if(tabOk('buy')||tabOk('mstock'))db.collection('buy').onSnapshot(q=>{MT.buy=q.docs.map(d=>({id:d.id,...d.data()}));upd();},()=>{});
