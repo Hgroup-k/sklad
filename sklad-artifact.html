@@ -751,6 +751,8 @@ function updateHint(){
     const b=balanceOf({...f,wh:form.wh});
     if(q>b+1e-9&&!S.edit)html+='<br><span class="warn">Это больше, чем числится на «'+esc(form.wh)+'» ('+fmt(b)+').</span>';
   }
+  if(form.op==='inv'&&form.wh){const b=balExact({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||'',sb:form.sb||''},form.d||todayStr(),S.edit&&S.edit.id);
+    html+='<br><b>Переучёт: впишите, сколько посчитали.</b> Сейчас на «'+esc(form.wh)+'» с этим сортом и состоянием числится '+fmt(b)+' '+esc(u)+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'.';}
   h.innerHTML=html;
 }
 function formErr(msg){const e=$('f-err');e.textContent=msg||'';e.hidden=!msg;}
@@ -761,7 +763,7 @@ function validate(){
   if(!form.n)return form.x?'Впишите вид.':'Выберите наименование.';
   if(cat(form.c).sizes.length&&!form.s)return 'Выберите или впишите размер.';
   const q=parseQ(form.q);
-  if(!(q>0))return 'Впишите количество больше нуля (без минуса).';
+  if(!(q>0)&&!(form.op==='inv'&&q===0&&String(form.q).trim()!==''))return form.op==='inv'?'Впишите, сколько посчитали (можно 0).':'Впишите количество больше нуля (без минуса).';
   if(!form.wh)return 'Выберите склад.';
   if(form.op==='move'){if(!form.to)return 'Выберите, куда переместить.';if(form.to===form.wh&&(!form.tost||form.tost===form.st))return 'Укажите другой склад или новое состояние.';}
   if(REQ.has(form.c)&&!form.sort)return 'Выберите сорт.';
@@ -781,6 +783,8 @@ async function saveForm(ev){
   const rq=roundArea(form.c,form.s||'',parseQ(form.q));
   const data={d:form.d,op:form.op,c:form.c,n:form.n,s:form.s||'',q:rq.q,...(rq.pcs?{pcs:rq.pcs}:{}),wh:form.wh,sort:form.sort||'',st:form.st||'',sb:form.sb||'',amo:form.amo,note:form.note};
   if(form.op==='move'){data.to=form.to;data.tost=form.tost||'';}
+  /* переучёт: вписывают, сколько посчитали; в журнал идёт разница с тем, что числилось на эту дату */
+  if(form.op==='inv'){const was=balExact({c:data.c,n:data.n,s:data.s,wh:data.wh,sort:data.sort,st:data.st,sb:data.sb},data.d,S.edit&&S.edit.id);data.cnt=data.q;data.was=was;data.q=r2(data.q-was);}
   const m=data.d.slice(0,7);
   saving=true;$('f-save').disabled=true;
   try{
@@ -796,7 +800,7 @@ async function saveForm(ev){
     }else{
       watchMonth(m,true);
       await db.collection('months/'+m+'/ops').add({...data,by:S.me||'',at:now});
-      toast('Записано: '+OPM[data.op].label+' · '+data.n+(data.s?' '+data.s:'')+' · '+fmt(data.q)+' '+unit(data.c)+(data.pcs?' ('+data.pcs+' шт.)':''));
+      toast(data.op==='inv'?'Переучёт: '+data.n+(data.s?' '+data.s:'')+' — теперь '+fmt(data.cnt)+' '+unit(data.c)+' (было '+fmt(data.was)+', '+(data.q>=0?'+':'')+fmt(data.q)+')':'Записано: '+OPM[data.op].label+' · '+data.n+(data.s?' '+data.s:'')+' · '+fmt(data.q)+' '+unit(data.c)+(data.pcs?' ('+data.pcs+' шт.)':''));
     }
     ls.set('op',form.op);ls.set('c',form.c);ls.set('wh',form.wh);ls.set('sb',form.sb);if(form.sort)ls.set('sort',form.sort);if(form.st)ls.set('st',form.st);
     form.q='';form.note='';form.x=false;
@@ -810,7 +814,7 @@ async function saveForm(ev){
 function startEdit(o){
   if(o.step||o.op==='cut'||o.op==='cast'||o.op==='grease'){toast('Это запись производства: удалите её в журнале и внесите заново на нужной вкладке');return;}
   S.edit={id:o.id,m:o.m,by:o.by,at:o.at};
-  Object.assign(form,{x:false,op:o.op,c:o.c,n:o.n,s:o.s||'',q:String(o.q).replace('.',','),wh:o.wh||'',to:o.to||'',sort:o.sort||'',st:o.st||'',tost:o.tost||'',sb:o.sb||'',amo:o.amo||'',note:o.note||'',d:o.d});
+  Object.assign(form,{x:false,op:o.op,c:o.c,n:o.n,s:o.s||'',q:String(o.op==='inv'&&o.cnt!=null?o.cnt:o.q).replace('.',','),wh:o.wh||'',to:o.to||'',sort:o.sort||'',st:o.st||'',tost:o.tost||'',sb:o.sb||'',amo:o.amo||'',note:o.note||'',d:o.d});
   formErr('');
   go('input');
   renderForm();
@@ -856,14 +860,16 @@ function wireForm(){
     await deleteOp(o);cancelEdit();
   });
 }
-function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'');}
+function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.op==='inv'&&o.cnt!=null?' <span class="muted">(посчитали '+fmt(o.cnt)+', было '+fmt(o.was||0)+')</span>':'');}
+/* остаток ровно по этим признакам (пустой сорт/состояние/С-Б — тоже признак) на дату, без записи skip */
+function balExact(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||(skip&&o.id===skip))continue;for(const e of effects(o))if(DIMS.every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
 function renderRecent(){
   const list=allOps().sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,14);
   const el=$('recent');
   if(!list.length){el.innerHTML='<div class="empty">'+(S.pending.size?'Загружаем записи…':'Записей пока нет. Начните с переучёта: выберите «Переучёт», товар, количество и склад.')+'</div>';return;}
   el.innerHTML=list.map(o=>{
     const d=OPM[o.op]||{label:o.op,sign:1};
-    const sign=o.op==='move'||o.op==='cut'?'':d.sign<0?'−':'+';
+    const sign=o.op==='move'||o.op==='cut'||Number(o.q)<0?'':d.sign<0?'−':'+';
     const where=o.op==='move'?esc(o.wh)+' → '+esc(o.to)+(o.tost?' ('+esc(o.tost)+')':''):esc(o.wh);
     return '<button type="button" class="rec" data-edit="'+esc(o.m+'/'+o.id)+'"><span class="d">'+fmtDate(o.d).slice(0,5)+'</span><span class="t"><div>'+esc(o.step||d.label)+' · '+opLine(o)+'</div><small>'+where+(o.amo?' · '+esc(o.amo):'')+'</small></span><span class="q'+(d.sign<0?' minus':'')+'">'+sign+fmt(o.q)+' '+esc(unit(o.c))+'</span></button>';
   }).join('');
@@ -1628,7 +1634,7 @@ function renderOrderEditor(){
     fld('Накладная',chipsHtml('inv',INV,d.inv))+
     fld('Название фирмы'+(isFact(d.inv)?'':' <i class="opt">если нужно</i>'),inp('firm',d.firm))+
     fld('Примечание',inp('note',d.note))+
-    '<h3 style="margin-top:6px">Товар</h3>'+pasteBoxHtml(d)+'<div id="o-items">'+itemRowsHtml(d,i=>issuedIdx.has(i))+'</div>'+
+    '<h3 style="margin-top:6px">Товар</h3>'+pasteBoxHtml(d)+'<div id="o-items">'+itemRowsHtml(d,i=>{const it=d.items[i];return !!it&&it._oi!=null&&issuedIdx.has(it._oi);})+'</div>'+
     '<p class="err" id="o-err" hidden></p>'+
     '<div class="actions"><button type="submit" class="primary" id="o-save">'+(d.conv?'✅ Оформить заказ':pre?'Сохранить предзаказ':editing?'Сохранить изменения':'Сохранить заказ')+'</button>'+(editing?'':'<span class="muted" style="font-size:13px">После сохранения можно сразу напечатать наряды.</span>')+'</div>'+
     '</form></div>';
@@ -1670,13 +1676,21 @@ async function saveOrder(ev){
   else{const bad=items.findIndex(it=>!itemOk(it,d.pre));if(bad>=0)err='Строка '+(bad+1)+(parseQ(items[bad].q)>0?': проверьте количество.':': впишите '+(unit(items[bad].c)==='м²'?'метраж':'количество')+'.');}
   oErr(err);if(err)return;
   const clean=items.map(it=>({c:it.c,n:it.n,s:it.s||'',q:r2(parseQ(it.q)),pcs:it.pcs||0,...(it.ex?{ex:true}:{})}));
-  if(d.id){const o=curOrder();if(o){const bad=clean.findIndex((it,i)=>it.q<issuedQ(o,i)-1e-9);if(bad>=0){oErr('Строка '+(bad+1)+': уже выдано '+fmt(issuedQ(o,bad))+', заказать меньше нельзя.');return;}}}
+  /* выдачи и цены привязаны к номеру строки: если строки убрали или сдвинули, переносим их на новые номера */
+  let remap=null;
+  if(d.id){const o=curOrder();if(o){
+    const bad=clean.findIndex((it,i)=>{const oi=items[i]._oi;return oi!=null&&it.q<issuedQ(o,oi)-1e-9;});if(bad>=0){oErr('Строка '+(bad+1)+': уже выдано '+fmt(issuedQ(o,items[bad]._oi))+', заказать меньше нельзя.');return;}
+    const mp=new Map();items.forEach((it,i)=>{if(it._oi!=null&&!mp.has(it._oi))mp.set(it._oi,i);});
+    const lost=(o.items||[]).findIndex((_,i)=>issuedQ(o,i)>0&&!mp.has(i));if(lost>=0){oErr('Строка «'+o.items[lost].n+'» уже выдана, её нельзя убирать.');return;}
+    const same=items.length===(o.items||[]).length&&items.every((it,i)=>it._oi===i);
+    if(!same){remap={iss:(o.iss||[]).map(x=>({...x,lines:(x.lines||[]).map(l=>({...l,i:mp.has(l.i)?mp.get(l.i):l.i}))}))};
+      if(o.prices){const pr={};for(const k in o.prices)if(mp.has(Number(k)))pr[mp.get(Number(k))]=o.prices[k];remap.prices=pr;}}}}
   if(!db){oErr('Нет связи с базой. Обновите страницу.');return;}
   const data={no:String(d.no),d:d.d,due:d.due,urgent:!!d.urgent,now:!!d.now,...(d.now&&!d.nowAt?{nowAt:new Date().toISOString(),nowBy:myName()}:{}),obj:d.obj||(d.cli||'').trim(),cli:(d.cli||'').trim(),pre:!!d.pre,...(String(d.total||'').trim()!==''&&parseQ(d.total)>=0?{total:r2(parseQ(d.total))}:{}),by:d.by,pay:d.pay,recv:d.recv,addr:d.recv==='Доставка'?d.addr:'',whole:d.whole||'',inv:d.inv,firm:d.firm||'',note:d.note||'',items:clean};
   oSaving=true;$('o-save').disabled=true;
   try{
     ls.set('o.by',d.by);
-    if(d.id){await db.doc('orders/'+d.id).update({...data,...(d.conv?{convAt:new Date().toISOString(),convBy:myName()}:{}),editedAt:new Date().toISOString()});toast((data.pre?'Предзаказ №':'Заказ №')+data.no+(d.conv?' оформлен как заказ':' сохранён'));openOrder(d.id);if(!data.pre&&data.recv==='Доставка')dlvTask({...data,id:d.id});}
+    if(d.id){await db.doc('orders/'+d.id).update({...data,...(remap||{}),...(d.conv?{convAt:new Date().toISOString(),convBy:myName()}:{}),editedAt:new Date().toISOString()});toast((data.pre?'Предзаказ №':'Заказ №')+data.no+(d.conv?' оформлен как заказ':' сохранён'));openOrder(d.id);if(!data.pre&&data.recv==='Доставка')dlvTask({...data,id:d.id});}
     else{
       const ref=await db.collection('orders').add({...data,stage:'new',iss:[],uid:S.me||'',at:new Date().toISOString()});
       toast((data.pre?'Предзаказ №':'Заказ №')+data.no+' сохранён');OV.pending=ref.id;openOrder(ref.id);if(!data.pre)OV.justCreated=ref.id;if(!data.pre&&data.recv==='Доставка')dlvTask({...data,id:ref.id});
@@ -1700,9 +1714,11 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.
 document.addEventListener('click',async e=>{const v=e.target.closest('[data-oph-view]');if(v){openPhoto(v.getAttribute('src'),true);return;}
   const d=e.target.closest('[data-oph-del]');if(d){if(!sure('Удалить фото?'))return;try{await rawdb.doc('orders/'+d.dataset.oid+'/photos/'+d.dataset.ophDel).delete();toast('Фото удалено');}catch(x){toast(dbErr(x));}}});
 /* ---- себестоимость: расход материалов за месяц (по ценам) / произведено м² за месяц ---- */
+/* произведено = запись «Произвели» или готовая продукция, которая с производства пришла на склад готовой (упаковка) */
+function isMade(o){return o.op==='prod'||(o.op==='move'&&(o.to===W11.fin||o.to===W9.fin)&&!FINISHED().includes(o.wh));}
 function costMonth(ym){const L=(MT.ops||[]).filter(o=>o.type==='out'&&String(o.d).slice(0,7)===ym);let sum=0,miss=new Set();
   for(const o of L){const m=matById(o.mid);const pr=m&&Number(m.price);if(pr>0)sum+=Number(o.q)*pr;else if(m)miss.add(m.n);}
-  let m2=0;for(const o of (S.monthOps[ym]||[]))if(o.op==='prod'&&unit(o.c)==='м²')m2+=Number(o.q)||0;
+  let m2=0;for(const o of (S.monthOps[ym]||[]))if(isMade(o)&&unit(o.c)==='м²')m2+=Number(o.q)||0;
   return {sum:r2(sum),m2:r2(m2),per:m2>0?r2(sum/m2):0,miss:[...miss]};}
 function costPer(ym){/* месяц заказа, иначе последний месяц, где было производство */
   let c=costMonth(ym);if(c.per>0)return {...c,ym};const ms=Object.keys(S.monthOps).sort().reverse();for(const m of ms){c=costMonth(m);if(c.per>0)return {...c,ym:m};}return null;}
@@ -1754,9 +1770,9 @@ function renderOrderDetail(){
   h+='</div>';
   $('orders-d').innerHTML=h;ophWatch(o.id);
   const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn;};
-  on('o-edit',()=>{OV.paste=null;OV.draft={...JSON.parse(JSON.stringify(o)),pre:o.pre?PRE_V:'',dueManual:null,items:(o.items||[]).map(it=>({...it,q:String(it.q).replace('.',',')}))};OV.mode='edit';renderOrderEditor();});
+  on('o-edit',()=>{OV.paste=null;OV.draft={...JSON.parse(JSON.stringify(o)),pre:o.pre?PRE_V:'',dueManual:null,items:(o.items||[]).map((it,i)=>({...it,_oi:i,q:String(it.q).replace('.',',')}))};OV.mode='edit';renderOrderEditor();});
   on('o-issue',()=>startIssue(o));
-  on('o-conv',()=>{const dr=JSON.parse(JSON.stringify(o));OV.draft={...dr,pre:'',conv:true,d:todayStr(),due:'',dueManual:null,items:(o.items||[]).map(it=>({...it,q:Number(it.q)>0?String(it.q).replace('.',','):''}))};OV.paste=null;OV.mode='edit';renderOrderEditor();oErr('');});
+  on('o-conv',()=>{const dr=JSON.parse(JSON.stringify(o));OV.draft={...dr,pre:'',conv:true,d:todayStr(),due:'',dueManual:null,items:(o.items||[]).map((it,i)=>({...it,_oi:i,q:Number(it.q)>0?String(it.q).replace('.',','):''}))};OV.paste=null;OV.mode='edit';renderOrderEditor();oErr('');});
   on('o-work',async()=>{try{await db.doc('orders/'+o.id).update({stage:'work',work:{d:todayStr(),at:new Date().toISOString()}});toast('Заказ №'+o.no+' в работе');}catch(e){toast(dbErr(e));}});
   on('o-unwork',async()=>{try{await db.doc('orders/'+o.id).update({stage:'new',work:null,prod:{}});toast('Заказ снова в новых');}catch(e){toast(dbErr(e));}});
   on('o-ready',async()=>{try{await db.doc('orders/'+o.id).update(o.ready?{ready:null}:{ready:{d:todayStr(),at:new Date().toISOString()}});toast(o.ready?'Отметка «готов» снята':'Заказ готов, ждёт клиента');}catch(e){toast(dbErr(e));}});
@@ -1830,9 +1846,9 @@ async function doIssue(o){
   const go_=lines.filter(l=>l.qn>0);
   if(!go_.length)return err('Впишите, сколько выдаёте.');
   const over=go_.find(l=>l.qn>l.rest+1e-9);if(over)return err(esc(o.items[over.i].n)+': выдаёте больше, чем осталось по заказу ('+fmt(over.rest)+').');
-  issuing=true;$('i-save').disabled=true;err('');
   if(!I.d||I.d>todayStr())return err('Проверьте дату выдачи: не позже сегодняшней.');
   if(o.d&&I.d<o.d)return err('Дата выдачи не может быть раньше даты заказа.');
+  issuing=true;$('i-save').disabled=true;err('');
   const d=I.d;const done=[];
   try{
     for(const l of go_){
@@ -1842,11 +1858,12 @@ async function doIssue(o){
     }
   }catch(e){err(dbErr(e)+(done.length?' Часть строк уже списана, она сохранится в заказе.':''));}
   if(done.length){
-    try{await db.doc('orders/'+o.id).update({iss:[...(o.iss||[]),{d,wh:I.wh,at:new Date().toISOString(),lines:done}],...(o.now?{now:false,nowDone:new Date().toISOString()}:{})});}
+    let k0=(o.iss||[]).length;
+    try{const fo=allOrd().find(x=>x.id===o.id)||o;k0=(fo.iss||[]).length;await db.doc('orders/'+o.id).update({iss:[...(fo.iss||[]),{d,wh:I.wh,at:new Date().toISOString(),lines:done}],...(o.now?{now:false,nowDone:new Date().toISOString()}:{})});}
     catch(e){err('Списание записано в журнал, но заказ не обновился: '+dbErr(e));issuing=false;return;}
     ls.set('o.wh',I.wh);
     toast('Выдано и списано со склада: '+done.length+' поз.');
-    OV.justCreated=null;const k=(o.iss||[]).length;OV.issuedNow=k;openOrder(o.id);
+    OV.justCreated=null;const k=k0;OV.issuedNow=k;openOrder(o.id);
     setTimeout(()=>{const o2=S.orders.find(x=>x.id===o.id);if(o2&&(o2.iss||[])[k])printOrder(o.id,'act',k);},700);
   }
   issuing=false;const b=$('i-save');if(b)b.disabled=false;
@@ -4185,7 +4202,7 @@ const BK_N=5;
 function wrapRef(ref,path){
   return new Proxy(ref,{get(t,k){const v=t[k];if(typeof v!=='function')return v;
     if(k==='doc')return id=>wrapRef(v.call(t,id),path+'/'+id);
-    if(k==='set'||k==='update'||k==='delete'||k==='add')return (...a)=>{let lg=null;try{lg=logPrep(k,path,a);}catch(e){}return v.apply(t,a).then(r=>{bkMark(path);if(lg)logWrite(lg,r);return r;});};
+    if(k==='set'||k==='update'||k==='delete'||k==='add')return (...a)=>{let lg=null;try{lg=logPrep(k,path,a);}catch(e){}return v.apply(t,a).then(r=>{bkMark(path);try{opsvBump(path);}catch(e){}if(lg)logWrite(lg,r);return r;});};
     return v.bind(t);}});
 }
 function wrapDb(d){rawdb=d;return {collection:p=>wrapRef(d.collection(p),p),doc:p=>wrapRef(d.doc(p),p)};}
@@ -4205,13 +4222,16 @@ async function backupNow(manual){
     let slot;const used=new Set(list.map(x=>x.slot));
     for(let i=0;i<BK_N;i++)if(!used.has('b'+i)){slot='b'+i;break;}
     if(!slot){list.sort((a,b)=>a.at.localeCompare(b.at));slot=list[0].slot;}
-    await rawdb.doc('backups/'+slot).set({at:snap.at,data:json});
+    /* у Firebase предел 1 МБ на документ: большую копию пишем частями (backups/b0, b0_1, b0_2 …) */
+    const CH=300000;const parts=[];for(let i=0;i<json.length;i+=CH)parts.push(json.slice(i,i+CH));if(!parts.length)parts.push('');
+    for(let k=1;k<parts.length;k++)await rawdb.doc('backups/'+slot+'_'+k).set({at:snap.at,data:parts[k]});
+    await rawdb.doc('backups/'+slot).set({at:snap.at,data:parts[0],n:parts.length});
     const meta={slot,at:snap.at,orders:snap.orders.length,returns:snap.returns.length,ops:nops,size:json.length,manual:!!manual};
     const next=list.filter(x=>x.slot!==slot).concat([meta]).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,BK_N);
     await rawdb.doc('config/backups').set({list:next});
     if(manual)toast('Копия сохранена');
     return true;
-  }catch(e){if(manual)toast('Не удалось сохранить копию: '+(e&&e.code==='quota_exceeded'?'место в базе закончилось':'ошибка связи'));return false;}
+  }catch(e){if(manual||!S.bkWarned){S.bkWarned=true;toast((manual?'':'Автокопия: ')+'не удалось сохранить копию: '+(e&&e.code==='quota_exceeded'?'место в базе закончилось':(e&&e.code)||'ошибка связи'));}return false;}
   finally{bkBusy=false;if(bkAgain){bkAgain=false;clearTimeout(bkT);bkT=setTimeout(()=>backupNow(false),3000);}}
 }
 function fmtStamp(iso){const d=new Date(iso);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());}
@@ -4227,7 +4247,9 @@ function backupPanel(){
     h+='</tbody></table></div>';}
   return h+'</div>';
 }
-async function bkLoad(slot){const s=await rawdb.doc('backups/'+slot).get();if(!s.exists)throw new Error('нет копии');return JSON.parse(s.data().data);}
+async function bkLoad(slot){const s=await rawdb.doc('backups/'+slot).get();if(!s.exists)throw new Error('нет копии');const v=s.data();let json=v.data||'';
+  for(let k=1;k<(v.n||1);k++){const p=await rawdb.doc('backups/'+slot+'_'+k).get();if(!p.exists||p.data().at!==v.at)throw new Error('копия неполная');json+=p.data().data||'';}
+  return JSON.parse(json);}
 document.addEventListener('click',async e=>{
   if(e.target.closest('#bk-now')){await backupNow(true);return;}
   const d=e.target.closest('[data-bkdl]');
@@ -4259,6 +4281,7 @@ async function restoreBackup(slot){
   if(snap.catalog)await put('config/catalog',snap.catalog);
   if(snap.plan)await put('config/plan',snap.plan);
   if(snap.lists)await put('config/lists',snap.lists);
+  await opsvAll([...new Set([...Object.keys(snap.ops||{}),...Object.keys(S.monthOps)])]);
 }
 function staffPanel(){
   const ro=RO('catalog')?' disabled':'';
@@ -4379,19 +4402,43 @@ function monthsRange(){
   while(y<ey||(y===ey&&m<=em)){out.push(y+'-'+pad(m));m++;if(m>12){m=1;y++;}}
   return out;
 }
+/* Экономия бесплатного лимита Firebase: старые месяцы журнала не читаются с сервера при каждом открытии.
+   config/opsv хранит «версию» каждого месяца (меняется при любой записи в этот месяц). Если версия та же,
+   что при прошлой загрузке на этом устройстве, месяц берётся из памяти устройства. Живыми остаются текущий и прошлый месяц. */
+const OPSV={on:false,v:{},live:new Set(),unsub:{}};
+function opsvKey(m){return 'opsv.'+m;}
+function monthApply(m,docs,fromServer){S.opsVer=(S.opsVer||0)+1;S.monthOps[m]=docs.map(d=>{const o=Object.assign({id:d.id,m},d.data());o.wh=mapWH(o.wh,o.c);if(o.to)o.to=mapWH(o.to,o.c);return o;});if(fromServer)S.pending.delete(m);render();}
+function monthFromServer(m){const col=db.collection('months/'+m+'/ops');const ver=OPSV.v[m]||'0';
+  return col.get().then(snap=>{monthApply(m,snap.docs,true);if(!OPSV.live.has(m))ls.set(opsvKey(m),{v:ver,n:snap.docs.length});},e=>{S.pending.delete(m);S.err=e&&e.code;render();});}
 function watchMonth(m,live){
-  if(!db||S.watched.has(m))return;
+  if(!db)return;
+  if(S.watched.has(m)){if(live&&!OPSV.live.has(m)&&OPSV.on)monthLive(m);return;}
   S.watched.add(m);S.pending.add(m);
-  const col=db.collection('months/'+m+'/ops');
-  const apply=snap=>{S.opsVer=(S.opsVer||0)+1;S.monthOps[m]=snap.docs.map(d=>{const o=Object.assign({id:d.id,m},d.data());o.wh=mapWH(o.wh,o.c);if(o.to)o.to=mapWH(o.to,o.c);return o;});if(!snap.metadata.fromCache)S.pending.delete(m);render();};
-  const fail=e=>{S.pending.delete(m);S.err=e&&e.code;render();};
-  if(live)col.onSnapshot({includeMetadataChanges:true},apply,fail);else col.get().then(apply,fail);
+  if(live||!OPSV.on){monthLive(m);return;}
+  const saved=ls.get(opsvKey(m),null);const ver=OPSV.v[m]||'0';
+  if(saved&&saved.v===ver){db.collection('months/'+m+'/ops').get({source:'cache'}).then(snap=>{
+      if(snap.docs.length===saved.n){monthApply(m,snap.docs,true);}else monthFromServer(m);},()=>monthFromServer(m));}
+  else monthFromServer(m);
 }
+function monthLive(m){OPSV.live.add(m);S.pending.add(m);const col=db.collection('months/'+m+'/ops');
+  const apply=snap=>monthApply(m,snap.docs,!snap.metadata.fromCache);
+  const fail=e=>{S.pending.delete(m);S.err=e&&e.code;render();};
+  OPSV.unsub[m]=col.onSnapshot({includeMetadataChanges:true},apply,fail);}
+/* после записи в журнал: отметить, что месяц изменился (другие устройства перечитают его) */
+const OPSV_T={};
+function opsvBump(path){const mm=/^months\/(\d{4}-\d{2})\/ops/.exec(path);if(!mm||!rawdb||!OPSV.on)return;const m=mm[1];clearTimeout(OPSV_T[m]);
+  OPSV_T[m]=setTimeout(()=>{rawdb.doc('config/opsv').set({[m]:new Date().toISOString()+'.'+(S.me||'')},{merge:true}).catch(()=>{});},800);}
+function opsvAll(months){if(!rawdb||!OPSV.on)return Promise.resolve();const v={};const t=new Date().toISOString()+'.'+(S.me||'');for(const m of months)v[m]=t;return rawdb.doc('config/opsv').set(v,{merge:true}).catch(()=>{});}
+function startMonths(){const ms=monthsRange();const liveFrom=Math.max(0,ms.length-2);
+  rawdb.doc('config/opsv').get().then(s=>{OPSV.on=true;OPSV.v=s.exists?(s.data()||{}):{};
+      ms.forEach((m,i)=>watchMonth(m,i>=liveFrom));
+      rawdb.doc('config/opsv').onSnapshot(x=>{if(x.metadata.hasPendingWrites)return;const v=x.exists?(x.data()||{}):{};
+        for(const m in v){if(v[m]===OPSV.v[m])continue;OPSV.v[m]=v[m];if(S.watched.has(m)&&!OPSV.live.has(m))monthFromServer(m);}},()=>{});},
+    /* правила базы ещё старые (нет config/opsv) — читаем как раньше */
+    ()=>{OPSV.on=false;ms.forEach(m=>watchMonth(m,true));});}
 function subscribe(){
   try{subscribeChats();setTimeout(()=>pushSubscribe(false),3000);if(window.__openChat){openChatLink(window.__openChat);window.__openChat=null;}else if(S.view==='chat'){VIEWS.chat.controls();VIEWS.chat.update();}subscribeTasks();if(S.view==='tasks'){VIEWS.tasks.controls();VIEWS.tasks.update();}}catch(e){}
-  const ms=monthsRange();
-  const liveFrom=Math.max(0,ms.length-36);
-  if(opsReadable())ms.forEach((m,i)=>watchMonth(m,i>=liveFrom));
+  if(opsReadable())startMonths();
   if(S.can.full)db.doc('config/backups').onSnapshot(s=>{S.bk=s.exists?s.data():null;if(S.view==='catalog'&&!document.activeElement.closest('#catalog-b'))VIEWS.catalog.controls();},()=>{});
   db.doc('config/catalog').onSnapshot(s=>{
     const prev=JSON.stringify(S.catalog);S.catalog=s.exists?s.data():null;
@@ -4599,7 +4646,7 @@ function mrOffice(ym,pr){const ops=S.monthOps[ym]||[];const ship=ops.filter(o=>o
     '<h3>🚚 Выдано клиентам</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(ship,nameQ)),pr)+
     '<h3>💰 Оплаты за месяц</h3>'+mrTbl(['Дата · заказ','Сумма'],pays.sort((a,b)=>String(a.p.d).localeCompare(String(b.p.d))).map(x=>'<tr><td>'+fmtDate(x.p.d)+' · №'+esc(x.o.no)+' '+esc(x.o.cli||x.o.firm||x.o.obj||'')+(x.p.how?' <span class="muted">('+esc(x.p.how)+')</span>':'')+'</td><td class="num">'+money(x.p.sum)+'</td></tr>'),pr)+
     '<h3>📕 Долги клиентов (на сегодня)</h3>'+mrTbl(['Заказ · клиент','Долг'],debts.slice(0,60).map(x=>'<tr><td>№'+esc(x.o.no)+' '+esc(x.o.cli||x.o.firm||x.o.obj||'')+'</td><td class="num"><b>'+money(x.d)+'</b></td></tr>'),pr);}
-function mrProd(ym,p,pr){const ops=(S.monthOps[ym]||[]).filter(o=>opProd(o)===p);const prod=ops.filter(o=>o.op==='prod');const scrap=ops.filter(o=>o.op==='scrap');const steps=ops.filter(o=>o.who&&o.step);
+function mrProd(ym,p,pr){const ops=(S.monthOps[ym]||[]).filter(o=>opProd(o)===p);const prod=ops.filter(isMade);const scrap=ops.filter(o=>o.op==='scrap');const steps=ops.filter(o=>o.who&&o.step);
   const people=new Map();for(const o of steps){const m=people.get(o.who)||new Map();const k=o.step+'|'+unit(o.c);const x=m.get(k)||{q:0,pcs:0};x.q+=Number(o.q)||0;x.pcs+=Number(o.pcs)||0;m.set(k,x);people.set(o.who,m);}
   const stepT=new Map();for(const o of steps){const k=o.step+'|'+unit(o.c);stepT.set(k,(stepT.get(k)||0)+(Number(o.q)||0));}
   const c=p==='p11'&&MT.cfg?costMonth(ym):null;
@@ -4609,8 +4656,8 @@ function mrProd(ym,p,pr){const ops=(S.monthOps[ym]||[]).filter(o=>opProd(o)===p)
     '<h3>🏭 Произведено</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(prod,nameQ)),pr)+
     (scrap.length?'<h3>🗑 Брак и списание</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(scrap,nameQ)),pr):'');}
 function mrStore(ym,pr){const ops=S.monthOps[ym]||[];const by=k=>ops.filter(o=>o.op===k);
-  return mrKpi(OPS.map(x=>[x.label,mrTotU(by(x.k))]))+
-    '<h3>➕ Поступило с производства</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(by('prod'),nameQ)),pr)+
+  return mrKpi(OPS.map(x=>[x.label,mrTotU(x.k==='prod'?ops.filter(isMade):by(x.k))]))+
+    '<h3>➕ Поступило с производства</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(ops.filter(isMade),nameQ)),pr)+
     '<h3>🚚 Отгружено клиентам</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(by('ship'),nameQ)),pr)+
     (by('ret').length?'<h3>↩️ Возвраты от клиентов</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(by('ret'),nameQ)),pr):'')+
     (by('scrap').length?'<h3>🗑 Брак и списание</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(by('scrap'),nameQ)),pr):'');}

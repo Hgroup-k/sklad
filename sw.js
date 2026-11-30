@@ -1,6 +1,6 @@
 /* Склад: офлайн-оболочка. Всегда сначала свежая версия из сети (мимо кэша браузера),
    без сети — сохранённая копия. Данные синхронизирует Firebase. */
-const C='sklad-v6';
+const C='sklad-v7';
 self.addEventListener('install',e=>{self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
@@ -8,8 +8,12 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const same=u.origin===location.origin, sdk=u.hostname==='www.gstatic.com'||u.hostname==='fonts.googleapis.com'||u.hostname==='fonts.gstatic.com';
   if(!same&&!sdk)return;
+  /* проверка новой версии (?nv=…): в память не сохраняем, иначе копии страницы копятся */
+  if(same&&u.searchParams.has('nv'))return;
   const req=same?new Request(e.request,{cache:'no-store'}):e.request;
-  e.respondWith(fetch(req).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));}return r;}).catch(()=>caches.match(e.request,{ignoreSearch:true})));
+  e.respondWith(fetch(req).then(r=>{if(r.ok){const cp=r.clone();
+    /* одна копия на файл: старые версии того же файла (с другим ?v=) удаляем */
+    caches.open(C).then(c=>(same?c.delete(e.request,{ignoreSearch:true}):Promise.resolve()).then(()=>c.put(e.request,cp)));}return r;}).catch(()=>caches.match(e.request,{ignoreSearch:true})));
 });
 /* уведомления (push): приходят даже когда программа закрыта */
 self.addEventListener('push',e=>{

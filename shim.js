@@ -352,6 +352,8 @@ async function importSnap(snap,progress){
   for(const m in snap.ops)for(const o of snap.ops[m])W.push(['months/'+m+'/ops/'+o.id,clean(o)]);
   let k=0;
   for(let i=0;i<W.length;i+=400){const b=fs.batch();for(const [p,d] of W.slice(i,i+400))b.set(fs.doc(p),d);await b.commit();k+=Math.min(400,W.length-i);progress(k);}
+  /* другие устройства перечитают изменённые месяцы журнала */
+  try{const v={};const t=new Date().toISOString()+'.import';for(const m in snap.ops)v[m]=t;const b=fs.batch();b.set(fs.doc('config/opsv'),v,{merge:true});await b.commit();}catch(e){}
   return k;
 }
 /* ---- раздел «Доступ» (только владелец) ---- */
