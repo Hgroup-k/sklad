@@ -38,11 +38,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 09:37';</script>
-<script src="firebase-config.js?v=d5c6fbd4"></script>
-<script src="shim.js?v=d5c6fbd4"></script>
+<script>window.SKLAD_VERSION='30.11 09:38';</script>
+<script src="firebase-config.js?v=52b5449c"></script>
+<script src="shim.js?v=52b5449c"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='d5c6fbd4',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='52b5449c',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -463,6 +463,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 .qlim{display:block;font-size:12px;color:var(--muted);min-height:1em}.qlim.bad{color:#e5484d;font-weight:600}
 .lg-row{border-bottom:1px solid var(--line);padding:8px 0}.lg-top{line-height:1.4}.lg-ch{font-size:13px;margin:4px 0 0 12px;line-height:1.4;word-break:break-word}.lg-ch s{color:var(--muted)}
 .hremind{margin-bottom:14px}.hremind h3{margin:0 0 8px}.hrem{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--line);padding:6px 10px;margin:4px 0;cursor:pointer;color:inherit;font:inherit}.hrem:hover{background:var(--sunk)}.hrem-late{border-color:#e5484d}.hrem-hot{border-color:#f5a623}.hrem-mat{border-color:#3b82f6}
+.oph{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.oph-i{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:110px}.oph-i img{width:100px;height:100px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line)}.oph-i small{font-size:11px;color:var(--muted)}.oph-add{width:100px;height:100px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--muted);cursor:pointer}.btnlike{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:8px}
 </style>
 
 <header class="top"><div class="wrap">
@@ -1717,6 +1718,21 @@ async function saveOrder(ev){
   }catch(e){oErr(dbErr(e));}
   finally{oSaving=false;const b=$('o-save');if(b)b.disabled=false;}
 }
+/* ---- фото к заказу и к выдаче: orders/{id}/photos/{pid} = {data, kind:order|issue, d, at, uid, name} ---- */
+const OPH={list:{},sub:null,id:null};
+function ophWatch(id){if(OPH.id===id&&OPH.sub)return;if(OPH.sub){OPH.sub();OPH.sub=null;}OPH.id=id;if(!rawdb)return;
+  OPH.sub=rawdb.collection('orders/'+id+'/photos').onSnapshot(s=>{OPH.list[id]=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.at).localeCompare(String(b.at)));const el=document.querySelector('[data-oph="'+id+'"]');if(el)el.innerHTML=ophHtml(id,RO('orders'));},e=>{OPH.err=dbErr(e);});}
+function ophHtml(id,ro){const L=OPH.list[id]||[];const g=k=>L.filter(x=>(x.kind||'order')===k);
+  const row=(k,t)=>{const a=g(k);return '<div style="margin:6px 0"><b>'+t+'</b> '+(a.length?'<span class="muted">('+a.length+')</span>':'')+'<div class="oph">'+a.map(x=>'<span class="oph-i"><img src="'+x.data.replace(/"/g,'&quot;')+'" data-oph-view="'+esc(x.id)+'" alt="">'+'<small>'+fmtDate(x.d||String(x.at).slice(0,10))+(x.name?' · '+esc(x.name):'')+'</small>'+((!ro&&(x.uid===S.me||S.can.full))?'<button type="button" class="link del" data-oph-del="'+esc(x.id)+'" data-oid="'+esc(id)+'">✕</button>':'')+'</span>').join('')+
+    (ro?'':'<label class="oph-add">＋<input type="file" accept="image/*" capture="environment" data-oph-add="'+k+'" data-oid="'+esc(id)+'" hidden multiple></label>')+'</div></div>';};
+  return '<h3 style="margin:18px 0 4px">📷 Фото</h3>'+row('order','К заказу')+row('issue','Выдача')+(OPH.err&&/прав/.test(OPH.err)?'<p class="err">'+esc(OPH.err)+' Нужно вставить новые правила в Firebase.</p>':'');}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.ophAdd)return;const fs=[...t.files];t.value='';if(!fs.length||!rawdb)return;
+  const id=t.dataset.oid;toast('Сохраняем фото…');
+  for(const f of fs){try{const data=await imgToData(f);await rawdb.collection('orders/'+id+'/photos').add({data,kind:t.dataset.ophAdd,d:t.dataset.d||todayStr(),at:new Date().toISOString(),uid:S.me,name:myName()});}catch(x){toast('Фото не сохранилось: '+dbErr(x));return;}}
+  toast(fs.length>1?'Фото сохранены: '+fs.length:'Фото сохранено');ophWatch(id);
+  const sm=t.closest('div')&&t.closest('div').querySelector('small');if(sm&&t.dataset.ophAdd==='issue'&&!t.closest('.oph'))sm.textContent='фото выдачи добавлено';});
+document.addEventListener('click',async e=>{const v=e.target.closest('[data-oph-view]');if(v){openPhoto(v.getAttribute('src'),true);return;}
+  const d=e.target.closest('[data-oph-del]');if(d){if(!sure('Удалить фото?'))return;try{await rawdb.doc('orders/'+d.dataset.oid+'/photos/'+d.dataset.ophDel).delete();toast('Фото удалено');}catch(x){toast(dbErr(x));}}});
 function renderOrderDetail(){
   const o=curOrder();if(!o){if(OV.pending===OV.sel){$('orders-d').innerHTML='<div class="panel empty">Сохраняем…</div>';return;}OV.mode='list';renderOrderEmpty();return;}
   const [st,cls]=orderStatus(o);const ro=RO('orders');
@@ -1752,8 +1768,9 @@ function renderOrderDetail(){
     iss.forEach((s,k)=>{const bt=allOps().filter(x=>x.op==='ship'&&x.order===o.id&&x.d===s.d).map(opBatches).filter(Boolean);h+='<tr><td>'+fmtDate(s.d)+'</td><td>'+esc(s.wh)+'</td><td class="wrap">'+(s.lines||[]).map(l=>{const it=(o.items||[])[l.i]||{};return esc(it.n)+(it.s?' '+esc(it.s):'')+' — '+fmt(l.q)+' '+esc(unit(it.c));}).join('<br>')+(bt.length?'<br><small class="muted">партии: '+esc(bt.join('; '))+'</small>':'')+'</td><td class="act"><button type="button" class="ghost" data-print="act" data-k="'+k+'">Печать актов</button>'+(ro?'':' <button type="button" class="ghost del" data-unissue="'+k+'">Отменить выдачу</button>')+'</td></tr>';});
     h+='</tbody></table></div><p class="note">Отмена выдачи удаляет её отгрузки из журнала склада, остаток вернётся.</p>';
   }
+  h+='<div id="o-photos" data-oph="'+esc(o.id)+'">'+ophHtml(o.id,ro)+'</div>';
   h+='</div>';
-  $('orders-d').innerHTML=h;
+  $('orders-d').innerHTML=h;ophWatch(o.id);
   const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn;};
   on('o-edit',()=>{OV.paste=null;OV.draft={...JSON.parse(JSON.stringify(o)),pre:o.pre?PRE_V:'',dueManual:null,items:(o.items||[]).map(it=>({...it,q:String(it.q).replace('.',',')}))};OV.mode='edit';renderOrderEditor();});
   on('o-issue',()=>startIssue(o));
@@ -1789,6 +1806,7 @@ function renderIssue(o){
   h+=fld('Со склада',chipsHtml('wh',WH_OUT,I.wh))+
     '<label class="fld" style="max-width:220px"><span>Дата выдачи</span><input type="date" id="i-d" value="'+esc(I.d)+'" min="'+esc(o.d||'')+'" max="'+todayStr()+'"></label>'+
     (I.mode==='part'?'<div style="margin:4px 0 8px"><button type="button" class="ghost" id="i-scan">📷 Сканировать коробку</button> <small class="muted">каждый скан добавляет одну коробку к нужной строке</small></div>':'')+
+    '<div style="margin:4px 0 8px"><label class="ghost btnlike" style="cursor:pointer">📷 Фото выдачи<input type="file" accept="image/*" capture="environment" data-oph-add="issue" data-oid="'+esc(o.id)+'" data-d="'+esc(I.d)+'" hidden multiple></label> <small class="muted">'+((OPH.list[o.id]||[]).filter(x=>x.kind==='issue').length?'фото выдачи: '+(OPH.list[o.id]||[]).filter(x=>x.kind==='issue').length:'необязательно')+'</small></div>'+
     '<p class="muted" style="margin:0;font-size:13px">'+(I.mode==='all'?'Выдаётся всё, что осталось по заказу.':'Впишите, сколько выдаёте сейчас. Пустые строки не выдаются. Метраж округлится до целых плиток.')+'</p><div class="issue">';
   for(const l of I.lines){
     const it=o.items[l.i];const req=REQ.has(it.c);
@@ -3583,8 +3601,8 @@ async function downloadFile(m){toast('Скачиваем…');try{const parts=aw
   const a=document.createElement('a');a.href=url;a.download=m.name||'файл';a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url);},60000);}
   catch(x){toast(x&&x.code==='not-found'?'Файл удалён':dbErr(x));}}
 /* просмотр фото внутри программы: ✕, клик мимо фото, Esc, смахивание вниз, «назад» на телефоне */
-function openPhoto(src){closePhoto(true);const v=document.createElement('div');v.id='pview';
-  v.innerHTML='<img src="'+src.replace(/"/g,'&quot;')+'" alt="фото"><div class="pv-bar"><a class="pv-btn" download="foto.jpg" href="'+src.replace(/"/g,'&quot;')+'" title="Скачать">⬇</a>'+(CH.sel&&canWrite(CH.sel)?'<button type="button" class="pv-btn" data-pv-draw title="Нарисовать на фото и отправить">✏️</button>':'')+'<button type="button" class="pv-btn" data-pv-x title="Закрыть">✕</button></div>';v._src=src;
+function openPhoto(src,nd){closePhoto(true);const v=document.createElement('div');v.id='pview';
+  v.innerHTML='<img src="'+src.replace(/"/g,'&quot;')+'" alt="фото"><div class="pv-bar"><a class="pv-btn" download="foto.jpg" href="'+src.replace(/"/g,'&quot;')+'" title="Скачать">⬇</a>'+(!nd&&CH.sel&&canWrite(CH.sel)?'<button type="button" class="pv-btn" data-pv-draw title="Нарисовать на фото и отправить">✏️</button>':'')+'<button type="button" class="pv-btn" data-pv-x title="Закрыть">✕</button></div>';v._src=src;
   document.body.appendChild(v);document.body.style.overflow='hidden';
   try{history.pushState({pview:1},'');}catch(e){}
   let y0=null,dy=0;const im=v.querySelector('img');

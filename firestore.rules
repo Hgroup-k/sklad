@@ -103,6 +103,11 @@ service cloud.firestore {
       allow write: if anyAccess() && request.auth.uid == uid;
       allow delete: if isOwner() || (request.auth != null && request.auth.uid == uid);
     }
+    match /orders/{oid}/photos/{pid} {
+      allow read: if anyAccess();
+      allow create: if anyAccess() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isOwner() || isFull() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
     match /orders/{id} {
       allow read: if canView('orders') || canView('porders') || canView('porders9') || canView('grout') || canView('sorders');
       allow write: if canEdit('orders');
