@@ -413,6 +413,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 #print{display:none}
 @media print{body{background:#fff!important}body>*:not(#print){display:none!important}#print{display:block!important}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.man-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.man-box .man-in{flex:1;min-width:180px}.man-box .man-hint{flex-basis:100%;font-size:12px}
 </style>
 
 <header class="top"><div class="wrap">
@@ -565,8 +566,9 @@ const fmt=x=>{x=r2(x);return x.toLocaleString('ru-RU',{maximumFractionDigits:4})
 const parseQ=s=>{s=String(s||'').replace(/\s/g,'').replace(',','.');const v=Number(s);return isFinite(v)?v:NaN;};
 const ls={get(k,d){try{const v=localStorage.getItem('sklad.'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('sklad.'+k,JSON.stringify(v));}catch(e){}}};
 function numCell(v,cls){v=r2(v||0);if(!v)return '<td class="num zero">–</td>';return '<td class="num'+(v<0?' neg':'')+(cls?' '+cls:'')+'">'+fmt(v)+'</td>';}
+function oc(list,cur){return cur&&!list.includes(cur)?[...list,cur]:list;}
 function opt(v,label,sel){return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(label??v)+'</option>';}
-function selField(id,label,options,val,cls){return '<label class="fld'+(cls?' '+cls:'')+'"><span>'+esc(label)+'</span><select id="'+id+'" data-k="'+id.split('-').pop()+'">'+options.map(o=>Array.isArray(o)?opt(o[0],o[1],val):opt(o,o,val)).join('')+'</select></label>';}
+function selField(id,label,options,val,cls){return '<label class="fld'+(cls?' '+cls:'')+'"><span>'+esc(label)+'</span><select id="'+id+'" data-k="'+id.split('-').pop()+'">'+options.map(o=>Array.isArray(o)?opt(o[0],o[1],val):opt(o,o,val)).join('')+(val&&!options.some(o=>(Array.isArray(o)?o[0]:o)===val)?opt(val,val,val):'')+'</select></label>';}
 function dateField(id,label,val){return '<label class="fld"><span>'+esc(label)+'</span><input type="date" id="'+id+'" data-k="'+id.split('-').pop()+'" value="'+esc(val)+'"></label>';}
 function textField(id,label,val,cls){return '<label class="fld'+(cls?' '+cls:'')+'"><span>'+esc(label)+'</span><input type="text" id="'+id+'" data-k="'+id.split('-').pop()+'" value="'+esc(val)+'"></label>';}
 function checkField(id,label,val){return '<label class="check"><input type="checkbox" id="'+id+'" data-k="'+id.split('-').pop()+'"'+(val?' checked':'')+'> '+esc(label)+'</label>';}
@@ -697,8 +699,8 @@ function renderForm(){
   $('f-st-opt').textContent=optional?'необязательно':'';
   chipRow($('f-sort'),['',...SORTS],form.sort,['—',...SORTS],ro);
   chipRow($('f-sb'),['',...SBS],form.sb,['—',...SBS],ro);
-  $('f-st').innerHTML=opt('','—',form.st)+STATES.map(s=>opt(s,s,form.st)).join('');$('f-st').disabled=ro;
-  $('f-tost').innerHTML=opt('','не меняется',form.tost)+STATES.map(s=>opt(s,s,form.tost)).join('');$('f-tost').disabled=ro;
+  $('f-st').innerHTML=opt('','—',form.st)+oc(STATES,form.st).map(s=>opt(s,s,form.st)).join('');$('f-st').disabled=ro;
+  $('f-tost').innerHTML=opt('','не меняется',form.tost)+oc(STATES,form.tost).map(s=>opt(s,s,form.tost)).join('');$('f-tost').disabled=ro;
   $('f-amo').value=form.amo;$('f-note').value=form.note;$('f-d').value=form.d;
   $('f-d').max=todayStr();$('f-d').min=START_Y+'-'+pad(START_M)+'-01';
   [$('f-amo'),$('f-note'),$('f-d')].forEach(x=>x.disabled=ro);
@@ -1261,7 +1263,7 @@ VIEWS.catalog={
       '<h2 class="refh" id="ref-gen">Общее: товары и размеры</h2><div class="bar"><p class="muted" style="margin:0">Одна строка = одно наименование или один размер. Что поменяете здесь, сразу поменяется во всех вкладках. Удаление из списка не трогает уже сделанные записи.</p>'+(RO('catalog')?'':'<button type="button" class="primary" id="cat-save">Сохранить товары</button>')+'</div><div class="cat-grid">';
     for(const c of cats()){
       const k=cat(c);
-      h+='<div class="panel cat-card"><div class="panel-head" style="margin:0"><h3>'+esc(c)+'</h3><label class="fld" style="grid-template-columns:auto auto;align-items:center"><span>Ед.</span><select data-cu="'+esc(c)+'"'+ro+'>'+['м²','шт.','кг','м'].map(u=>opt(u,u,k.unit)).join('')+'</select></label></div>'+
+      h+='<div class="panel cat-card"><div class="panel-head" style="margin:0"><h3>'+esc(c)+'</h3><label class="fld" style="grid-template-columns:auto auto;align-items:center"><span>Ед.</span><select data-cu="'+esc(c)+'"'+ro+'>'+oc(['м²','шт.','кг','м'],k.unit).map(u=>opt(u,u,k.unit)).join('')+'</select></label></div>'+
         '<div class="row2"><label class="fld"><span>Наименования ('+k.names.length+')</span><textarea data-cn="'+esc(c)+'"'+ro+'>'+esc(k.names.join('\n'))+'</textarea></label>'+
         '<label class="fld"><span>Размеры ('+k.sizes.length+')</span><textarea data-cs="'+esc(c)+'"'+ro+'>'+esc(k.sizes.join('\n'))+'</textarea></label></div></div>';
     }
@@ -1310,7 +1312,7 @@ const isFact=v=>/фактур/i.test(v||'');
 function chipsHtml(name,values,cur,dis){return '<div class="chips" data-chips="'+name+'">'+values.map(v=>'<button type="button" class="chip" data-v="'+esc(v)+'" aria-pressed="'+(v===cur)+'"'+(dis?' disabled':'')+'>'+esc(v)+'</button>').join('')+'</div>';}
 function fld(label,inner,cls){return '<div class="fld'+(cls?' '+cls:'')+'"><span>'+label+'</span>'+inner+'</div>';}
 function inp(name,val,attrs){return '<input type="text" data-in="'+name+'" value="'+esc(val||'')+'"'+(attrs||'')+'>';}
-function selHtml(name,values,cur,blank,attrs){return '<select data-in="'+name+'"'+(attrs||'')+'>'+(blank!=null?opt('',blank,cur):'')+values.map(v=>opt(v,v,cur)).join('')+'</select>';}
+function selHtml(name,values,cur,blank,attrs){return '<select data-in="'+name+'"'+(attrs||'')+'>'+(blank!=null?opt('',blank,cur):'')+oc(values,cur).map(v=>opt(v,v,cur)).join('')+'</select>';}
 function dbErr(e){try{console.error('db error',e);}catch(_){}const c=String(e&&e.code||'').replace(/_/g,'-');const k=c?' (код: '+c+')':(e&&e.message?' ('+String(e.message).slice(0,80)+')':'');
   return c==='quota-exceeded'||c==='resource-exhausted'?'Бесплатный лимит базы на сегодня закончился, попробуйте позже или завтра'+k+'.':c==='permission-denied'?'Нет прав на запись'+k+'. Попросите владельца проверить «Доступ».':c==='invalid-argument'?'Ошибка в данных'+k+'. Сделайте снимок экрана и пришлите Claude.':'Не удалось сохранить'+k+'. Проверьте интернет и попробуйте ещё раз.';}
 function opRef(m,id){return m+'/'+id;}
@@ -1743,8 +1745,8 @@ function renderIssue(o){
     const q=parseQ(l.q);
     h+='<div class="iline" data-l="'+l.i+'"><div class="iname"><b>'+esc(it.n)+'</b>'+(it.s?' · '+esc(it.s):'')+'<br><small class="muted">осталось выдать '+fmt(l.rest)+' '+esc(unit(it.c))+' · на складе '+fmt(bal)+'</small>'+(q>bal+1e-9?'<br><small class="warn">Больше, чем числится на «'+esc(I.wh)+'»</small>':'')+'</div>'+
       '<label class="fld"><span>Выдать, '+esc(unit(it.c))+'</span><input data-li="q" inputmode="decimal" placeholder="0" value="'+esc(l.q)+'"'+(I.mode==='all'?' readonly style="background:var(--sunk)"':'')+'></label>'+
-      (req?'<label class="fld"><span>Сорт</span><select data-li="sort">'+SORTS.map(s=>opt(s,s,l.sort)).join('')+'</select></label><label class="fld"><span>Состояние</span><select data-li="st">'+STATES.map(s=>opt(s,s,l.st)).join('')+'</select></label>':'<span></span><span></span>')+
-      '<label class="fld"><span>С/Б</span><select data-li="sb">'+opt('','—',l.sb)+SBS.map(s=>opt(s,s,l.sb)).join('')+'</select></label></div>';
+      (req?'<label class="fld"><span>Сорт</span><select data-li="sort">'+oc(SORTS,l.sort).map(s=>opt(s,s,l.sort)).join('')+'</select></label><label class="fld"><span>Состояние</span><select data-li="st">'+oc(STATES,l.st).map(s=>opt(s,s,l.st)).join('')+'</select></label>':'<span></span><span></span>')+
+      '<label class="fld"><span>С/Б</span><select data-li="sb">'+opt('','—',l.sb)+oc(SBS,l.sb).map(s=>opt(s,s,l.sb)).join('')+'</select></label></div>';
   }
   h+='</div><p class="err" id="i-err" hidden></p><div class="actions"><button type="submit" class="primary" id="i-save">Выдать и списать со склада</button></div></form></div>';
   $('orders-d').innerHTML=h;
@@ -1907,8 +1909,8 @@ function renderAccept(r){
   for(const l of A.lines){const it=r.items[l.i];const req=REQ.has(it.c);
     h+='<div class="iline" data-l="'+l.i+'"><div class="iname"><b>'+esc(it.n)+'</b>'+(it.s?' · '+esc(it.s):'')+'<br><small class="muted">заявлено '+fmt(it.q)+' '+esc(unit(it.c))+'</small></div>'+
       '<label class="fld"><span>Принято, '+esc(unit(it.c))+'</span><input data-li="q" inputmode="decimal" value="'+esc(l.q)+'"></label>'+
-      (req?'<label class="fld"><span>Сорт</span><select data-li="sort">'+SORTS.map(s=>opt(s,s,l.sort)).join('')+'</select></label><label class="fld"><span>Состояние</span><select data-li="st">'+STATES.map(s=>opt(s,s,l.st)).join('')+'</select></label>':'<span></span><span></span>')+
-      '<label class="fld"><span>С/Б</span><select data-li="sb">'+opt('','—',l.sb)+SBS.map(s=>opt(s,s,l.sb)).join('')+'</select></label></div>';}
+      (req?'<label class="fld"><span>Сорт</span><select data-li="sort">'+oc(SORTS,l.sort).map(s=>opt(s,s,l.sort)).join('')+'</select></label><label class="fld"><span>Состояние</span><select data-li="st">'+oc(STATES,l.st).map(s=>opt(s,s,l.st)).join('')+'</select></label>':'<span></span><span></span>')+
+      '<label class="fld"><span>С/Б</span><select data-li="sb">'+opt('','—',l.sb)+oc(SBS,l.sb).map(s=>opt(s,s,l.sb)).join('')+'</select></label></div>';}
   h+='</div><p class="err" id="a-err" hidden></p><div class="actions"><button type="submit" class="primary" id="a-save">Принять на склад</button></div></form></div>';
   $('returns-d').innerHTML=h;
   const f=$('a-form');
@@ -2351,7 +2353,7 @@ VIEWS.mops={controls(){subscribeMats();loadPeople().then(()=>{if(S.view==='mops'
       (f.type==='in'||f.type==='make'?'<label class="fld"><span>Номер партии / бочки</span><input type="text" id="mo-party" value="'+esc(f.party||'')+'" placeholder="напр. 15" style="max-width:150px"></label>':'')+
       '<label class="fld" style="flex:1;min-width:180px"><span>'+(f.type==='in'?'Поставщик, примечание':'Примечание')+'</span><input type="text" id="mo-note" value="'+esc(f.note)+'" placeholder="'+(f.type==='in'?'поставщик…':'')+'"></label></div>'+
       (have!=null&&f.type!=='in'?'<p class="muted" style="margin:0 0 8px">Сейчас на «'+esc(f.wh)+'»: '+fmt(have)+' '+esc((m&&m.u)||'')+'</p>':'')+
-      (showOpyt?'<div class="panel" style="background:var(--surface2,rgba(127,127,127,.08));margin:6px 0 10px;padding:10px 12px"><label class="check"><input type="checkbox" id="mo-opyt"'+(f.opyt?' checked':'')+'> 🧪 Поставить задачу «Сделать опыты»</label>'+(f.opyt?'<label class="fld" style="margin-top:6px"><span>Кому</span><select id="mo-who">'+ps.map(p=>opt(p.v,p.n,f.who)).join('')+'</select></label>':'')+'</div>':'')+
+      (showOpyt?'<div class="panel" style="background:var(--surface2,rgba(127,127,127,.08));margin:6px 0 10px;padding:10px 12px"><label class="check"><input type="checkbox" id="mo-opyt"'+(f.opyt?' checked':'')+'> 🧪 Поставить задачу «Сделать опыты»</label>'+(f.opyt?'<label class="fld" style="margin-top:6px"><span>Кому</span><select id="mo-who">'+ps.concat(f.who&&!ps.some(p=>p.v===f.who)?[{v:f.who,n:String(f.who).replace(/^n:/,'')}]:[]).map(p=>opt(p.v,p.n,f.who)).join('')+'</select></label>':'')+'</div>':'')+
       (L.length?'':'<p class="muted">Сначала добавьте материалы в разделе «Остатки» материалов (кнопка «＋ Материал»).</p>')+
       '<p class="err" id="mo-err" hidden></p><button type="button" class="primary" data-mo-save>Записать</button></div>';}
   else if(ro)$('mops-form').innerHTML='';
@@ -2533,7 +2535,7 @@ const QF_DEFS=[
   {ru:'Ответ клиенту',en:'Response to the customer',items:[QP('inf','Клиент проинформирован','Customer informed',[['да','yes'],['нет','no']])]}]}
 ];
 /* «Что и сколько» — в каждой форме этапа, заполняется само из записей этапа */
-for(const d of QF_DEFS)if(!['F01','F04','F05','F06'].includes(d.k))d.secs.unshift({ru:'Что и сколько',en:'What and how much',items:[QT('what','Что и сколько (изделия / материалы, количество)','What and how much (products / materials, quantity)',true)]});
+for(const d of QF_DEFS)if(!['F01','F04','F05','F06'].includes(d.k))d.secs.unshift({ru:'Изделия и количество',en:'Products and quantity',items:[QT('what','Какие изделия или материалы и сколько','Products or materials and quantity',true)]});
 const QFD=k=>QF_DEFS.find(x=>x.k===k);
 const QC={list:[],sub:false,form:null,q:'',ff:''};
 function subscribeQc(){if(QC.sub||!db||!tabOk('qc'))return;QC.sub=true;
@@ -2583,11 +2585,30 @@ function qcAuto(def,d,batch){const T=(head,rows)=>rows.length?'<div class="tbl-w
     const g=L.reduce((a,o)=>a+(Number(o.q)||0),0),b=C.reduce((a,o)=>a+(Number(o.brak)||0),0);if(g)pre.good=String(r2(g)).replace('.',',');if(b)pre.bad=String(r2(b)).replace('.',',');return {h,pre};}
   if(def.auto==='claim'){h=tabOk('orders')?'<label class="fld"><span>Заполнить по заказу</span><select id="qc-pord"><option value="">— выберите заказ —</option>'+[...S.orders].sort((a,b)=>String(b.no).localeCompare(String(a.no),'ru',{numeric:true})).slice(0,200).map(o=>opt(o.id,'№'+o.no+' · '+(o.obj||'')+' · '+(o.firm||''),'')).join('')+'</select></label>':'';return {h,pre};}
   return {h:'',pre};}
+/* выбор изделия или материала с количеством — добавляется строкой в «Какие изделия или материалы и сколько» */
+function qcWhatPick(){const g=[];
+  for(const c of cats()){const k=cat(c);if((k.names||[]).length)g.push('<optgroup label="'+esc(c)+'">'+k.names.map(n=>'<option value="'+esc('p|'+c+'|'+n)+'">'+esc(n)+'</option>').join('')+'</optgroup>');}
+  const L=matList();if(L.length)g.push('<optgroup label="Материалы">'+L.map(m=>'<option value="'+esc('m|'+(m.u||'')+'|'+m.n)+'">'+esc(m.n)+'</option>').join('')+'</optgroup>');
+  return '<div class="filters qw-pick" style="align-items:flex-end;margin-bottom:6px"><label class="fld" style="flex:2;min-width:200px"><span>Изделие или материал</span><select id="qw-n"><option value="">— выберите —</option>'+g.join('')+'</select></label>'+
+    '<label class="fld" style="max-width:150px"><span>Размер</span><select id="qw-s"><option value="">—</option></select></label>'+
+    '<label class="fld" style="max-width:110px"><span>Сколько</span><input type="text" inputmode="decimal" id="qw-q"></label>'+
+    '<label class="fld" style="max-width:90px"><span>Ед.</span><input type="text" id="qw-u" list="qw-ul"><datalist id="qw-ul"><option>м²</option><option>шт.</option><option>кг</option><option>л</option><option>холст.</option><option>коробок</option></datalist></label>'+
+    '<button type="button" class="ghost" data-qw-add>＋ Добавить</button></div>';}
+function qcWhatSel(){const v=($('qw-n')||{}).value||'';const p=v.split('|');
+  if(p[0]==='p'){const k=cat(p[1]);$('qw-s').innerHTML='<option value="">—</option>'+(k.sizes||[]).filter(Boolean).map(x=>'<option>'+esc(x)+'</option>').join('');if(!$('qw-u').value)$('qw-u').value=unit(p[1]);}
+  else{$('qw-s').innerHTML='<option value="">—</option>';if(p[0]==='m'&&p[1]&&!$('qw-u').value)$('qw-u').value=p[1];}}
+function qcWhatAdd(){const sel=$('qw-n');const v=sel.value;if(!v){toast('Выберите изделие или материал');return;}
+  const p=v.split('|');const name=p.length>=3?p.slice(2).join('|'):(sel.selectedOptions[0]?sel.selectedOptions[0].textContent:v);
+  const s=$('qw-s').value;const q=$('qw-q').value.trim();const u=$('qw-u').value.trim();
+  const line=name+(s?' '+s:'')+(q?' — '+q+(u?' '+u:''):'');
+  const ta=document.querySelector('#qc-b [data-qf="what"]');if(!ta)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+line;QC.form.v.what=ta.value.trim();
+  sel.value='';$('qw-q').value='';$('qw-u').value='';$('qw-s').innerHTML='<option value="">—</option>';toast('Добавлено: '+line);}
 function qcVal(v,id){return v[id]==null?'':v[id];}
 function qcItemHtml(it,v,sec){const val=qcVal(v,it.id);
   if(it.t==='yn')return '<div class="qrow"><span class="qlab">'+esc(it.ru)+'</span><span class="chips qyn" data-qyn="'+it.id+'"><button type="button" class="chip" data-v="y" aria-pressed="'+(val==='y')+'">'+esc(sec.yes||'Да')+'</button><button type="button" class="chip" data-v="n" aria-pressed="'+(val==='n')+'">'+esc(sec.no||'Нет')+'</button></span><input type="text" class="qnote" data-qf="'+it.id+'_n" placeholder="примечание" value="'+esc(qcVal(v,it.id+'_n'))+'"></div>';
   if(it.t==='pick'){const cur=it.multi?(Array.isArray(val)?val:[]):val;return '<div class="fld"><span>'+esc(it.ru)+(it.multi?' <small class="muted">(можно несколько)</small>':'')+'</span><div class="chips" data-qpk="'+it.id+'"'+(it.multi?' data-multi="1"':'')+'>'+it.opts.map(o=>'<button type="button" class="chip" data-v="'+esc(o[0])+'" aria-pressed="'+(it.multi?cur.includes(o[0]):cur===o[0])+'">'+esc(o[0])+'</button>').join('')+'</div></div>';}
   if(it.t==='num')return '<label class="fld qnum"><span>'+esc(it.ru)+(it.u?', '+esc(it.u):'')+'</span><input type="text" inputmode="decimal" data-qf="'+it.id+'" value="'+esc(val)+'"></label>';
+  if(it.id==='what')return qcWhatPick()+'<label class="fld qlong"><span>'+esc(it.ru)+' <i class="opt">можно дописать вручную</i></span><textarea data-qf="what" rows="3" placeholder="Например: Кирпич Белый 21×6 — 12 м²">'+esc(val)+'</textarea></label>';
   return '<label class="fld'+(it.long?' qlong':'')+'"><span>'+esc(it.ru)+'</span>'+(it.long?'<textarea data-qf="'+it.id+'" rows="2">'+esc(val)+'</textarea>':'<input type="text" data-qf="'+it.id+'" value="'+esc(val)+'">')+'</label>';}
 function qcNextNo(k){const n=QC.list.filter(x=>x.f===k).map(x=>parseInt(x.no,10)||0);return String((n.length?Math.max(...n):0)+1);}
 function qcFormHtml(){const F=QC.form,def=QFD(F.f);const ro=RO('qc');const A=qcAuto(def,F.d,F.batch);
@@ -2657,6 +2678,7 @@ async function qcSave(){qcRead();const F=QC.form;const er=$('qc-err');const def=
 document.addEventListener('click',async e=>{const t=e.target;let b;
   if((b=t.closest('[data-qc-go]'))){qcOpen(b.dataset.qcGo);return;}
   if(!t.closest('#qc-b'))return;
+  if(t.closest('[data-qw-add]')){qcWhatAdd();return;}
   if((b=t.closest('[data-qc-new]'))){qcOpen(b.dataset.qcNew);return;}
   if((b=t.closest('[data-qc-open]'))){const x=QC.list.find(z=>z.id===b.dataset.qcOpen);if(x)qcOpen(x.f,x);return;}
   if((b=t.closest('[data-qc-pr]'))){const x=QC.list.find(z=>z.id===b.dataset.qcPr);if(x)doPrint([qcPrintHtml(x)],QFD(x.f).ru+' '+fmtDate(x.d));return;}
@@ -2670,6 +2692,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(t.closest('[data-qc-del]')){if(!sure('Удалить эту форму?'))return;try{await db.doc('qc/'+QC.form.id).delete();QC.form=null;VIEWS.qc.update();}catch(x){toast(dbErr(x));}return;}
 });
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#qc-b'))return;
+  if(t.id==='qw-n'){qcWhatSel();return;}
   if(t.id==='qc-d'||t.id==='qc-batch'){qcRead();$('qc-b').innerHTML='';VIEWS.qc.update();return;}
   if(t.id==='qc-ff'){QC.ff=t.value;VIEWS.qc.update();return;}
   if(t.id==='qc-pin'){const o=(MT.ops||[]).find(z=>z.id===t.value);if(!o)return;qcRead();const m=matById(o.mid)||{};Object.assign(QC.form.v,{mat:m.n||'',qty:String(o.q).replace('.',','),unit:m.u||'',party:o.party||'',sup:o.note||QC.form.v.sup||''});QC.form.d=o.d;$('qc-b').innerHTML='';VIEWS.qc.update();return;}
@@ -2750,7 +2773,7 @@ function payPanel(o,ro){const st=payState(o);const t=Number(o.total)||0;const p=
     '<p style="margin:0 0 8px">Сумма заказа: <b>'+(t?money(t):'не указана')+'</b> · оплачено: <b>'+money(p)+'</b>'+(t?' · долг: <b class="'+(debtOf(o)>0?'warn':'')+'">'+money(debtOf(o))+'</b>':'')+'</p>'+
     ((o.pays||[]).length?'<div class="tbl-wrap"><table><tbody>'+(o.pays||[]).map((x,i)=>'<tr><td>'+fmtDate(x.d)+'</td><td class="num"><b>'+money(x.sum)+'</b></td><td>'+esc(x.how||'')+'</td><td class="muted">'+esc(x.note||'')+' '+esc(x.by||'')+'</td><td>'+(ro?'':'<button type="button" class="link" data-pay-del="'+i+'" data-o="'+esc(o.id)+'">✕</button>')+'</td></tr>').join('')+'</tbody></table></div>':'')+
     (ro?'':'<div class="filters" style="margin-top:8px"><label class="fld"><span>Сумма заказа, лей</span><input type="text" inputmode="decimal" id="pay-total" value="'+esc(t?String(t).replace('.',','):'')+'" style="max-width:130px"></label><label class="fld"><span>&nbsp;</span><button type="button" class="ghost" data-pay-total="'+esc(o.id)+'">Сохранить сумму</button></label></div>'+
-      '<div class="filters"><label class="fld"><span>Оплата, лей</span><input type="text" inputmode="decimal" id="pay-sum" style="max-width:120px"></label><label class="fld"><span>Как</span><select id="pay-how">'+PAY.map(x=>opt(x,x,o.pay||'')).join('')+'</select></label><label class="fld"><span>Дата</span><input type="date" id="pay-d" value="'+todayStr()+'" max="'+todayStr()+'"></label><label class="fld"><span>Примечание</span><input type="text" id="pay-note"></label><label class="fld"><span>&nbsp;</span><button type="button" class="primary" data-pay-add="'+esc(o.id)+'">+ Оплата</button></label></div>')+'</div>';}
+      '<div class="filters"><label class="fld"><span>Оплата, лей</span><input type="text" inputmode="decimal" id="pay-sum" style="max-width:120px"></label><label class="fld"><span>Как</span><select id="pay-how">'+oc(PAY,o.pay||'').map(x=>opt(x,x,o.pay||'')).join('')+'</select></label><label class="fld"><span>Дата</span><input type="date" id="pay-d" value="'+todayStr()+'" max="'+todayStr()+'"></label><label class="fld"><span>Примечание</span><input type="text" id="pay-note"></label><label class="fld"><span>&nbsp;</span><button type="button" class="primary" data-pay-add="'+esc(o.id)+'">+ Оплата</button></label></div>')+'</div>';}
 document.addEventListener('click',async e=>{const t=e.target;let b;
   if((b=t.closest('[data-pay-total]'))){const v=parseQ($('pay-total').value);if(!(v>=0)){toast('Впишите сумму числом');return;}try{await db.doc('orders/'+b.dataset.payTotal).update({total:r2(v)});toast('Сумма сохранена');}catch(x){toast(dbErr(x));}return;}
   if((b=t.closest('[data-pay-add]'))){const o=S.orders.find(z=>z.id===b.dataset.payAdd);if(!o)return;const v=parseQ($('pay-sum').value);if(!(v>0)){toast('Впишите сумму оплаты');return;}
@@ -4271,6 +4294,60 @@ async function init(){
   setupDesktop();
   subscribe();
   render();
+}
+
+/* --- Везде: в выпадающем списке можно найти нужное или вписать своё --- */
+const MAN='__man';
+/* списки, где своё значение не имеет смысла: выбор записи (заказ, приход) или где ручной ввод уже есть */
+const MAN_SKIP=/^(f-n|tk-to|tk-ord|qc-pin|qc-pord|ch-ord|o-flt|r-flt|tk-who|.*-by)$/;
+function manKey(el){return el.id||(el.dataset.k?'k:'+el.dataset.k:'')||(el.dataset.li?'li:'+el.dataset.li:'')||(el.dataset.in?'in:'+el.dataset.in:'')||(el.dataset.cu!=null?'cu':'');}
+function manOk(el){return el.tagName==='SELECT'&&!el.multiple&&!el.disabled&&!el.hasAttribute('data-noman')&&!MAN_SKIP.test(el.id||'')&&!el.closest('[data-noman]');}
+function manIsMat(el){return /^mo-(s?mid)$/.test(el.id||'')||el.hasAttribute('data-pl')||el.getAttribute('data-k')==='mid';}
+function manIsWh(el){return /^(mo-wh|mo-to|pr-wh)$/.test(el.id||'');}
+function manIsPerson(el){return el.id==='mo-who';}
+function manDecorate(root){(root.querySelectorAll?root.querySelectorAll('select'):[]).forEach(el=>{
+  if(!manOk(el))return;const last=el.options[el.options.length-1];if(last&&last.value===MAN)return;
+  const o=document.createElement('option');o.value=MAN;o.textContent='✍️ Найти или вписать своё…';el.appendChild(o);
+  if(el.value===MAN)el.selectedIndex=0;el.dataset.pv=el.value;});}
+let manT=0;new MutationObserver(()=>{if(manT)return;manT=requestAnimationFrame(()=>{manT=0;manDecorate(document);});}).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('focusin',e=>{const el=e.target;if(el.tagName==='SELECT'&&el.value!==MAN)el.dataset.pv=el.value;},true);
+document.addEventListener('input',e=>{const el=e.target;if(el.tagName==='SELECT'&&el.value===MAN)e.stopImmediatePropagation();},true);
+document.addEventListener('change',e=>{const el=e.target;if(el.tagName!=='SELECT')return;
+  if(el.value!==MAN){el.dataset.pv=el.value;return;}
+  e.stopImmediatePropagation();el.value=el.dataset.pv||'';if(el.value===MAN)el.selectedIndex=0;manOpen(el);},true);
+function manLabel(o){return (o.textContent||'').trim();}
+function manOpen(el){
+  if(el.nextElementSibling&&el.nextElementSibling.classList.contains('man-box'))return;
+  const opts=[...el.options].filter(o=>o.value&&o.value!==MAN);
+  const box=document.createElement('span');box.className='man-box';
+  const lid='manl'+Math.random().toString(36).slice(2,8);
+  box.innerHTML='<input type="text" class="man-in" list="'+lid+'" placeholder="Начните писать: найдём или добавим" autocomplete="off"><datalist id="'+lid+'">'+opts.map(o=>'<option value="'+esc(manLabel(o))+'">').join('')+'</datalist><button type="button" class="primary man-ok">OK</button><button type="button" class="ghost man-x" title="Отмена">✕</button><small class="muted man-hint"></small>';
+  el.hidden=true;el.after(box);const inp=box.querySelector('input');const hint=box.querySelector('.man-hint');inp.focus();
+  const find=t=>{const q=t.trim().toLowerCase();if(!q)return null;return opts.find(o=>manLabel(o).toLowerCase()===q||o.value.toLowerCase()===q)||opts.find(o=>manLabel(o).toLowerCase().replace(/\s*\([^)]*\)\s*$/,'')===q)||null;};
+  const upd=()=>{const t=inp.value.trim();if(!t){hint.textContent='';return;}const f=find(t);if(f){hint.textContent='есть в списке';return;}
+    const part=opts.filter(o=>manLabel(o).toLowerCase().includes(t.toLowerCase())).slice(0,3).map(manLabel);
+    hint.textContent=(part.length?'похожие: '+part.join(', ')+'. ':'')+'OK — добавить новое «'+t+'»'+(manIsMat(el)?' в материалы':manIsWh(el)?' как новый склад':'');};
+  inp.addEventListener('input',upd);
+  const close=()=>{box.remove();el.hidden=false;};
+  const done=async()=>{const t=inp.value.trim();if(!t){close();return;}
+    let o=find(t);
+    if(!o){let v=t,lab=t;
+      try{
+        if(manIsMat(el)){const L=[...matList()];let m=L.find(z=>z.n.toLowerCase()===t.toLowerCase());
+          if(!m){const g=(el.selectedOptions[0]&&el.selectedOptions[0].parentElement&&el.selectedOptions[0].parentElement.label)||'Расходные материалы';
+            m={id:'m'+Date.now().toString(36),n:t,u:/коробк|короб|шт/i.test(t)?'шт.':'',g,min:0,test:false};L.push(m);await matSaveCfg({list:L});toast('Новый материал «'+t+'» добавлен. Единицу и минимум можно поправить в «Остатках» материалов.');}
+          v=m.id;lab=m.n+(m.u?' ('+m.u+')':'');}
+        else if(manIsWh(el)){const W=[...matWhs()];if(!W.includes(t)){W.push(t);await matSaveCfg({whs:W});toast('Добавлен склад «'+t+'»');}}
+        else if(manIsPerson(el)){v='n:'+t;}
+      }catch(err){hint.textContent='Не получилось добавить: '+dbErr(err);return;}
+      o={value:v,lab};}
+    close();
+    /* пока сохраняли, экран мог перерисоваться — берём список заново */
+    let sel=el;if(!sel.isConnected)sel=(el.id&&document.getElementById(el.id))||(el.dataset.pl!=null&&document.querySelector('select[data-pl="'+el.dataset.pl+'"]'))||el;
+    if(![...sel.options].some(x=>x.value===o.value)){const n=document.createElement('option');n.value=o.value;n.textContent=o.lab||o.value;const l=sel.options[sel.options.length-1];if(l&&l.value===MAN)sel.insertBefore(n,l);else sel.appendChild(n);}
+    sel.value=o.value;sel.dataset.pv=o.value;sel.dispatchEvent(new Event('change',{bubbles:true}));sel.dispatchEvent(new Event('input',{bubbles:true}));};
+  box.querySelector('.man-ok').onclick=done;box.querySelector('.man-x').onclick=close;
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();done();}else if(e.key==='Escape'){e.preventDefault();close();}});
 }
 init();
 })();
