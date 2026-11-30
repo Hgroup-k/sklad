@@ -38,11 +38,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 09:36';</script>
-<script src="firebase-config.js?v=fbc87228"></script>
-<script src="shim.js?v=fbc87228"></script>
+<script>window.SKLAD_VERSION='30.11 09:37';</script>
+<script src="firebase-config.js?v=d5c6fbd4"></script>
+<script src="shim.js?v=d5c6fbd4"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='fbc87228',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='d5c6fbd4',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -462,6 +462,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 .man-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.man-box .man-in{flex:1;min-width:180px}.man-box .man-hint{flex-basis:100%;font-size:12px}
 .qlim{display:block;font-size:12px;color:var(--muted);min-height:1em}.qlim.bad{color:#e5484d;font-weight:600}
 .lg-row{border-bottom:1px solid var(--line);padding:8px 0}.lg-top{line-height:1.4}.lg-ch{font-size:13px;margin:4px 0 0 12px;line-height:1.4;word-break:break-word}.lg-ch s{color:var(--muted)}
+.hremind{margin-bottom:14px}.hremind h3{margin:0 0 8px}.hrem{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--line);padding:6px 10px;margin:4px 0;cursor:pointer;color:inherit;font:inherit}.hrem:hover{background:var(--sunk)}.hrem-late{border-color:#e5484d}.hrem-hot{border-color:#f5a623}.hrem-mat{border-color:#3b82f6}
 </style>
 
 <header class="top"><div class="wrap">
@@ -3910,12 +3911,26 @@ function homeLine(g){
   if(g==='mat'&&MT.cfg){const n=matLow().length;return n?'<b class="hnew" style="color:var(--danger,#c62828)">⚠️ пора закупить: '+n+'</b>':'запасы материалов в норме';}
   return '';
 }
-VIEWS.home={controls(){},update(){
+/* 🔔 Напоминания: сроки заказов, материалы ниже минимума, мои просроченные задачи */
+function remindList(){const R=[];const t=todayStr();
+  if(tabOk('orders')||tabOk('porders')||tabOk('porders9')||tabOk('sorders'))for(const o of S.orders){const d=dueState(o);if(!d)continue;R.push({k:d.k,ico:d.k==='late'?'⏰':'🔥',t:'Заказ №'+o.no+(o.cli||o.obj?' · '+(o.cli||o.obj):'')+': '+d.t.toLowerCase(),go:'o:'+o.id,r:d.k==='late'?0:1});}
+  if((tabOk('mstock')||tabOk('buy')||tabOk('mops'))&&MT.cfg){const b=matBal();for(const m of matLow(b))R.push({k:'mat',ico:'📉',t:m.n+': осталось '+fmt(matTotal(b,m.id))+' '+(m.u||'')+' (минимум '+fmt(m.min)+')',go:'buy',r:2});}
+  for(const x of tkMineOpen())if(x.due&&x.due<=t)R.push({k:x.due<t?'late':'hot',ico:x.due<t?'⏰':'📌',t:'Задача: '+x.t+(x.due<t?' — просрочена с '+fmtDate(x.due):' — срок сегодня'),go:'tasks',r:x.due<t?0:1});
+  return R.sort((a,b)=>a.r-b.r);}
+function remindHtml(){const R=remindList();if(!R.length)return '';const N=6;
+  return '<div class="panel hremind"><h3>🔔 Напоминания <span class="badge late">'+R.length+'</span></h3>'+R.slice(0,HOMEX.all?99:N).map(x=>'<button type="button" class="hrem hrem-'+x.k+'" data-rem="'+esc(x.go)+'">'+x.ico+' '+esc(x.t)+'</button>').join('')+(R.length>N&&!HOMEX.all?'<button type="button" class="link" data-rem-all>Показать все ('+R.length+')</button>':'')+'</div>';}
+const HOMEX={all:false};
+function remindNotify(){const k='rem.n';if(ls.get(k,'')===todayStr())return;const R=remindList();if(!R.length)return;ls.set(k,todayStr());
+  try{if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;const late=R.filter(x=>x.r===0).length;
+    navigator.serviceWorker.ready.then(reg=>reg.showNotification('🔔 Напоминания на сегодня',{body:R.slice(0,4).map(x=>x.t).join('\n')+(R.length>4?'\n…и ещё '+(R.length-4):''),icon:'icons/icon-192.png',tag:'remind',data:{go:'home',tag:'remind'}})).catch(()=>{});}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rem]');if(b){const g=b.dataset.rem;if(g.indexOf('o:')===0){go('orders');openOrder(g.slice(2));}else go(g);return;}
+  if(e.target.closest('[data-rem-all]')){HOMEX.all=true;VIEWS.home.update();}});
+VIEWS.home={controls(){if(tabOk('mstock')||tabOk('buy')||tabOk('mops'))subscribeMats();setTimeout(remindNotify,4000);},update(){
   const el=$('home-b');if(!el)return;
   const gs=TGROUPS.filter(([g])=>g!=='home'&&TABS.some(t=>t[2]===g&&tabOk(t[0])));
   const nm=window.SKLAD_ME_NAME||S.myName||'';const hr=new Date().getHours();
   el.innerHTML='<h2 class="hhello">'+(hr<5?'Доброй ночи':hr<12?'Доброе утро':hr<18?'Добрый день':'Добрый вечер')+(nm?', '+esc(nm):'')+'</h2>'+
-    '<div class="htiles">'+gs.map(([g,l])=>{const ln=homeLine(g);return '<button type="button" class="htile" data-grp="'+g+'"><span class="hico">'+(HOME_ICO[g]||'•')+'</span><span><b>'+esc(l)+'</b><small>'+(HOME_INFO[g]||'')+'</small>'+(ln?'<small class="hline">'+ln+'</small>':'')+'</span></button>';}).join('')+'</div>';
+    remindHtml()+'<div class="htiles">'+gs.map(([g,l])=>{const ln=homeLine(g);return '<button type="button" class="htile" data-grp="'+g+'"><span class="hico">'+(HOME_ICO[g]||'•')+'</span><span><b>'+esc(l)+'</b><small>'+(HOME_INFO[g]||'')+'</small>'+(ln?'<small class="hline">'+ln+'</small>':'')+'</span></button>';}).join('')+'</div>';
 }};
 /* «Спросить по заказу»: открывает чат «Заказы» с прикреплённым заказом */
 function askOrder(id){const o=S.orders.find(z=>z.id===id);if(!o)return;if(chatLv('orders')==='none'){toast('У вас нет доступа к чату «Заказы»');return;}
