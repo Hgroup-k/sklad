@@ -1540,7 +1540,7 @@ function bindPaste(f,d){
 /* ---- Заказы: вид ---- */
 const OV={sel:null,mode:'list',draft:null,iss:null,q:'',flt:'all'};
 VIEWS.orders={
-  controls(){
+  controls(){if(S.can&&S.can.full)subscribeMats();
     $('orders-f').innerHTML='<label class="fld wide"><span>Поиск: №, объект, фирма, товар</span><input type="text" id="o-q" value="'+esc(OV.q)+'"></label>'+
       '<label class="fld"><span>Показать</span><select id="o-flt">'+[['all','Все по разделам'],['pre','Предзаказы (думают)'],['open','Не выданные'],['hot','Горит и просроченные'],['new','Новые'],['work','В работе'],['ready','Готовы к выдаче'],['done','Выданные'],['cancel','Отменённые']].map(x=>opt(x[0],x[1],OV.flt)).join('')+'</select></label>'+
       (RO('orders')?'':'<label class="fld"><span>&nbsp;</span><button type="button" class="primary" id="o-new">Новый заказ</button></label>');
@@ -1687,6 +1687,22 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.
   const sm=t.closest('div')&&t.closest('div').querySelector('small');if(sm&&t.dataset.ophAdd==='issue'&&!t.closest('.oph'))sm.textContent='фото выдачи добавлено';});
 document.addEventListener('click',async e=>{const v=e.target.closest('[data-oph-view]');if(v){openPhoto(v.getAttribute('src'),true);return;}
   const d=e.target.closest('[data-oph-del]');if(d){if(!sure('Удалить фото?'))return;try{await rawdb.doc('orders/'+d.dataset.oid+'/photos/'+d.dataset.ophDel).delete();toast('Фото удалено');}catch(x){toast(dbErr(x));}}});
+/* ---- себестоимость: расход материалов за месяц (по ценам) / произведено м² за месяц ---- */
+function costMonth(ym){const L=(MT.ops||[]).filter(o=>o.type==='out'&&String(o.d).slice(0,7)===ym);let sum=0,miss=new Set();
+  for(const o of L){const m=matById(o.mid);const pr=m&&Number(m.price);if(pr>0)sum+=Number(o.q)*pr;else if(m)miss.add(m.n);}
+  let m2=0;for(const o of (S.monthOps[ym]||[]))if(o.op==='prod'&&unit(o.c)==='м²')m2+=Number(o.q)||0;
+  return {sum:r2(sum),m2:r2(m2),per:m2>0?r2(sum/m2):0,miss:[...miss]};}
+function costPer(ym){/* месяц заказа, иначе последний месяц, где было производство */
+  let c=costMonth(ym);if(c.per>0)return {...c,ym};const ms=Object.keys(S.monthOps).sort().reverse();for(const m of ms){c=costMonth(m);if(c.per>0)return {...c,ym:m};}return null;}
+function orderM2(o){return r2((o.items||[]).reduce((a,i)=>a+(unit(i.c)==='м²'?Number(i.q)||0:0),0));}
+function costPanel(o){if(!S.can||!S.can.full||!MT.cfg)return '';const m2=orderM2(o);if(!(m2>0))return '';
+  const c=costPer(String(o.d||todayStr()).slice(0,7));
+  if(!c)return '<div class="panel cost"><b>🧮 Себестоимость</b><p class="muted" style="margin:4px 0 0;font-size:13px">Чтобы считать, укажите цены материалов («Материалы» → «Остатки» → ✏️ у материала, поле «Цена за единицу») — или вписывайте цену при приходе.</p></div>';
+  const cost=r2(m2*c.per);const tot=Number(o.total)||0;
+  return '<div class="panel cost"><b>🧮 Себестоимость материалов ≈ '+money(cost)+'</b><p class="muted" style="margin:4px 0 0;font-size:13px">'+fmt(m2)+' м² × '+money(c.per)+'/м² (средний расход за '+monthName(c.ym)+': материалов на '+money(c.sum)+', произведено '+fmt(c.m2)+' м²)'+
+    (tot>0?'. Заказ на '+money(tot)+' → <b>'+(tot-cost>=0?'прибыль':'убыток')+' ≈ '+money(Math.abs(r2(tot-cost)))+'</b>':'')+
+    (c.miss.length?'<br>⚠️ Нет цены у: '+esc(c.miss.slice(0,5).join(', '))+(c.miss.length>5?'…':'')+' — их расход не посчитан.':'')+'</p></div>';}
+function monthName(ym){const M=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];const [y,m]=String(ym).split('-');return (M[Number(m)-1]||m)+' '+y;}
 function renderOrderDetail(){
   const o=curOrder();if(!o){if(OV.pending===OV.sel){$('orders-d').innerHTML='<div class="panel empty">Сохраняем…</div>';return;}OV.mode='list';renderOrderEmpty();return;}
   const [st,cls]=orderStatus(o);const ro=RO('orders');
@@ -1715,7 +1731,7 @@ function renderOrderDetail(){
       (!RO('returns')&&(o.iss||[]).length?'<button type="button" class="ghost" id="o-ret">Оформить возврат</button>':'')+
       (!ro&&!(o.iss||[]).length?'<button type="button" class="ghost del" id="o-del">'+(o.cancel?'Удалить':'Отменить заказ')+'</button>':'')+
       (!ro&&o.cancel?'<button type="button" class="ghost" id="o-uncancel">Вернуть в работу</button>':''))+
-    '</div>'+(tabOk('orders')?payPanel(o,ro):'');
+    '</div>'+(tabOk('orders')?payPanel(o,ro):'')+costPanel(o);
   const iss=o.iss||[];
   if(iss.length){
     h+='<h3 style="margin:18px 0 8px">Выдачи</h3><div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Склад</th><th>Что выдано</th><th></th></tr></thead><tbody>';
@@ -2358,7 +2374,8 @@ function matFormHtml(){const f=MT.ef;const gs=[...new Set([...MAT_G,...matList()
     '<label class="fld"><span>Название</span><input type="text" id="mf-n" value="'+esc(f.n||'')+'" placeholder="например, Акрил"></label>'+
     '<label class="fld"><span>Ед. изм.</span><input type="text" id="mf-u" value="'+esc(f.u||'кг')+'" list="mf-ul" style="max-width:110px"><datalist id="mf-ul"><option>кг</option><option>л</option><option>шт.</option><option>пар</option><option>уп.</option><option>мешок</option></datalist></label>'+
     '<label class="fld"><span>Группа</span><input type="text" id="mf-g" value="'+esc(f.g||MAT_G[0])+'" list="mf-gl"><datalist id="mf-gl">'+gs.map(g=>'<option>'+esc(g)+'</option>').join('')+'</datalist></label>'+
-    '<label class="fld"><span>Мин. запас (на месяц)</span><input type="text" inputmode="decimal" id="mf-min" value="'+esc(f.min!=null?String(f.min).replace('.',','):'')+'" style="max-width:130px"></label></div>'+
+    '<label class="fld"><span>Мин. запас (на месяц)</span><input type="text" inputmode="decimal" id="mf-min" value="'+esc(f.min!=null?String(f.min).replace('.',','):'')+'" style="max-width:130px"></label>'+
+    '<label class="fld"><span>Цена за единицу, лей <i class="opt">для себестоимости</i></span><input type="text" inputmode="decimal" id="mf-price" value="'+esc(f.price!=null&&f.price!==''?String(f.price).replace('.',','):'')+'" style="max-width:130px"></label></div>'+
     '<label class="check"><input type="checkbox" id="mf-test"'+(f.test?' checked':'')+'> 🧪 При приходе новой партии или изготовлении из него — ставить задачу «сделать опыты»</label>'+
     '<p class="err" id="mf-err" hidden></p><div class="actions" style="margin-top:10px"><button type="button" class="primary" data-mf-save>Сохранить</button><button type="button" class="ghost" data-mf-x>Отмена</button>'+(f.id?'<button type="button" class="ghost danger" data-mf-del>Удалить материал</button>':'')+'</div></div>';}
 async function matSaveCfg(patch){const cfg={list:matList(),whs:matWhs(),...patch};await db.doc('config/mats').set(cfg);MT.cfg=cfg;}
@@ -2383,6 +2400,7 @@ VIEWS.mops={controls(){subscribeMats();loadPeople().then(()=>{if(S.view==='mops'
       (f.type==='move'?'<label class="fld"><span>Куда</span><select id="mo-to"><option value="">—</option>'+whs.filter(w=>w!==f.wh).map(w=>opt(w,w,f.to)).join('')+'</select></label>':'')+
       (f.type==='make'?'<label class="fld"><span>Из чего сделали</span>'+msel('mo-smid',f.smid)+'</label><label class="fld"><span>Сколько ушло'+(matById(f.smid)&&matById(f.smid).u?', '+esc(matById(f.smid).u):'')+'</span><input type="text" inputmode="decimal" id="mo-sq" value="'+esc(f.sq)+'" style="max-width:130px"></label>':'')+
       '<label class="fld"><span>Дата</span><input type="date" id="mo-d" value="'+esc(f.d)+'" max="'+todayStr()+'"></label>'+
+      (f.type==='in'?'<label class="fld"><span>Цена за ед., лей <i class="opt">необязательно</i></span><input type="text" inputmode="decimal" id="mo-price" value="'+esc(f.price||'')+'" placeholder="'+esc(m&&m.price?String(m.price).replace('.',','):'')+'" style="max-width:120px"></label>':'')+
       (f.type==='in'||f.type==='make'?'<label class="fld"><span>Номер партии / бочки</span><input type="text" id="mo-party" value="'+esc(f.party||'')+'" placeholder="напр. 15" style="max-width:150px"></label>':'')+
       '<label class="fld" style="flex:1;min-width:180px"><span>'+(f.type==='in'?'Поставщик, примечание':'Примечание')+'</span><input type="text" id="mo-note" value="'+esc(f.note)+'" placeholder="'+(f.type==='in'?'поставщик…':'')+'"></label></div>'+
       (have!=null&&f.type!=='in'?'<p class="muted" style="margin:0 0 8px">Сейчас на «'+esc(f.wh)+'»: '+fmt(have)+' '+esc((m&&m.u)||'')+'</p>':'')+
@@ -2401,8 +2419,10 @@ async function mopsSave(){const f=mopsForm();const er=$('mo-err');const fail=t=>
   if(!f.wh)return fail('Выберите склад.');if(f.type==='move'&&(!f.to||f.to===f.wh))return fail('Выберите, куда переместить.');
   let src=null;if(f.type==='make'){const sm=matById(f.smid);const sq=parseQ(f.sq);if(!sm)return fail('Выберите, из чего сделали.');if(!(sq>0))return fail('Впишите, сколько ушло.');if(sm.id===m.id)return fail('Материал и сырьё должны быть разными.');src={mid:sm.id,q:r2(sq)};}
   const b0=matBal();const was=new Set(matLow(b0).map(x=>x.id));
-  const x={d:f.d||todayStr(),type:f.type,mid:m.id,q:r2(q),wh:f.wh,...(f.type==='move'?{to:f.to}:{}),...(src?{src}:{}),...((f.type==='in'||f.type==='make')&&(f.party||'').trim()?{party:f.party.trim()}:{}),note:(f.note||'').trim(),by:S.me||'',name:myName(),at:new Date().toISOString()};
+  const x={d:f.d||todayStr(),type:f.type,mid:m.id,q:r2(q),wh:f.wh,...(f.type==='move'?{to:f.to}:{}),...(src?{src}:{}),...((f.type==='in'||f.type==='make')&&(f.party||'').trim()?{party:f.party.trim()}:{}),...(f.type==='in'&&parseQ(f.price||'')>0?{price:r2(parseQ(f.price))}:{}),note:(f.note||'').trim(),by:S.me||'',name:myName(),at:new Date().toISOString()};
   try{await db.collection('matops').add(x);}catch(e){return fail(dbErr(e));}
+  /* цена прихода становится ценой материала (для себестоимости) */
+  if(x.price&&x.price!==m.price){try{await matSaveCfg({list:matList().map(z=>z.id===m.id?{...z,price:x.price}:z)});}catch(e){}}
   /* приход закрывает строку в «Закупках» */
   if(f.type==='in'){const bd=MT.buy.find(z=>z.mid===m.id);if(bd)db.doc('buy/'+bd.id).delete().catch(()=>{});}
   /* стало меньше минимума — сигнал в «Закупки» */
@@ -2410,7 +2430,7 @@ async function mopsSave(){const f=mopsForm();const er=$('mo-err');const fail=t=>
   if(now.length){buySyncSoon();toast('⚠️ Пора закупить: '+now.map(z=>z.n).join(', '));pushSend({kind:'buy',title:'⚠️ Пора закупить',body:now.map(z=>z.n+' (осталось '+fmt(matTotal(b1,z.id))+' '+(z.u||'')+')').join(', ')});}
   else toast('Записано');
   if(m.test&&(f.type==='in'||f.type==='make')&&f.opyt){try{await opytTask(m,x,f.who);}catch(e){toast('Записано, но задачу поставить не удалось: '+dbErr(e));}}
-  MT.f={...f,q:'',sq:'',note:'',party:'',opyt:true};VIEWS.mops.update();}
+  MT.f={...f,q:'',sq:'',note:'',party:'',price:'',opyt:true};VIEWS.mops.update();}
 async function opytTask(m,x,who){
   await loadPeople();const isN=String(who||'').indexOf('n:')===0;const to=isN?'':(who||'');const toName=isN?who.slice(2):((CH.people||[]).find(p=>p.uid===to)||{}).name||'';
   const now=new Date().toISOString();
@@ -2453,7 +2473,8 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(t.closest('[data-mf-save]')){const er=$('mf-err');const n=$('mf-n').value.trim();if(!n){er.textContent='Впишите название.';er.hidden=false;return;}
     const minv=$('mf-min').value.trim();const mn=minv?parseQ(minv):0;if(minv&&!(mn>=0)){er.textContent='Мин. запас — число.';er.hidden=false;return;}
     const L=[...matList()];if(L.some(m=>m.n.toLowerCase()===n.toLowerCase()&&m.id!==MT.ef.id)){er.textContent='Такой материал уже есть.';er.hidden=false;return;}
-    const m={id:MT.ef.id||('m'+Date.now().toString(36)),n,u:$('mf-u').value.trim(),g:$('mf-g').value.trim()||MAT_G[0],min:r2(mn||0),test:$('mf-test').checked};
+    const pv=($('mf-price')||{value:''}).value.trim();const pr=pv?parseQ(pv):null;if(pv&&!(pr>=0)){er.textContent='Цена — число.';er.hidden=false;return;}
+    const m={...(matById(MT.ef.id)||{}),id:MT.ef.id||('m'+Date.now().toString(36)),n,u:$('mf-u').value.trim(),g:$('mf-g').value.trim()||MAT_G[0],min:r2(mn||0),test:$('mf-test').checked,price:pr!=null?r2(pr):''};
     const i=L.findIndex(z=>z.id===m.id);if(i>=0)L[i]=m;else L.push(m);
     try{await matSaveCfg({list:L});MT.ef=null;document.activeElement.blur();toast('Материал сохранён');VIEWS.mstock.update();}catch(x){er.textContent=dbErr(x);er.hidden=false;}return;}
   if(t.closest('[data-mf-del]')){const id=MT.ef.id;const used=MT.ops.some(o=>o.mid===id||(o.src&&o.src.mid===id));
@@ -2479,7 +2500,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
 });
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='mt-q'){MT.q=t.value;const p=t.selectionStart;t.blur();VIEWS.mstock.update();const i=$('mt-q');if(i){i.focus();try{i.setSelectionRange(p,p);}catch(_){}}return;}
-  const k={'mo-mid':'mid','mo-q':'q','mo-wh':'wh','mo-to':'to','mo-smid':'smid','mo-sq':'sq','mo-d':'d','mo-note':'note','mo-who':'who','mo-party':'party'}[t.id];
+  const k={'mo-mid':'mid','mo-q':'q','mo-wh':'wh','mo-to':'to','mo-smid':'smid','mo-sq':'sq','mo-d':'d','mo-note':'note','mo-who':'who','mo-party':'party','mo-price':'price'}[t.id];
   if(k){const f=mopsForm();f[k]=t.value;if(t.tagName==='SELECT'){t.blur();VIEWS.mops.update();}}
   if(t.id==='mo-opyt'){mopsForm().opyt=t.checked;t.blur();VIEWS.mops.update();}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='mt-wh'){MT.wh=t.value;t.blur();VIEWS.mstock.update();}
@@ -4471,7 +4492,7 @@ function logShort(v){if(v==null||v==='')return '—';if(typeof v==='boolean')ret
 function logWhat(path,x){const p=path.split('/');x=x||{};
   if(p[0]==='orders')return 'Заказ №'+(x.no||'?')+((x.cli||x.firm||x.obj)?' · '+(x.cli||x.firm||x.obj):'');
   if(p[0]==='returns')return 'Возврат №'+(x.no||'?')+(x.cli?' · '+x.cli:'');
-  if(p[0]==='months')return 'Склад: '+[(OPS.find(o=>o.k===x.type)||{}).label||x.type,x.n,x.s,x.q!=null?fmt(x.q)+' '+(x.c?unit(x.c):''):'',x.wh].filter(Boolean).join(' ');
+  if(p[0]==='months')return 'Склад: '+[(OPS.find(o=>o.k===(x.op||x.type))||{}).label||x.op||x.type,x.n,x.s,x.q!=null?fmt(x.q)+' '+(x.c?unit(x.c):''):'',x.wh].filter(Boolean).join(' ');
   if(p[0]==='matops')return 'Материалы: '+[(MAT_T&&MAT_T[x.type])||x.type,(matById(x.mid)||{}).n,x.q!=null?fmt(x.q):'',x.wh].filter(Boolean).join(' ');
   if(p[0]==='clients')return 'Клиент: '+(x.n||'?');
   if(p[0]==='tasks')return 'Задача: '+(x.t||'?');
