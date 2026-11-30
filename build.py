@@ -34,6 +34,7 @@ head = f'''<!doctype html>
 #sa-bar{{display:inline-flex;gap:6px;align-items:center;margin-left:8px}}
 .sa-person{{border:1px solid var(--line,#d9e0e1);border-radius:8px;padding:10px 12px;margin-bottom:10px;display:grid;gap:8px}}
 .sa-grp{{font-weight:700;font-size:13px;margin-top:6px;color:var(--accent,#2e6a6c)}}
+.sa-gbox{{border:1px solid var(--line,#d9e0e1);border-radius:8px;padding:6px 8px}}.sa-gbox.open{{background:rgba(46,106,108,.05)}}.sa-gh{{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}}.sa-arr{{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;color:var(--accent,#2e6a6c);cursor:pointer;text-align:left;flex:1;min-width:140px}}.sa-gh select{{max-width:200px}}.sa-gb{{display:grid;gap:6px;margin-top:6px;padding-left:10px;border-left:2px solid var(--line,#d9e0e1)}}
 .ag-pw{{display:flex;gap:6px;align-items:center}}
 .ag-pw input{{flex:1}}
 .ag-eye{{background:none;border:1px solid var(--line,#d9e0e1);border-radius:6px;padding:6px 9px;cursor:pointer}}

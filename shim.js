@@ -375,6 +375,11 @@ const PRESET={view:k=>'view',edit:k=>'edit',orders:k=>k==='orders'?'edit':'view'
   office:k=>grpOf(k)==='Офис'?'edit':'none',p11:k=>grpOf(k)==='Производство 11'?'edit':'none',p9:k=>grpOf(k)==='Производство 9'?'edit':'none'};
 function summary(p){const v=SEC().map(([k])=>p[k]);if(SEC().every(([k,,,e])=>p[k]===(e?'edit':'view')))return 'всё редактирует';if(v.every(x=>x==='view'))return 'всё только смотрит';return 'по разделам';}
 const OPEN=new Set();let PEOPLE={};
+const OPENG=new Set();
+/* права по разделам: [группа, [пункты]] в порядке вкладок */
+function secGroups(){const out=[];for(const x of SEC()){const g=x[4]||'Другое';let G=out.find(y=>y[0]===g);if(!G){G=[g,[]];out.push(G);}G[1].push(x);}return out;}
+/* общее значение раздела: none / view / edit (у пунктов «только просмотр» edit = view) / mix */
+function grpVal(p,items){const v=items.map(([k])=>p[k]||'none');if(v.every(x=>x==='none'))return 'none';if(v.every(x=>x==='view'))return 'view';if(items.every(([k,,,ed])=>(p[k]||'none')===(ed?'edit':'view')))return 'edit';return 'mix';}
 async function loadPeople(){try{const q=await fs.collection('people').get();PEOPLE={};q.forEach(d=>{const x=d.data();if(x.email&&x.uname)PEOPLE[lower(x.email)]=x.name||'';});}catch(e){}}
 function allNone(){const p={};SEC().forEach(([k])=>p[k]='none');return p;}
 function pendingList(){const P=people(access||{});const own=lower((access||{}).owner);return Object.keys(PEOPLE).filter(e=>e!==own&&!P.has(e));}
@@ -385,9 +390,12 @@ function openAccess(){
   const pend=pendingList();
   const rows=[...pend.map(e=>[e,allNone(),true]),...P.entries()];
   d.innerHTML='<div class="ag-card" style="max-width:560px;text-align:left"><div class="panel-head" style="margin-bottom:8px"><h2>Доступ</h2><span><button type="button" class="ghost sa-b" id="sa-accs">👥 Аккаунты: выход и удаление</button> <button type="button" class="link" id="sa-x">Закрыть</button></span></div>'+
-    '<p class="muted" style="margin:0 0 12px;font-size:13px">Версия программы: '+esc(window.SKLAD_VERSION||'')+'. Владелец: <b>'+esc(PEOPLE[lower(a.owner)]||a.owner)+'</b>. Каждый сам создаёт аккаунт (имя пользователя и пароль). Новые аккаунты стоят первыми и ничего не видят, пока вы не дадите права. Нажмите на человека, чтобы открыть его права. Для каждой вкладки: <b>Редактирует</b>, <b>Просмотр</b> или <b>Нет доступа</b> (вкладки не видно совсем). Изменения сохраняются сразу.</p>'+
+    '<p class="muted" style="margin:0 0 12px;font-size:13px">Версия программы: '+esc(window.SKLAD_VERSION||'')+'. Владелец: <b>'+esc(PEOPLE[lower(a.owner)]||a.owner)+'</b>. Каждый сам создаёт аккаунт (имя пользователя и пароль). Новые аккаунты стоят первыми и ничего не видят, пока вы не дадите права. Нажмите на человека, чтобы открыть его права. Права даются по разделам: справа у раздела выберите <b>Полный</b>, <b>Просмотр</b> или <b>Нет доступа</b> — сразу для всех его вкладок. <b>Вручную…</b> или стрелочка ▸ раскрывают раздел, и каждую вкладку можно настроить отдельно. Изменения сохраняются сразу.</p>'+
     (rows.length?rows.map(([e,p,isNew])=>'<details class="sa-person'+(isNew?' sa-new':'')+'" data-sa-d="'+esc(e)+'"'+(OPEN.has(e)?' open':'')+'><summary class="sa-ph"><span style="min-width:0"><b>'+esc(PEOPLE[e]||'ещё не создал аккаунт')+'</b> '+(isNew?'<span class="cbadge" style="background:#d97706">новый, без доступа</span> ':'')+'<span class="muted" style="font-size:12px;word-break:break-all">'+esc(e)+(isNew?'':' · '+summary(p))+'</span></span>'+(isNew?'':'<button type="button" class="ghost del sa-b" data-sa-rm="'+esc(e)+'" style="margin-left:auto">Убрать</button>')+'</summary>'+
-      SEC().map(([k,l,t,ed,g],i,A)=>(i===0||A[i-1][4]!==g?'<div class="sa-grp">'+esc(g)+'</div>':'')+'<label class="sa-row"><span>'+esc(l)+(t?'<br><small class="muted">'+esc(t)+'</small>':'')+'</span><select data-sa-p="'+esc(e)+'" data-k="'+k+'">'+LV.filter(([v])=>ed||v!=='edit').map(([v,n])=>'<option value="'+v+'"'+(p[k]===v?' selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</details>').join('')
+      secGroups().map(([g,items])=>{const gv=grpVal(p,items);const gk=e+'|'+g;const op=OPENG.has(gk);const anyEd=items.some(x=>x[3]);
+        return '<div class="sa-gbox'+(op?' open':'')+'" data-sa-gk="'+esc(gk)+'"><div class="sa-gh"><button type="button" class="sa-arr" data-sa-tg="'+esc(gk)+'">'+(op?'▾':'▸')+' '+esc(g)+' <small class="muted">('+items.length+')</small></button><select data-sa-g="'+esc(e)+'" data-g="'+esc(g)+'">'+
+          [['none','Нет доступа'],['view','Просмотр'],...(anyEd?[['edit','Полный (редактирует)']]:[]),['mix','Вручную…']].map(([v,n])=>'<option value="'+v+'"'+(gv===v?' selected':'')+'>'+n+'</option>').join('')+'</select></div>'+
+          '<div class="sa-gb"'+(op?'':' hidden')+'>'+items.map(([k,l,t,ed])=>'<label class="sa-row"><span>'+esc(l)+(t?'<br><small class="muted">'+esc(t)+'</small>':'')+'</span><select data-sa-p="'+esc(e)+'" data-k="'+k+'">'+LV.filter(([v])=>ed||v!=='edit').map(([v,n])=>'<option value="'+v+'"'+(p[k]===v?' selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</div></div>';}).join('')+'</details>').join('')
       :'<p class="muted">Других пользователей пока нет.</p>')+
     '<h3 style="margin:16px 0 6px">Добавить по почте заранее</h3><div class="filters" style="margin:0"><label class="fld wide"><span>Почта</span><input type="text" id="sa-email" inputmode="email" placeholder="name@gmail.com"></label>'+
     '<label class="fld"><span>Начать с</span><select id="sa-role"><option value="view">всё только смотрит</option><option value="edit">всё редактирует</option><option value="orders">заказы редактирует, остальное смотрит</option><option value="ordersOnly">только заказы, остального не видит</option><option value="office">только Офис (заказы и возвраты)</option><option value="p11">только Производство 11</option><option value="p9">только Производство 9</option></select></label>'+
@@ -413,6 +421,11 @@ function openAccess(){
     const P2=people(access);P2.set(e,p);save(P2);};
   d.querySelectorAll('[data-sa-d]').forEach(x=>x.addEventListener('toggle',()=>{if(x.open)OPEN.add(x.dataset.saD);else OPEN.delete(x.dataset.saD);}));
   d.querySelectorAll('[data-sa-rm]').forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='Точно?';return;}const P2=people(access);P2.delete(b.dataset.saRm);save(P2);});
+  d.querySelectorAll('[data-sa-tg]').forEach(b=>b.onclick=ev=>{ev.preventDefault();const k=b.dataset.saTg;const box=b.closest('.sa-gbox');const op=!OPENG.has(k);if(op)OPENG.add(k);else OPENG.delete(k);box.classList.toggle('open',op);box.querySelector('.sa-gb').hidden=!op;b.firstChild.textContent=(op?'▾':'▸')+' '+b.firstChild.textContent.slice(2);});
+  d.querySelectorAll('[data-sa-g]').forEach(c=>c.onchange=()=>{const e=c.dataset.saG,g=c.dataset.g;const gk=e+'|'+g;
+    if(c.value==='mix'){OPENG.add(gk);const box=c.closest('.sa-gbox');box.classList.add('open');box.querySelector('.sa-gb').hidden=false;const b=box.querySelector('[data-sa-tg]');b.firstChild.textContent='▾ '+b.firstChild.textContent.slice(2);return;}
+    const G=secGroups().find(x=>x[0]===g);if(!G)return;const P2=people(access);const p={...(P2.get(e)||allNone())};
+    for(const [k,,,ed] of G[1])p[k]=c.value==='edit'?(ed?'edit':'view'):c.value;P2.set(e,p);save(P2);});
   d.querySelectorAll('[data-sa-p]').forEach(c=>c.onchange=()=>{const P2=people(access);const p={...(P2.get(c.dataset.saP)||allNone())};p[c.dataset.k]=c.value;P2.set(c.dataset.saP,p);save(P2);});
 }
 })();
