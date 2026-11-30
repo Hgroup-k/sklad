@@ -38,11 +38,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 09:46';</script>
-<script src="firebase-config.js?v=bc3473d3"></script>
-<script src="shim.js?v=bc3473d3"></script>
+<script>window.SKLAD_VERSION='30.11 10:17';</script>
+<script src="firebase-config.js?v=93bb07ba"></script>
+<script src="shim.js?v=93bb07ba"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='bc3473d3',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='93bb07ba',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -4091,18 +4091,8 @@ async function idToken(){try{return window.SKLAD_ID_TOKEN?await window.SKLAD_ID_
 async function pushSend(p){const c=pushCfg();if(!c||!c.url)return;try{const tok=await idToken();if(!tok)return;fetch(c.url+'/notify',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify(p)}).catch(()=>{});}catch(e){}}
 /* изменения заказов: свои отправляем другим как push, чужие показываем здесь */
 let ORD_PREV=null;
-/* голос «Выдать сейчас» внутри открытой программы (громкость — как у звука на устройстве) */
-function voiceOn(){try{return localStorage.getItem('sklad-nowvoice')!=='0';}catch(_){return true;}}
-function sayNow(o){if(!voiceOn()||!('speechSynthesis' in window))return;try{
-  const vs=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang));
-  const fem=vs.find(v=>/milena|katya|катя|alena|алёна|irina|ирина|female|женск|google русский|svetlana|светлана|dariya|дария/i.test(v.name))||vs[0];
-  const u=new SpeechSynthesisUtterance('Выдать сейчас.'+(o.no?' Заказ номер '+o.no+'.':''));u.lang='ru-RU';if(fem)u.voice=fem;u.rate=0.95;u.pitch=1.05;u.volume=1;
-  speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
-/* iPhone разрешает голос только после первого касания — «разблокируем» его */
-document.addEventListener('click',function unlockTts(){document.removeEventListener('click',unlockTts,true);try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(_){}},true);
 function nowBar(){const el=document.getElementById('nowbar');if(!el)return;const L=(S.orders||[]).filter(isNow).sort((a,b)=>(a.nowAt||'').localeCompare(b.nowAt||''));
-  el.hidden=!L.length;el.innerHTML=L.length?'<b>⚡ Выдать сейчас:</b> '+L.map(o=>'<button type="button" class="link" data-nowo="'+esc(o.id)+'">№'+esc(o.no)+(o.obj?' '+esc(o.obj):'')+'</button>').join(' · ')+'<span style="flex:1"></span><button type="button" class="link" data-nowv title="Голос «Выдать сейчас» в программе">'+(voiceOn()?'🔊 голос вкл.':'🔇 голос выкл.')+'</button>':'';}
-document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('[data-nowv]')))return;try{localStorage.setItem('sklad-nowvoice',voiceOn()?'0':'1');}catch(_){}nowBar();if(voiceOn())sayNow({no:''});});
+  el.hidden=!L.length;el.innerHTML=L.length?'<b>⚡ Выдать сейчас:</b> '+L.map(o=>'<button type="button" class="link" data-nowo="'+esc(o.id)+'">№'+esc(o.no)+(o.obj?' '+esc(o.obj):'')+'</button>').join(' · ')+'':'';}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nowo]');if(!b)return;if(tabOk('orders')&&S.see.orders!==false){go('orders');openOrder(b.dataset.nowo);}else if(tabOk('porders'))go('porders');});
 function orderEvents(docs,changes){
   const prev=ORD_PREV;ORD_PREV=new Map(docs.map(o=>[o.id,o]));if(!prev)return;
@@ -4117,7 +4107,7 @@ function orderEvents(docs,changes){
       else if(!p.ready&&o.ready)t='Заказ готов';
       else if(p.stage!=='work'&&o.stage==='work')t='Заказ взят в работу';}
     if(!t)continue;const body='№'+o.no+(o.obj?' · '+o.obj:'');
-    if(ch.local)pushSend({kind:'order',order:o.id,title:t,body});else{showNote(t,body,'orders');if(o.now&&t.indexOf('Выдать сейчас')>=0)sayNow(o);}}
+    if(ch.local)pushSend({kind:'order',order:o.id,title:t,body});else{showNote(t,body,'orders');}}
 }
 
 /* ================= Печать бланков ================= */
