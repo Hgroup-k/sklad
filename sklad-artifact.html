@@ -418,7 +418,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 .lg-row{border-bottom:1px solid var(--line);padding:8px 0}.lg-top{line-height:1.4}.lg-ch{font-size:13px;margin:4px 0 0 12px;line-height:1.4;word-break:break-word}.lg-ch s{color:var(--muted)}
 .hremind{margin-bottom:14px}.hremind h3{margin:0 0 8px}.hrem{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--line);padding:6px 10px;margin:4px 0;cursor:pointer;color:inherit;font:inherit}.hrem:hover{background:var(--sunk)}.hrem-late{border-color:#e5484d}.hrem-hot{border-color:#f5a623}.hrem-mat{border-color:#3b82f6}
 .oph{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.oph-i{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:110px}.oph-i img{width:100px;height:100px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line)}.oph-i small{font-size:11px;color:var(--muted)}.oph-add{width:100px;height:100px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--muted);cursor:pointer}.btnlike{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:8px}
-.mr-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 14px}.mr-kpi>div{background:var(--sunk);border-radius:10px;padding:10px 12px}.mr-kpi small{display:block;color:var(--muted);font-size:12px}.mr-kpi b{font-size:17px}#mrep-b h3{margin:16px 0 6px}
+.mr-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 14px}.mr-kpi>div{background:var(--sunk);border-radius:10px;padding:10px 12px}.mr-kpi small{display:block;color:var(--muted);font-size:12px}.mr-kpi b{font-size:17px}[id^=mrep] h3,#reps-b h3{margin:16px 0 6px}.mr-sec{margin:22px 0 4px;padding-top:12px;border-top:2px solid var(--line)}
 .hlp{border-top:1px solid var(--line);padding:6px 0}.hlp summary{cursor:pointer;font-weight:700;font-size:17px;padding:8px 0}.hlp ol{margin:4px 0 8px;padding-left:22px;line-height:1.7}.hlp li{margin:4px 0}.hlp-toc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.hb{display:inline-block;padding:1px 8px;margin:0 1px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:.92em;line-height:1.5;white-space:nowrap}.hb-p{background:var(--accent,#2e6a6c);color:#fff;border-color:transparent}.hb-d{color:#c62828;border-color:#e5a5a5}.hb-w{background:#fff4d6;color:#6b4e00}
 .pprice{margin:8px 0}.pprice summary{cursor:pointer;color:var(--accent,#2e6a6c);font-weight:600;padding:4px 0}
 .wk{margin-bottom:14px}.wk-row{display:grid;grid-template-columns:70px 1fr 80px;gap:4px 10px;align-items:center;margin:5px 0}.wk-d{font-size:13px}.wk-bar{position:relative;height:16px;background:var(--sunk);border-radius:8px;overflow:visible}.wk-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent,#2e6a6c);border-radius:8px}.wk-bar i.full{background:#e08a1e}.wk-bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#c62828}.wk-q{font-size:13px;text-align:right}.wk-o{grid-column:2/4;font-size:12px;color:var(--muted);margin-top:-3px}
@@ -515,7 +515,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
   <section class="view" id="v-qc" hidden><div id="qc-b"></div></section>
   <section class="view" id="v-help" hidden><div id="help-b"></div></section>
   <section class="view" id="v-log" hidden><div id="log-b"></div></section>
-  <section class="view" id="v-mrep" hidden><div id="mrep-b"></div></section>
+  <section class="view" id="v-mrep" hidden><div id="mrep-b"></div></section><section class="view" id="v-mrep11" hidden><div id="mrep11-b"></div></section><section class="view" id="v-mrep9" hidden><div id="mrep9-b"></div></section><section class="view" id="v-mrepS" hidden><div id="mrepS-b"></div></section><section class="view" id="v-mrepM" hidden><div id="mrepM-b"></div></section><section class="view" id="v-reps" hidden><div id="reps-b"></div></section>
   <section class="view" id="v-prep11" hidden><div id="prep11-b"></div></section>
   <section class="view" id="v-report" hidden><div id="report-b"></div></section>
   <section class="view" id="v-clients" hidden><div id="clients-b"></div></section>
@@ -556,11 +556,11 @@ const GROUPS={prod:'Произведено',in:'Прочий приход',ship:
 const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 const START_Y=2026, START_M=1;
 const TABS=[['home','Главная','home'],['help','Инструкция','home'],['tasks','Задачи','tasks'],['orders','Заказы','office'],['returns','Возвраты','office'],['clients','Клиенты и долги','office'],['mrep','Отчёт за месяц','office'],
-  ['porders','Заказы в работе','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['dry11','Сушка','p11'],['demold11','Распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],
-  ['porders9','Заказы в работе','p9'],['cast9','Заливка','p9'],['dry9','Сушка','p9'],['demold9','Распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],
-  ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['period','За период','store'],['sizes','По размерам','store'],['months','По месяцам','store'],['plan','План','store'],['report','Сводка','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['qc','Формы качества','qc'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['chat','Сообщения','chat']];
-const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['qc','Качество'],['ref','Справочник']];
-const REPORT_TABS=new Set(['mrep','log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
+  ['porders','Заказы в работе','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['dry11','Сушка','p11'],['demold11','Распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],['mrep11','Отчёт за месяц','p11'],
+  ['porders9','Заказы в работе','p9'],['cast9','Заливка','p9'],['dry9','Сушка','p9'],['demold9','Распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],['mrep9','Отчёт за месяц','p9'],
+  ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['period','За период','store'],['sizes','По размерам','store'],['months','По месяцам','store'],['plan','План','store'],['report','Сводка','store'],['mrepS','Отчёт за месяц','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['mrepM','Отчёт за месяц','mat'],['qc','Формы качества','qc'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['reps','Все отчёты','rep'],['chat','Сообщения','chat']];
+const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['qc','Качество'],['rep','Отчёты'],['ref','Справочник']];
+const REPORT_TABS=new Set(['mrep','mrep11','mrep9','mrepS','mrepM','reps','log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
 window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
 window.SKLAD_TABS.unshift({k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'kick',l:'Выкидывать из программы (выход на всех устройствах)',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true},{k:'chattask',l:'Чат «Задачи»',g:'Сообщения',ed:true,chat:true});
@@ -3942,8 +3942,8 @@ window.SKLAD_ME_CHANGED=()=>{const d=document.getElementById('mdrawer');if(d&&!d
 /* перерисовка меню без «прыжка»: без анимации и с той же прокруткой */
 function mdRedraw(d){const n=d.querySelector('.md');const y=n?n.scrollTop:0;d.innerHTML=drawerHtml();const n2=d.querySelector('.md');if(n2)n2.scrollTop=y;}
 /* ---------- Главная: плитки разделов с короткой сводкой ---------- */
-const HOME_INFO={qc:'формы контроля качества по этапам, партии',mat:'сырьё и расходники, приход, закупки',tasks:'поручения сотрудникам: кому, что и к какому сроку',chat:'общий чат, «Заказы», группы и личные',office:'заказы и возвраты',p11:'камень: смазка, заливка, резка, упаковка, затирки',p9:'карнизы: заливка, шкурение, упаковка',store:'остатки, приход, журнал, план',ref:'товары, размеры, списки'};
-const HOME_ICO={qc:'🔎',mat:'🧱',tasks:'✅',chat:'💬',office:'📋',p11:'🏭',p9:'🏗️',store:'📦',ref:'📚'};
+const HOME_INFO={rep:'все отчёты за месяц в одном месте',qc:'формы контроля качества по этапам, партии',mat:'сырьё и расходники, приход, закупки',tasks:'поручения сотрудникам: кому, что и к какому сроку',chat:'общий чат, «Заказы», группы и личные',office:'заказы и возвраты',p11:'камень: смазка, заливка, резка, упаковка, затирки',p9:'карнизы: заливка, шкурение, упаковка',store:'остатки, приход, журнал, план',ref:'товары, размеры, списки'};
+const HOME_ICO={rep:'📊',qc:'🔎',mat:'🧱',tasks:'✅',chat:'💬',office:'📋',p11:'🏭',p9:'🏗️',store:'📦',ref:'📚'};
 function homeLine(g){
   if(g==='tasks'){const m=tkMineOpen();const nw=m.filter(x=>x.st==='new').length;const late=m.filter(x=>x.due&&x.due<todayStr()).length;
     return m.length?[nw?'<b class="hnew">новых: '+nw+'</b>':'','у меня открыто: '+m.length,late?'<b class="hnew" style="color:var(--danger,#c62828)">просрочено: '+late+'</b>':''].filter(Boolean).join(' · '):'у вас нет открытых задач';}
@@ -4579,36 +4579,58 @@ VIEWS.log={controls(){subscribeLog();},update(){const el=$('log-b');if(!el)retur
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='lg-who'){LG.who=t.value;VIEWS.log.update();}else if(t.id==='lg-kind'){LG.kind=t.value;VIEWS.log.update();}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='lg-q'){LG.q=t.value;clearTimeout(LG.t);LG.t=setTimeout(()=>{const p=t.selectionStart;t.blur();VIEWS.log.update();const i=$('lg-q');if(i){i.focus();try{i.setSelectionRange(p,p);}catch(_){}}},300);}});
 
-/* ================= Отчёт за месяц: произведено, выдано, оплаты и долги, выработка по людям ================= */
+/* ================= Отчёты за месяц: у каждого раздела свой (Офис, Пр.11, Пр.9, Склад, Материалы) + «Отчёты → Все отчёты» ================= */
 const MR={ym:''};
-function mrepData(ym){const ops=S.monthOps[ym]||[];const sumBy=(arr,key)=>{const m=new Map();for(const o of arr){const k=key(o);const x=m.get(k)||{q:0,pcs:0,u:unit(o.c)};x.q+=Number(o.q)||0;x.pcs+=Number(o.pcs)||0;m.set(k,x);}return [...m.entries()].map(([k,x])=>({k,q:r2(x.q),pcs:x.pcs,u:x.u})).sort((a,b)=>b.q-a.q);};
-  const prod=ops.filter(o=>o.op==='prod');const ship=ops.filter(o=>o.op==='ship');const scrap=ops.filter(o=>o.op==='scrap');
-  const steps=ops.filter(o=>o.who&&o.step);
-  const people=new Map();for(const o of steps){const p=people.get(o.who)||new Map();const k=o.step+'|'+unit(o.c);const x=p.get(k)||{q:0,pcs:0};x.q+=Number(o.q)||0;x.pcs+=Number(o.pcs)||0;p.set(k,x);people.set(o.who,p);}
-  const ords=S.orders.concat(S.preOrders||[]).filter(o=>!o.cancel);
-  const newO=ords.filter(o=>!o.pre&&String(o.d||'').slice(0,7)===ym);
+const MR_SC={mrep:'office',mrep11:'p11',mrep9:'p9',mrepS:'store',mrepM:'mat',reps:'all'};
+const MR_T={office:'📋 Офис',p11:'🏭 Производство 11',p9:'🏗️ Производство 9',store:'📦 Склад',mat:'🧱 Материалы'};
+function opProd(o){return o.c==='Карниз'||/Пр\.9|производства 9/.test(String(o.wh||''))?'p9':'p11';}
+function mrSum(arr,key){const m=new Map();for(const o of arr){const k=key(o);const x=m.get(k)||{q:0,pcs:0,u:unit(o.c)};x.q+=Number(o.q)||0;x.pcs+=Number(o.pcs)||0;m.set(k,x);}return [...m.entries()].map(([k,x])=>({k,q:r2(x.q),pcs:x.pcs,u:x.u})).sort((a,b)=>b.q-a.q);}
+function mrTotU(arr){const m=new Map();for(const o of arr){const u=unit(o.c);m.set(u,(m.get(u)||0)+(Number(o.q)||0));}return [...m.entries()].map(([u,q])=>fmt(r2(q))+' '+esc(u)).join(' + ')||'0';}
+function mrTbl(head,rows,print){return rows.length?'<div class="tbl-wrap"><table'+(print?' class="dt"':'')+'><thead><tr>'+head.map((h,i)=>'<th'+(i?' class="num"':'')+'>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<p class="muted">Нет данных.</p>';}
+function mrKpi(L){return '<div class="mr-kpi">'+L.map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>';}
+const nameQ=o=>o.n+(o.s?' '+o.s:'');
+const mrRows=L=>L.map(x=>'<tr><td>'+esc(x.k)+'</td><td class="num">'+fmt(x.q)+' '+esc(x.u)+'</td></tr>');
+function mrOffice(ym,pr){const ops=S.monthOps[ym]||[];const ship=ops.filter(o=>o.op==='ship');
+  const ords=S.orders.concat(S.preOrders||[]).filter(o=>!o.cancel);const newO=ords.filter(o=>!o.pre&&String(o.d||'').slice(0,7)===ym);
   const pays=[];for(const o of ords)for(const p of (o.pays||[]))if(String(p.d||'').slice(0,7)===ym)pays.push({o,p});
-  const issuedO=ords.filter(o=>(o.iss||[]).some(x=>String(x.d).slice(0,7)===ym));
-  const debts=S.orders.map(o=>({o,d:debtOf(o)})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
-  const ship2=new Map();for(const o of ship){const c=unit(o.c);ship2.set(c,(ship2.get(c)||0)+(Number(o.q)||0));}
-  const prodU=new Map();for(const o of prod){const c=unit(o.c);prodU.set(c,(prodU.get(c)||0)+(Number(o.q)||0));}
-  return {prod:sumBy(prod,o=>o.n+(o.s?' '+o.s:'')),prodU,ship:sumBy(ship,o=>o.n+(o.s?' '+o.s:'')),ship2,scrap:sumBy(scrap,o=>o.n+(o.s?' '+o.s:'')),people,newO,pays,issuedO,debts,cost:MT.cfg?costMonth(ym):null};}
-function mrepHtml(ym,print){const D=mrepData(ym);const tot=m=>[...m.entries()].map(([u,q])=>fmt(r2(q))+' '+esc(u)).join(' + ')||'0';
-  const tbl=(head,rows)=>rows.length?'<div class="tbl-wrap"><table'+(print?' class="dt"':'')+'><thead><tr>'+head.map((h,i)=>'<th'+(i?' class="num"':'')+'>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<p class="muted">Нет данных.</p>';
-  const sumNew=r2(D.newO.reduce((a,o)=>a+(Number(o.total)||0),0)),sumPay=r2(D.pays.reduce((a,x)=>a+(Number(x.p.sum)||0),0)),sumDebt=r2(D.debts.reduce((a,x)=>a+x.d,0));
-  let h='<div class="mr-kpi">'+[['Произведено',tot(D.prodU)],['Выдано клиентам',tot(D.ship2)],['Новых заказов',D.newO.length+(sumNew?' · '+money(sumNew):'')],['Получено оплат',money(sumPay)],['Долги клиентов сейчас',money(sumDebt)]].concat(D.cost&&D.cost.per>0?[['Материалы на 1 м²',money(D.cost.per)]]:[]).map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>';
-  h+='<h3>👷 Выработка по людям</h3>'+tbl(['Кто','Этап','Сколько','Штук'],[...D.people.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ru')).flatMap(([w,m])=>[...m.entries()].map(([k,x],i)=>{const [st,u]=k.split('|');return '<tr><td>'+(i?'':'<b>'+esc(w)+'</b>')+'</td><td class="num" style="text-align:left">'+esc(st)+'</td><td class="num">'+fmt(r2(x.q))+' '+esc(u)+'</td><td class="num">'+(x.pcs?fmt(x.pcs):'—')+'</td></tr>';})));
-  h+='<h3>🏭 Произведено</h3>'+tbl(['Что','Количество'],D.prod.map(x=>'<tr><td>'+esc(x.k)+'</td><td class="num">'+fmt(x.q)+' '+esc(x.u)+'</td></tr>'));
-  h+='<h3>🚚 Выдано клиентам</h3>'+tbl(['Что','Количество'],D.ship.map(x=>'<tr><td>'+esc(x.k)+'</td><td class="num">'+fmt(x.q)+' '+esc(x.u)+'</td></tr>'))+(D.issuedO.length?'<p class="muted">Выдачи были по '+D.issuedO.length+' заказ'+plur(D.issuedO.length,'у','ам','ам')+'.</p>':'');
-  if(D.scrap.length)h+='<h3>🗑 Брак и списание</h3>'+tbl(['Что','Количество'],D.scrap.map(x=>'<tr><td>'+esc(x.k)+'</td><td class="num">'+fmt(x.q)+' '+esc(x.u)+'</td></tr>'));
-  h+='<h3>💰 Оплаты за месяц</h3>'+tbl(['Дата · заказ','Сумма'],D.pays.sort((a,b)=>String(a.p.d).localeCompare(String(b.p.d))).map(x=>'<tr><td>'+fmtDate(x.p.d)+' · №'+esc(x.o.no)+' '+esc(x.o.cli||x.o.firm||x.o.obj||'')+(x.p.how?' <span class="muted">('+esc(x.p.how)+')</span>':'')+'</td><td class="num">'+money(x.p.sum)+'</td></tr>'));
-  h+='<h3>📕 Долги клиентов (на сегодня)</h3>'+tbl(['Заказ · клиент','Долг'],D.debts.slice(0,60).map(x=>'<tr><td>№'+esc(x.o.no)+' '+esc(x.o.cli||x.o.firm||x.o.obj||'')+'</td><td class="num"><b>'+money(x.d)+'</b></td></tr>'));
-  return h;}
-VIEWS.mrep={controls(){if(S.can&&S.can.full)subscribeMats();},update(){const el=$('mrep-b');if(!el)return;
+  const issuedO=ords.filter(o=>(o.iss||[]).some(x=>String(x.d).slice(0,7)===ym));const debts=S.orders.map(o=>({o,d:debtOf(o)})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
+  const sumNew=r2(newO.reduce((a,o)=>a+(Number(o.total)||0),0)),sumPay=r2(pays.reduce((a,x)=>a+(Number(x.p.sum)||0),0)),sumDebt=r2(debts.reduce((a,x)=>a+x.d,0));
+  return mrKpi([['Выдано клиентам',mrTotU(ship)],['Новых заказов',newO.length+(sumNew?' · '+money(sumNew):'')],['Выдачи по заказам',String(issuedO.length)],['Получено оплат',money(sumPay)],['Долги клиентов сейчас',money(sumDebt)]])+
+    '<h3>🚚 Выдано клиентам</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(ship,nameQ)),pr)+
+    '<h3>💰 Оплаты за месяц</h3>'+mrTbl(['Дата · заказ','Сумма'],pays.sort((a,b)=>String(a.p.d).localeCompare(String(b.p.d))).map(x=>'<tr><td>'+fmtDate(x.p.d)+' · №'+esc(x.o.no)+' '+esc(x.o.cli||x.o.firm||x.o.obj||'')+(x.p.how?' <span class="muted">('+esc(x.p.how)+')</span>':'')+'</td><td class="num">'+money(x.p.sum)+'</td></tr>'),pr)+
+    '<h3>📕 Долги клиентов (на сегодня)</h3>'+mrTbl(['Заказ · клиент','Долг'],debts.slice(0,60).map(x=>'<tr><td>№'+esc(x.o.no)+' '+esc(x.o.cli||x.o.firm||x.o.obj||'')+'</td><td class="num"><b>'+money(x.d)+'</b></td></tr>'),pr);}
+function mrProd(ym,p,pr){const ops=(S.monthOps[ym]||[]).filter(o=>opProd(o)===p);const prod=ops.filter(o=>o.op==='prod');const scrap=ops.filter(o=>o.op==='scrap');const steps=ops.filter(o=>o.who&&o.step);
+  const people=new Map();for(const o of steps){const m=people.get(o.who)||new Map();const k=o.step+'|'+unit(o.c);const x=m.get(k)||{q:0,pcs:0};x.q+=Number(o.q)||0;x.pcs+=Number(o.pcs)||0;m.set(k,x);people.set(o.who,m);}
+  const stepT=new Map();for(const o of steps){const k=o.step+'|'+unit(o.c);stepT.set(k,(stepT.get(k)||0)+(Number(o.q)||0));}
+  const c=p==='p11'&&MT.cfg?costMonth(ym):null;
+  return mrKpi([['Произведено',mrTotU(prod)],['Брак',mrTotU(scrap)],['Работали',people.size+' чел.']].concat(c&&c.per>0?[['Материалы на 1 м²',money(c.per)]]:[]))+
+    '<h3>👷 Выработка по людям</h3>'+mrTbl(['Кто','Этап','Сколько','Штук'],[...people.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ru')).flatMap(([w,m])=>[...m.entries()].map(([k,x],i)=>{const [st,u]=k.split('|');return '<tr><td>'+(i?'':'<b>'+esc(w)+'</b>')+'</td><td class="num" style="text-align:left">'+esc(st)+'</td><td class="num">'+fmt(r2(x.q))+' '+esc(u)+'</td><td class="num">'+(x.pcs?fmt(x.pcs):'—')+'</td></tr>';})),pr)+
+    '<h3>🔁 По этапам</h3>'+mrTbl(['Этап','Всего'],[...stepT.entries()].map(([k,q])=>{const [st,u]=k.split('|');return '<tr><td>'+esc(st)+'</td><td class="num">'+fmt(r2(q))+' '+esc(u)+'</td></tr>';}),pr)+
+    '<h3>🏭 Произведено</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(prod,nameQ)),pr)+
+    (scrap.length?'<h3>🗑 Брак и списание</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(scrap,nameQ)),pr):'');}
+function mrStore(ym,pr){const ops=S.monthOps[ym]||[];const by=k=>ops.filter(o=>o.op===k);
+  return mrKpi(OPS.map(x=>[x.label,mrTotU(by(x.k))]))+
+    '<h3>➕ Поступило с производства</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(by('prod'),nameQ)),pr)+
+    '<h3>🚚 Отгружено клиентам</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(by('ship'),nameQ)),pr)+
+    (by('ret').length?'<h3>↩️ Возвраты от клиентов</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(by('ret'),nameQ)),pr):'')+
+    (by('scrap').length?'<h3>🗑 Брак и списание</h3>'+mrTbl(['Что','Количество'],mrRows(mrSum(by('scrap'),nameQ)),pr):'');}
+function mrMat(ym,pr){if(!MT.cfg)return '<p class="muted">Загружаем…</p>';const L=(MT.ops||[]).filter(o=>String(o.d).slice(0,7)===ym);const agg=t=>{const m=new Map();for(const o of L.filter(x=>x.type===t)){const x=m.get(o.mid)||0;m.set(o.mid,x+(Number(o.q)||0));}return [...m.entries()].map(([mid,q])=>({m:matById(mid)||{n:'(удалён)'},q:r2(q)})).sort((a,b)=>String(a.m.n).localeCompare(String(b.m.n),'ru'));};
+  const out=agg('out'),inn=agg('in');const c=costMonth(ym);const inSum=r2(L.filter(o=>o.type==='in'&&o.price).reduce((a,o)=>a+o.price*o.q,0));
+  return mrKpi([['Приходов',String(L.filter(o=>o.type==='in').length)],['Куплено на',inSum?money(inSum):'—'],['Израсходовано на',c.sum?money(c.sum):'—'],['На 1 м² продукции',c.per?money(c.per):'—']])+
+    '<h3>📤 Расход</h3>'+mrTbl(['Материал','Количество','Сумма'],out.map(x=>'<tr><td>'+esc(x.m.n)+'</td><td class="num">'+fmt(x.q)+' '+esc(x.m.u||'')+'</td><td class="num">'+(Number(x.m.price)>0?money(r2(x.q*x.m.price)):'—')+'</td></tr>'),pr)+
+    '<h3>📥 Приход</h3>'+mrTbl(['Материал','Количество'],inn.map(x=>'<tr><td>'+esc(x.m.n)+'</td><td class="num">'+fmt(x.q)+' '+esc(x.m.u||'')+'</td></tr>'),pr)+
+    (c.miss.length?'<p class="muted">⚠️ Нет цены у: '+esc(c.miss.join(', '))+' — их расход не посчитан в деньгах.</p>':'');}
+const MR_FN={office:mrOffice,p11:(ym,pr)=>mrProd(ym,'p11',pr),p9:(ym,pr)=>mrProd(ym,'p9',pr),store:mrStore,mat:mrMat};
+const MR_TAB={office:'mrep',p11:'mrep11',p9:'mrep9',store:'mrepS',mat:'mrepM'};
+function mrepHtml(ym,sc,pr){if(sc!=='all')return MR_FN[sc](ym,pr);
+  /* «Все отчёты»: разделы, которые человеку разрешены (или все — если открыт сам этот отчёт) */
+  return Object.keys(MR_FN).map(k=>'<h2 class="mr-sec">'+MR_T[k]+'</h2>'+MR_FN[k](ym,pr)).join('');}
+function mrView(key){const sc=MR_SC[key];return {controls(){if(sc==='mat'||sc==='p11'||sc==='all')subscribeMats();},update(){const el=$(key+'-b');if(!el)return;
   const ms=[...new Set(Object.keys(S.monthOps).concat([todayStr().slice(0,7)]))].sort().reverse();if(!MR.ym)MR.ym=todayStr().slice(0,7);
-  el.innerHTML='<div class="panel"><div class="panel-head"><h2>Отчёт за месяц</h2><span><button type="button" class="ghost" data-mr-print>🖨 Печать</button></span></div><div class="filters"><label class="fld"><span>Месяц</span><select id="mr-ym" data-noman>'+ms.map(m=>opt(m,monthName(m),MR.ym)).join('')+'</select></label></div>'+mrepHtml(MR.ym)+'</div>';}};
-document.addEventListener('change',e=>{if(e.target.id==='mr-ym'){MR.ym=e.target.value;VIEWS.mrep.update();}});
-document.addEventListener('click',e=>{if(e.target.closest('[data-mr-print]')){doPrint([wrapDoc('prod','<div class="dbar"></div><div class="dtop"><div><div class="dtitle">Отчёт за '+esc(monthName(MR.ym))+'</div></div></div>'+mrepHtml(MR.ym,true).replace(/<h3>/g,'<div style="margin-top:3mm;font-weight:700">').replace(/<\/h3>/g,'</div>'))],'Отчёт за '+monthName(MR.ym));}});
+  el.innerHTML='<div class="panel"><div class="panel-head"><h2>'+(sc==='all'?'Все отчёты за месяц':'Отчёт за месяц · '+MR_T[sc].replace(/^\S+\s/,''))+'</h2><span><button type="button" class="ghost" data-mr-print="'+sc+'">🖨 Печать</button></span></div><div class="filters"><label class="fld"><span>Месяц</span><select data-mr-ym data-noman>'+ms.map(m=>opt(m,monthName(m),MR.ym)).join('')+'</select></label></div>'+mrepHtml(MR.ym,sc)+'</div>';}};}
+for(const k of Object.keys(MR_SC))VIEWS[k]=mrView(k);
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-mr-ym]')){MR.ym=e.target.value;const v=VIEWS[S.view];if(v)v.update();}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mr-print]');if(b){const sc=b.dataset.mrPrint;doPrint([wrapDoc('prod','<div class="dbar"></div><div class="dtop"><div><div class="dtitle">'+(sc==='all'?'Отчёты':'Отчёт · '+esc(MR_T[sc].replace(/^\S+\s/,'')))+' за '+esc(monthName(MR.ym))+'</div></div></div>'+mrepHtml(MR.ym,sc,true).replace(/<h3>/g,'<div style="margin-top:3mm;font-weight:700">').replace(/<\/h3>/g,'</div>').replace(/<h2 class="mr-sec">/g,'<div style="margin-top:6mm;font-weight:800;font-size:13pt">').replace(/<\/h2>/g,'</div>'))],'Отчёт за '+monthName(MR.ym));}});
 
 /* ================= Инструкция для новых работников (показывает только разделы, к которым есть доступ) ================= */
 const HBX=(t,c)=>'<span class="hb'+(c?' hb-'+c:'')+'">'+t+'</span>';
