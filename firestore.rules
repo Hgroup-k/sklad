@@ -128,6 +128,11 @@ service cloud.firestore {
         || (canEdit('orders') && resource.data.get('order', '') != '')
         || (canEdit('returns') && resource.data.get('ret', '') != '');
     }
+    match /log/{id} {
+      allow read: if canView('log');
+      allow create: if anyAccess() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isOwner();
+    }
     match /qc/{id} {
       allow read: if canView('qc');
       allow write: if canEdit('qc');

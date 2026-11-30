@@ -415,6 +415,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .man-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.man-box .man-in{flex:1;min-width:180px}.man-box .man-hint{flex-basis:100%;font-size:12px}
 .qlim{display:block;font-size:12px;color:var(--muted);min-height:1em}.qlim.bad{color:#e5484d;font-weight:600}
+.lg-row{border-bottom:1px solid var(--line);padding:8px 0}.lg-top{line-height:1.4}.lg-ch{font-size:13px;margin:4px 0 0 12px;line-height:1.4;word-break:break-word}.lg-ch s{color:var(--muted)}
 </style>
 
 <header class="top"><div class="wrap">
@@ -506,6 +507,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
   <section class="view" id="v-mops" hidden><div id="mops-b"></div></section>
   <section class="view" id="v-buy" hidden><div id="buy-b"></div></section>
   <section class="view" id="v-qc" hidden><div id="qc-b"></div></section>
+  <section class="view" id="v-log" hidden><div id="log-b"></div></section>
   <section class="view" id="v-prep11" hidden><div id="prep11-b"></div></section>
   <section class="view" id="v-report" hidden><div id="report-b"></div></section>
   <section class="view" id="v-clients" hidden><div id="clients-b"></div></section>
@@ -548,9 +550,9 @@ const START_Y=2026, START_M=1;
 const TABS=[['home','Главная','home'],['tasks','Задачи','tasks'],['orders','Заказы','office'],['returns','Возвраты','office'],['clients','Клиенты и долги','office'],
   ['porders','Заказы в работе','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['dry11','Сушка','p11'],['demold11','Распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],
   ['porders9','Заказы в работе','p9'],['cast9','Заливка','p9'],['dry9','Сушка','p9'],['demold9','Распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],
-  ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['period','За период','store'],['sizes','По размерам','store'],['months','По месяцам','store'],['plan','План','store'],['report','Сводка','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['qc','Формы качества','qc'],['catalog','Справочник','ref'],['chat','Сообщения','chat']];
+  ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['period','За период','store'],['sizes','По размерам','store'],['months','По месяцам','store'],['plan','План','store'],['report','Сводка','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['qc','Формы качества','qc'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['chat','Сообщения','chat']];
 const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['qc','Качество'],['ref','Справочник']];
-const REPORT_TABS=new Set(['report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
+const REPORT_TABS=new Set(['log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
 window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
 window.SKLAD_TABS.unshift({k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'kick',l:'Выкидывать из программы (выход на всех устройствах)',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true},{k:'chattask',l:'Чат «Задачи»',g:'Сообщения',ed:true,chat:true});
@@ -4075,7 +4077,7 @@ const BK_N=5;
 function wrapRef(ref,path){
   return new Proxy(ref,{get(t,k){const v=t[k];if(typeof v!=='function')return v;
     if(k==='doc')return id=>wrapRef(v.call(t,id),path+'/'+id);
-    if(k==='set'||k==='update'||k==='delete'||k==='add')return (...a)=>v.apply(t,a).then(r=>{bkMark(path);return r;});
+    if(k==='set'||k==='update'||k==='delete'||k==='add')return (...a)=>{let lg=null;try{lg=logPrep(k,path,a);}catch(e){}return v.apply(t,a).then(r=>{bkMark(path);if(lg)logWrite(lg,r);return r;});};
     return v.bind(t);}});
 }
 function wrapDb(d){rawdb=d;return {collection:p=>wrapRef(d.collection(p),p),doc:p=>wrapRef(d.doc(p),p)};}
@@ -4403,6 +4405,71 @@ function manOpen(el){
   box.querySelector('.man-ok').onclick=done;box.querySelector('.man-x').onclick=close;
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();done();}else if(e.key==='Escape'){e.preventDefault();close();}});
 }
+
+/* ================= Журнал изменений: кто, что и когда менял ================= */
+/* log/{id} = {at, uid, name, act:add|set|update|delete, path, what, ch:[{k,o,n}]} */
+const LG={list:[],sub:null,q:'',who:'',kind:'',lim:300};
+const LOG_SKIP=/^(log|backups|config\/backups|chats|reads|push|people|unames|config\/kick)/;
+const LOG_F={...{no:'№',d:'Дата',cli:'Клиент',firm:'Фирма',obj:'Объект',addr:'Адрес',phone:'Телефон',n:'Наименование',s:'Размер',q:'Количество',pcs:'Штук',c:'Категория',u:'Ед.',wh:'Склад',to:'Куда',st:'Состояние',sort:'Сорт',note:'Примечание',who:'Кто делал',pay:'Оплата',total:'Сумма',paid:'Оплачено',due:'Срок',t:'Задача',type:'Тип',party:'Партия',batch:'Партия',dec:'Решение',toName:'Кому',min:'Мин. запас',g:'Группа',inv:'Накладная'},
+  items:'Позиции',cancel:'Отменён',pre:'Предзаказ',iss:'Выдачи',issued:'Выдано',now:'Выдать сейчас',recv:'Получатель',whole:'Как выдавать',by:'Оформил',list:'Список',whs:'Склады',cm:'Комментарии',done:'Готово',v:'Ответы формы',pays:'Оплаты',hot:'Срочно'};
+function logBefore(path){const p=path.split('/');
+  if(p[0]==='orders')return allOrd().find(o=>o.id===p[1])||null;
+  if(p[0]==='returns')return S.returns.find(o=>o.id===p[1])||null;
+  if(p[0]==='months'&&p[2]==='ops')return findOp(p[1]+'/'+p[3])||null;
+  if(p[0]==='matops')return (MT.ops||[]).find(o=>o.id===p[1])||null;
+  if(p[0]==='clients')return CL.list.find(o=>o.id===p[1])||null;
+  if(p[0]==='tasks')return (TK.list||[]).find(o=>o.id===p[1])||null;
+  if(p[0]==='qc')return QC.list.find(o=>o.id===p[1])||null;
+  if(p[0]==='config'&&p[1]==='mats')return MT.cfg||null;
+  if(p[0]==='config'&&p[1]==='catalog')return S.catalog||null;
+  return null;}
+function logShort(v){if(v==null||v==='')return '—';if(typeof v==='boolean')return v?'да':'нет';if(typeof v==='object'){const j=JSON.stringify(v);return j.length>160?j.slice(0,157)+'…':j;}const t=String(v);return t.length>160?t.slice(0,157)+'…':t;}
+function logWhat(path,x){const p=path.split('/');x=x||{};
+  if(p[0]==='orders')return 'Заказ №'+(x.no||'?')+((x.cli||x.firm||x.obj)?' · '+(x.cli||x.firm||x.obj):'');
+  if(p[0]==='returns')return 'Возврат №'+(x.no||'?')+(x.cli?' · '+x.cli:'');
+  if(p[0]==='months')return 'Склад: '+[(OPS.find(o=>o.k===x.type)||{}).label||x.type,x.n,x.s,x.q!=null?fmt(x.q)+' '+(x.c?unit(x.c):''):'',x.wh].filter(Boolean).join(' ');
+  if(p[0]==='matops')return 'Материалы: '+[(MAT_T&&MAT_T[x.type])||x.type,(matById(x.mid)||{}).n,x.q!=null?fmt(x.q):'',x.wh].filter(Boolean).join(' ');
+  if(p[0]==='clients')return 'Клиент: '+(x.n||'?');
+  if(p[0]==='tasks')return 'Задача: '+(x.t||'?');
+  if(p[0]==='qc')return 'Форма качества: '+((QFD(x.f)||{}).ru||x.f||'?')+(x.batch?' · партия '+x.batch:'');
+  if(p[0]==='buy')return 'Закупки: '+(x.n||(matById(x.mid)||{}).n||'');
+  if(p[0]==='preps')return 'Приготовление: партия '+(x.batch||'?');
+  if(p[0]==='config')return 'Настройки: '+({mats:'материалы и склады',catalog:'справочник',lists:'списки',plan:'план',driver:'водитель',taskSees:'кто видит задачи'}[p[1]]||p[1]);
+  return path;}
+function logItemsCh(o,n){const ln=a=>(Array.isArray(a)?a:[]).map(i=>[i.n,i.s].filter(Boolean).join(' ')+' — '+fmt(i.q)+(i.c?' '+unit(i.c):''));
+  const A=ln(o),B=ln(n);const rm=A.filter(x=>!B.includes(x)),ad=B.filter(x=>!A.includes(x));return {k:'items',o:rm.join('; ')||'',n:ad.join('; ')||'(убраны строки)'};}
+function logCh(f,o,n,hasB){if(f==='items'&&(Array.isArray(o)||Array.isArray(n)))return logItemsCh(o,n);return {k:f,o:hasB?logShort(o):'',n:logShort(n)};}
+function logPrep(k,path,a){if(LOG_SKIP.test(path)||!S.me)return null;
+  const isCol=k==='add';const data=a[0]&&typeof a[0]==='object'?a[0]:null;const merge=a[1]&&a[1].merge;
+  const before=isCol?null:logBefore(path);
+  let ch=[];
+  if(k==='update'&&data)ch=Object.keys(data).map(f=>logCh(f,before?before[f]:undefined,data[f],!!before));
+  else if(k==='set'&&data){const keys=new Set([...Object.keys(data),...(before&&!merge?Object.keys(before):[])]);for(const f of keys){if(f==='id'||f==='m'||f==='upd'||f==='at')continue;const o=before?before[f]:undefined,n=data[f];if(JSON.stringify(o)!==JSON.stringify(n)&&!(merge&&!(f in data)))ch.push(logCh(f,o,n,!!before));}}
+  ch=ch.filter(c=>c.k!=='upd').slice(0,20);
+  if(k==='set'&&before&&!ch.length)return null;
+  const act=k==='add'||(k==='set'&&!before)?'add':k==='delete'?'delete':'update';
+  return {act,path,what:logWhat(path,{...(before||{}),...(data||{})}),ch:act==='delete'?[]:ch};}
+function logWrite(lg,r){try{const path=lg.act==='add'&&r&&r.id&&!lg.path.includes('/'+r.id)&&lg.path.split('/').length%2===1?lg.path+'/'+r.id:lg.path;
+  rawdb.collection('log').add({at:new Date().toISOString(),uid:S.me,name:myName(),act:lg.act,path,what:lg.what,ch:lg.ch}).catch(()=>{});}catch(e){}}
+function subscribeLog(){if(LG.sub||!rawdb)return;
+  LG.sub=rawdb.collection('log').orderBy('at','desc').limit(LG.lim).onSnapshot(s=>{LG.list=s.docs.map(d=>({id:d.id,...d.data()}));if(S.view==='log')VIEWS.log.update();},e=>{LG.err=dbErr(e);if(S.view==='log')VIEWS.log.update();});
+  /* владелец сам чистит записи старше полугода, чтобы база не росла */
+  if(S.can&&S.can.full&&window.SKLAD_ROLE==='owner'){const cut=new Date(Date.now()-183*864e5).toISOString();rawdb.collection('log').where('at','<',cut).limit(200).get().then(q=>q.docs.forEach(d=>d.ref.delete().catch(()=>{}))).catch(()=>{});}}
+const LOG_KIND=[['','Всё'],['orders','Заказы'],['returns','Возвраты'],['months','Склад'],['matops','Материалы'],['tasks','Задачи'],['clients','Клиенты'],['qc','Качество'],['config','Настройки']];
+VIEWS.log={controls(){subscribeLog();},update(){const el=$('log-b');if(!el)return;
+  if(document.activeElement&&document.activeElement.id==='lg-q')return;
+  const q=LG.q.trim().toLowerCase();const names=[...new Set(LG.list.map(x=>x.name||'?'))].sort();
+  const L=LG.list.filter(x=>(!LG.who||(x.name||'?')===LG.who)&&(!LG.kind||String(x.path).split('/')[0]===LG.kind)&&(!q||(x.what+' '+(x.ch||[]).map(c=>c.o+' '+c.n).join(' ')).toLowerCase().includes(q)));
+  const ic={add:'➕ добавил(а)',update:'✏️ изменил(а)',delete:'🗑 удалил(а)'};
+  let h='<div class="panel"><div class="panel-head"><h2>Журнал изменений</h2></div><p class="muted" style="margin:0 0 10px;font-size:13px">Кто, что и когда добавил, изменил или удалил. Хранится полгода. Последние '+LG.lim+' записей.</p>'+
+    '<div class="filters"><label class="fld"><span>Кто</span><select id="lg-who" data-noman><option value="">Все</option>'+names.map(n=>opt(n,n,LG.who)).join('')+'</select></label><label class="fld"><span>Что</span><select id="lg-kind" data-noman>'+LOG_KIND.map(k=>opt(k[0],k[1],LG.kind)).join('')+'</select></label><label class="fld" style="flex:1;min-width:180px"><span>Поиск</span><input type="text" id="lg-q" value="'+esc(LG.q)+'" placeholder="номер заказа, клиент, материал…"></label></div>'+
+    (LG.err?'<p class="err">'+esc(LG.err)+(/прав/.test(LG.err)?' Нужно вставить новые правила в Firebase.':'')+'</p>':'')+
+    (L.length?'<div class="lg-list">'+L.map(x=>'<div class="lg-row"><div class="lg-top"><span class="muted">'+esc(fmtStamp(x.at))+'</span> <b>'+esc(x.name||'?')+'</b> '+(ic[x.act]||x.act)+' <span>'+esc(x.what||'')+'</span></div>'+
+      ((x.ch||[]).length?'<div class="lg-ch">'+x.ch.map(c=>'<div><span class="muted">'+esc(LOG_F[c.k]||c.k)+':</span> '+(c.o&&c.o!=='—'?'<s>'+esc(c.o)+'</s> → ':'')+esc(c.n)+'</div>').join('')+'</div>':'')+'</div>').join('')+'</div>'
+      :'<div class="empty">'+(LG.list.length?'Ничего не найдено.':'Записей пока нет. Они появятся после первых изменений.')+'</div>')+'</div>';
+  el.innerHTML=h;}};
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='lg-who'){LG.who=t.value;VIEWS.log.update();}else if(t.id==='lg-kind'){LG.kind=t.value;VIEWS.log.update();}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='lg-q'){LG.q=t.value;clearTimeout(LG.t);LG.t=setTimeout(()=>{const p=t.selectionStart;t.blur();VIEWS.log.update();const i=$('lg-q');if(i){i.focus();try{i.setSelectionRange(p,p);}catch(_){}}},300);}});
 init();
 })();
 </script>
