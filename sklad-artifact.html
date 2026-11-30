@@ -1226,7 +1226,7 @@ function planPrintBar(){return '<div class="actions" style="margin-bottom:10px">
 function planPages(rows){
   return [wrapDoc('prod','<div class="dbar"></div><div class="dtop"><div><div class="dtitle">План производства</div><span class="dcopy">позиций: '+rows.length+'</span></div><div class="dno" style="font-size:13pt">'+fmtDate(todayStr())+'</div></div>'+
     dTable(rows.map(r=>({...r.it,make:r.make,for:r.for})),[['Изготовить',it=>it.make>0?qU(it.make,it):'—','q'],['Плиток',it=>{const p=dPcs(it,it.make);return p?p+' шт.':'';},'p'],['Для заказа',it=>'<small>'+esc(it.for)+'</small>','l'],['Готово',()=>BOX,'b']])+
-    dSign('Выдал задание','Принял')+dFoot()).replace('<div class="doc"','<div class="doc" data-a4')];
+    dSign('Выдал задание','Принял',myName())+dFoot()).replace('<div class="doc"','<div class="doc" data-a4')];
 }
 function printPlan(which){
   const all=S.planPrint||[];
@@ -1779,8 +1779,8 @@ function renderOrderDetail(){
     '</div>'+(tabOk('orders')?payPanel(o,ro):'')+costPanel(o);
   const iss=o.iss||[];
   if(iss.length){
-    h+='<h3 style="margin:18px 0 8px">Выдачи</h3><div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Склад</th><th>Что выдано</th><th></th></tr></thead><tbody>';
-    iss.forEach((s,k)=>{const bt=allOps().filter(x=>x.op==='ship'&&x.order===o.id&&x.d===s.d).map(opBatches).filter(Boolean);h+='<tr><td>'+fmtDate(s.d)+'</td><td>'+esc(s.wh)+'</td><td class="wrap">'+(s.lines||[]).map(l=>{const it=(o.items||[])[l.i]||{};return esc(it.n)+(it.s?' '+esc(it.s):'')+' — '+fmt(l.q)+' '+esc(unit(it.c));}).join('<br>')+(bt.length?'<br><small class="muted">партии: '+esc(bt.join('; '))+'</small>':'')+'</td><td class="act"><button type="button" class="ghost" data-print="act" data-k="'+k+'">Печать актов</button>'+(ro?'':' <button type="button" class="ghost del" data-unissue="'+k+'">Отменить выдачу</button>')+'</td></tr>';});
+    h+='<h3 style="margin:18px 0 8px">Выдачи</h3><div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Склад</th><th>Что выдано</th><th>Выдал → принял</th><th></th></tr></thead><tbody>';
+    iss.forEach((s,k)=>{const bt=allOps().filter(x=>x.op==='ship'&&x.order===o.id&&x.d===s.d).map(opBatches).filter(Boolean);h+='<tr><td>'+fmtDate(s.d)+'</td><td>'+esc(s.wh)+'</td><td class="wrap">'+(s.lines||[]).map(l=>{const it=(o.items||[])[l.i]||{};return esc(it.n)+(it.s?' '+esc(it.s):'')+' — '+fmt(l.q)+' '+esc(unit(it.c));}).join('<br>')+(bt.length?'<br><small class="muted">партии: '+esc(bt.join('; '))+'</small>':'')+'</td><td class="wrap">'+(s.by||s.to?esc(s.by||'—')+' → '+esc(s.to||'—'):'<span class="muted">—</span>')+'</td><td class="act"><button type="button" class="ghost" data-print="act" data-k="'+k+'">Печать актов</button>'+(ro?'':' <button type="button" class="ghost del" data-unissue="'+k+'">Отменить выдачу</button>')+'</td></tr>';});
     h+='</tbody></table></div><p class="note">Отмена выдачи удаляет её отгрузки из журнала склада, остаток вернётся.</p>';
   }
   h+='<div id="o-photos" data-oph="'+esc(o.id)+'">'+ophHtml(o.id,ro)+'</div>';
@@ -1819,7 +1819,9 @@ function renderIssue(o){navPush('omode',()=>{openOrder(o.id);});
     $('i-mode').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;setIssueMode(b.dataset.mode);renderIssue(o);const q=document.querySelector('#i-form [data-li="q"]:not([readonly])');if(q)q.focus();};
     $('i-cancel').onclick=()=>openOrder(o.id);return;}
   h+=fld('Со склада',chipsHtml('wh',WH_OUT,I.wh))+
-    '<label class="fld" style="max-width:220px"><span>Дата выдачи</span><input type="date" id="i-d" value="'+esc(I.d)+'" min="'+esc(o.d||'')+'" max="'+todayStr()+'"></label>'+
+    '<div class="filters" style="margin:0"><label class="fld" style="max-width:220px"><span>Дата выдачи</span><input type="date" id="i-d" value="'+esc(I.d)+'" min="'+esc(o.d||'')+'" max="'+todayStr()+'"></label>'+
+    '<label class="fld"><span>Выдаёт</span><input type="text" value="'+esc(myName())+'" readonly style="background:var(--sunk);max-width:200px"></label>'+
+    '<label class="fld" style="flex:1;min-width:200px"><span>Кто принял (получатель)</span><input type="text" id="i-to" value="'+esc(I.to!=null?I.to:(o.obj||''))+'" list="i-tol" placeholder="клиент, водитель…" autocomplete="off"><datalist id="i-tol">'+[...new Set([o.obj,...(typeof emps==='function'?emps():[])].filter(Boolean))].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></label></div>'+
     (I.mode==='part'?'<div style="margin:4px 0 8px"><button type="button" class="ghost" id="i-scan">📷 Сканировать коробку</button> <small class="muted">каждый скан добавляет одну коробку к нужной строке</small></div>':'')+
     '<div style="margin:4px 0 8px"><label class="ghost btnlike" style="cursor:pointer">📷 Фото выдачи<input type="file" accept="image/*" capture="environment" data-oph-add="issue" data-oid="'+esc(o.id)+'" data-d="'+esc(I.d)+'" hidden multiple></label> <small class="muted">'+((OPH.list[o.id]||[]).filter(x=>x.kind==='issue').length?'фото выдачи: '+(OPH.list[o.id]||[]).filter(x=>x.kind==='issue').length:'необязательно')+'</small></div>'+
     '<p class="muted" style="margin:0;font-size:13px">'+(I.mode==='all'?'Выдаётся всё, что осталось по заказу.':'Впишите, сколько выдаёте сейчас. Пустые строки не выдаются. Метраж округлится до целых плиток.')+'</p><div class="issue">';
@@ -1853,7 +1855,7 @@ function issueScan(o){scanStart(code=>{readIssue();const I=OV.iss;const it=codeT
   if(!(P&&pa)&&unit(z.c)==='м²'){renderIssue(o);const inp=document.querySelector('#i-form [data-l="'+l.i+'"] [data-li="q"]');if(inp){inp.focus();inp.select&&inp.select();}toast('Найдено: '+z.n+(z.s?' '+z.s:'')+'. Для этого размера коробка не задана — впишите количество.');return;}
   const add=P&&pa?P[0]*pa:1;const cur=parseQ(l.q)||0;const nv=Math.min(r2(cur+add),l.rest);l.q=String(nv).replace('.',',');
   renderIssue(o);toast('+ '+(P&&pa?'1 коробка ('+fmt(r2(add))+' '+unit(z.c)+')':'1 '+unit(z.c))+' · '+z.n+(z.s?' '+z.s:'')+': всего '+fmt(nv)+(nv>=l.rest-1e-9?' — это всё, что осталось':''));},'Сканируйте коробку');}
-function readIssue(){const di=$('i-d');if(di&&di.value)OV.iss.d=di.value;document.querySelectorAll('#i-form [data-l]').forEach(r=>{const l=OV.iss.lines.find(x=>x.i===Number(r.dataset.l));if(!l)return;r.querySelectorAll('[data-li]').forEach(x=>l[x.dataset.li]=x.value);});}
+function readIssue(){const di=$('i-d');if(di&&di.value)OV.iss.d=di.value;const ti=$('i-to');if(ti)OV.iss.to=ti.value.trim();document.querySelectorAll('#i-form [data-l]').forEach(r=>{const l=OV.iss.lines.find(x=>x.i===Number(r.dataset.l));if(!l)return;r.querySelectorAll('[data-li]').forEach(x=>l[x.dataset.li]=x.value);});}
 let issuing=false;
 async function doIssue(o){
   if(issuing)return;readIssue();
@@ -1876,7 +1878,7 @@ async function doIssue(o){
   }catch(e){err(dbErr(e)+(done.length?' Часть строк уже списана, она сохранится в заказе.':''));}
   if(done.length){
     let k0=(o.iss||[]).length;
-    try{const fo=allOrd().find(x=>x.id===o.id)||o;k0=(fo.iss||[]).length;await db.doc('orders/'+o.id).update({iss:firebase.firestore.FieldValue.arrayUnion({d,wh:I.wh,at:new Date().toISOString(),lines:done}),...(o.now?{now:false,nowDone:new Date().toISOString()}:{})});}
+    try{const fo=allOrd().find(x=>x.id===o.id)||o;k0=(fo.iss||[]).length;await db.doc('orders/'+o.id).update({iss:firebase.firestore.FieldValue.arrayUnion({d,wh:I.wh,at:new Date().toISOString(),lines:done,by:myName(),to:I.to!=null?I.to:(o.obj||'')}),...(o.now?{now:false,nowDone:new Date().toISOString()}:{})});}
     catch(e){err('Списание записано в журнал, но заказ не обновился: '+dbErr(e));issuing=false;return;}
     ls.set('o.wh',I.wh);
     toast('Выдано и списано со склада: '+done.length+' поз.');
@@ -2019,7 +2021,7 @@ function renderAccept(r){
     try{for(const l of ls_){const it=r.items[l.i];let ref='';
         if(l.qn>0)ref=await addOp({d,op:'ret',c:it.c,n:it.n,s:it.s||'',q:r2(l.qn),wh:A.wh,sort:l.sort||'',st:l.st||'',sb:l.sb||'',amo:r.no?'Заказ №'+r.no:'',note:'Возврат: '+(r.reason||'')+(r.obj?' · '+r.obj:''),ret:r.id});
         done.push({i:l.i,q:r2(l.qn),ref});}
-      await db.doc('returns/'+r.id).update({acc:{d,wh:A.wh,at:new Date().toISOString(),lines:done}});
+      await db.doc('returns/'+r.id).update({acc:{d,wh:A.wh,at:new Date().toISOString(),lines:done,by:myName()}});
       ls.set('o.wh',A.wh);toast('Возврат принят на склад');openRet(r.id);
     }catch(e2){err(dbErr(e2)+(done.some(x=>x.ref)?' Часть строк уже записана в журнал.':''));$('a-save').disabled=false;}
   });
@@ -3998,7 +4000,7 @@ function printTask(x){
   const pg=wrapDoc('prod','<div class="dbar"></div><div class="dtop"><div><div class="dtitle">Задача</div><span class="dcopy">'+esc(tkStName(x))+'</span></div><div class="dno" style="font-size:12pt">'+(x.due?'до '+fmtDate(x.due):fmtDate(String(x.at||'').slice(0,10)))+'</div></div>'+
     '<div style="font-size:12pt;font-weight:700;margin:2mm 0 1.5mm">'+esc(x.t||'')+'</div>'+(x.d?'<div style="margin-bottom:2mm;white-space:pre-wrap">'+esc(x.d)+'</div>':'')+
     '<table class="dt">'+row('Кому',tkName(x))+row('Срок',x.due?fmtDate(x.due):'')+row('Заказ',x.ord?'№'+x.ord.no+' '+(x.ord.obj||''):'')+row('Поставил(а)',S.names[x.by]||'')+'</table>'+
-    '<div style="margin-top:2mm">'+BOX+' выполнено</div>'+dSign('Выдал(а)','Принял(а)')+dFoot());
+    '<div style="margin-top:2mm">'+BOX+' выполнено</div>'+dSign('Выдал(а)','Принял(а)',S.names[x.by]||'',tkName(x))+dFoot());
   doPrint([pg],'Задача — '+tkName(x));}
 function printTaskList(L){if(!L.length){toast('Нет задач для печати');return;}
   const who=TK.who?(L[0]?tkName(L[0]):''):'';
@@ -4224,7 +4226,7 @@ function dTable(items,cols){
 function partNote(o){return isPartial(o)?'<div class="dstate dpart">⚠ ЗАКАЗ ВЫДАН ЧАСТИЧНО. Осталось выдать: '+esc(leftText(o))+'.</div>':'';}
 const qU=(q,it)=>q===''||q==null?'':'<b>'+fmt(q)+'</b> <small>'+esc(unit(it.c))+'</small>';
 const BOX='<span class="dbox"></span>';
-function dSign(a,b){return '<div class="dsign"><div><i></i><span>'+esc(a)+'</span></div>'+(b?'<div><i></i><span>'+esc(b)+'</span></div>':'')+'</div>';}
+function dSign(a,b,na,nb){const L=n=>'<i>'+(n?'<b style="display:block;font-size:9.5pt;line-height:5mm;white-space:nowrap;overflow:hidden">'+esc(n)+'</b>':'')+'</i>';return '<div class="dsign"><div>'+L(na)+'<span>'+esc(a)+'</span></div>'+(b?'<div>'+L(nb)+'<span>'+esc(b)+'</span></div>':'')+'</div>';}
 function dFoot(extra){return '<div class="dfoot">'+(extra?esc(extra)+' · ':'')+'напечатано '+fmtDate(todayStr())+'</div>';}
 function urgMark(o){return o&&o.urgent?'<span class="dcopy" style="background:#c62828;color:#fff;margin-left:1.5mm">срочно</span>':'';}
 function wrapDoc(t,html){return '<div class="doc" style="--a:'+PT[t][0]+';--t:'+PT[t][1]+'">'+html+'</div>';}
@@ -4255,14 +4257,14 @@ function orderPages(o,kind,k,p){
     const anyLeft=items.some((it,i)=>r2(it.q-(upto[i]||0))>1e-9);
     const body=dInfo([['Клиент / объект',o.obj,2,1],['Со склада',s.wh],['Получение',recv],['Накладная',o.inv],o.firm?['Фирма',o.firm]:null,o.note?['Примечание',o.note,3]:null])+
       dTable(rows,[['Выдано',it=>qU(it.given,it),'q'],['Плиток',it=>{const p=dPcs(it,it.given);return p?p+' шт.':'';},'p'],['Осталось',it=>it.left?fmt(it.left):'—','p']])+
-      '<div class="dstate'+(anyLeft?' dpart':'')+'">'+(anyLeft?'⚠ ЗАКАЗ ВЫДАН ЧАСТИЧНО. Осталось выдать: '+esc(rows.filter(x=>x.left>1e-9).map(x=>x.n+(x.s?' '+x.s:'')+' — '+fmt(x.left)+' '+unit(x.c)).join('; '))+'.':'Заказ выдан полностью.')+'</div>'+dSign('Выдал','Получил, претензий нет');
+      '<div class="dstate'+(anyLeft?' dpart':'')+'">'+(anyLeft?'⚠ ЗАКАЗ ВЫДАН ЧАСТИЧНО. Осталось выдать: '+esc(rows.filter(x=>x.left>1e-9).map(x=>x.n+(x.s?' '+x.s:'')+' — '+fmt(x.left)+' '+unit(x.c)).join('; '))+'.':'Заказ выдан полностью.')+'</div>'+dSign('Выдал','Получил, претензий нет',s.by||'',s.to||'');
     for(const t of ['офис','склад','клиент'])pages.push(wrapDoc('act',dHead('act','Акт выдачи товара'+(anyLeft?' (частичная выдача)':''),t,o.no,'выдано',fmtDate(s.d))+body+dFoot()));
   }
   return pages;
 }
 function returnPages(r){
   const body=dInfo([['Клиент / объект',r.obj,2,1],['Оформил',r.by],['Состояние товара',r.state],['Причина',r.reason,2],r.note?['Примечание',r.note,3]:null,r.acc?['Принято на склад',r.acc.wh+', '+fmtDate(r.acc.d)]:null])+
-    dTable(r.items||[],[['Вернули',it=>qU(it.q,it),'q'],['Плиток',it=>{const p=it.pcs||dPcs(it,it.q);return p?p+' шт.':'';},'p'],['Принято',(it,i)=>r.acc?qU(accQ(r,i),it):BOX,'b']])+dSign('Сдал (клиент)','Принял (склад)');
+    dTable(r.items||[],[['Вернули',it=>qU(it.q,it),'q'],['Плиток',it=>{const p=it.pcs||dPcs(it,it.q);return p?p+' шт.':'';},'p'],['Принято',(it,i)=>r.acc?qU(accQ(r,i),it):BOX,'b']])+dSign('Сдал (клиент)','Принял (склад)',r.obj||'',(r.acc&&r.acc.by)||'');
   return ['офис','склад','клиент'].map(t=>wrapDoc('ret',dHead('ret','Возврат товара',t,r.no,'от',fmtDate(r.d))+body+dFoot()));
 }
 const PRINT_CSS='@page{size:A6 landscape;margin:4mm 5mm}.ppage{font-family:Calibri,Carlito,Arial,sans-serif;color:#111;font-size:8.5pt;line-height:1.2;page-break-after:always;break-after:page}.ppage:last-child{page-break-after:auto;break-after:auto}'+
