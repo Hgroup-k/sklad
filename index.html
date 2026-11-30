@@ -38,9 +38,9 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 08:51';</script>
-<script src="firebase-config.js?v=23157241"></script>
-<script src="shim.js?v=23157241"></script>
+<script>window.SKLAD_VERSION='30.11 08:57';</script>
+<script src="firebase-config.js?v=f59ed866"></script>
+<script src="shim.js?v=f59ed866"></script>
 </head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3364,7 +3364,7 @@ function chatFormHtml(){const f=CH.form;const ppl=(CH.people||[]).filter(p=>p.ui
     '<div class="actions">'+(f.ro?'':'<button type="button" class="primary" data-cg-save>'+(f.id?'Сохранить':'Создать группу')+'</button>')+(f.id?'<button type="button" class="ghost del" data-cg-leave>Выйти из группы</button>':'')+'</div></div>';
 }
 /* ---- задачи из сообщений: в чате «Задачи» — сами, в других чатах — «⋯ → 📋 В задачи» ---- */
-function chPeople(){const L=[];for(const p of CH.people||[])if(p&&p.name)L.push({to:p.uid,name:String(p.name)});for(const x0 of staff()){const n=typeof x0==='string'?x0:(x0&&(x0.n||x0.name))||'';if(n&&!L.some(x=>x.name.toLowerCase()===n.toLowerCase()))L.push({to:'',name:n});}return L;}
+function chPeople(){const L=[];for(const p of CH.people||[])if(p&&p.name)L.push({to:p.uid,name:String(p.name)});for(const x0 of emps()){const n=typeof x0==='string'?x0:(x0&&(x0.n||x0.name))||'';if(n&&!L.some(x=>x.name.toLowerCase()===n.toLowerCase()))L.push({to:'',name:n});}return L;}
 function tkFindPerson(nm){nm=String(nm||'').trim().toLowerCase().replace(/[.,:!]/g,'');if(!nm)return null;const P=chPeople();
   let x=P.find(p=>p.name.toLowerCase()===nm);if(x)return x;const w=nm.split(/\s+/)[0];
   x=P.find(p=>{const a=p.name.toLowerCase().split(/\s+/)[0];const k=Math.max(3,Math.min(a.length,w.length)-2);return a.slice(0,k)===w.slice(0,k);});return x||null;}
@@ -3386,6 +3386,18 @@ async function tkExtract(text){const names=chPeople().map(p=>p.name);
   try{const j=await wcallApp('/tasks',{text,names,from:myName(),today:todayStr()});const l=(j.tasks||[]).filter(x=>x&&String(x.task||'').trim());return {list:l.length?l:tkHeuristic(text),ai:true};}
   catch(e){return {list:tkHeuristic(text),ai:false,err:String(e)};}}
 const TKDONE=new Set();
+/* имя (в любом падеже) действительно есть в тексте? «Женя» ~ «Жене», «Женю» */
+function nameInText(name,text){const a=String(name||'').toLowerCase().split(/\s+/)[0];if(a.length<2)return false;const k=Math.max(3,a.length-2);const stem=a.slice(0,k);return String(text||'').toLowerCase().split(/[^а-яёa-z-]+/).some(w=>w.length>=k&&w.slice(0,k)===stem);}
+/* кому: только тот, чьё имя прозвучало; иначе — имя как сказано (без аккаунта); иначе — автору с пометкой */
+function tkWho(x,text){let p=tkFindPerson(x.to);if(p&&!nameInText(p.name,text))p=null;
+  if(!p){const h=tkHeuristic(text).find(z=>String(z.task).toLowerCase().includes(String(x.task||'').toLowerCase().slice(0,12)))||null;if(h)p=tkFindPerson(h.to);}
+  if(p)return {to:p.to||'',toName:p.name,ok:true};
+  const said=String(x.to||'').trim();if(said&&nameInText(said,text))return {to:'',toName:said.replace(/^./,c=>c.toUpperCase()),ok:true};
+  return {to:S.me,toName:myName(),ok:false};}
+/* исправить уже поставленные из чата задачи, у которых исполнитель не тот, кого назвали */
+async function tkFixWrong(){if(TK.fixed)return;TK.fixed=true;for(const x of TK.list||[]){if(x.auto!=='chat'||x.by!==S.me||x.st==='done')continue;const src=String(x.d||'').replace(/^Из чата[^:]*:\s*/,'');
+    if(nameInText(x.toName,src))continue;const w=tkWho({to:'',task:x.t},src);
+    try{await rawdb.doc('tasks/'+x.id).update({to:w.to,toName:w.toName,watch:tkWatch(w.to,w.toName),upd:new Date().toISOString(),...(w.ok?{}:{d:x.d+'\nКому — не понятно, проверьте.'})});toast('Задача «'+x.t+'» переназначена: '+w.toName);}catch(_){}}}
 /* свои сообщения в чате «Задачи» за последние сутки, по которым задачи ещё не поставлены, — разобрать (один раз на этом устройстве) */
 function tkCatchUp(){if(CH.sel!=='tasks')return;const since=new Date(Date.now()-864e5).toISOString();const done=new Set(CH.msgs.filter(m=>m.tkfor).map(m=>m.tkfor));
   for(const m of CH.msgs){if(m.uid!==S.me||m.tkfor||m.kind==='del'||m.kind==='img'||String(m.at)<since||done.has(m.id)||TKDONE.has(m.id))continue;let tried=false;try{tried=!!localStorage.getItem('sklad-tk-'+m.id);}catch(_){}if(tried)continue;
@@ -3396,9 +3408,9 @@ async function tasksFromMsg(m,chat,manual){if(TKDONE.has(m.id)&&!manual)return;T
   const r=await tkExtract(text);
   if(!r.list.length){if(manual)toast('Поручений в сообщении не нашёл.'+(r.ai?'':' (ИИ на сервере ещё не включён: обновите воркер в Cloudflare)'));return;}
   await loadPeople();const now=new Date().toISOString();const made=[];
-  for(let k=0;k<r.list.length;k++){const x=r.list[k];const p=tkFindPerson(x.to);const id=('chat_'+m.id+'_'+k).slice(0,140);
+  for(let k=0;k<r.list.length;k++){const x=r.list[k];const id=('chat_'+m.id+'_'+k).slice(0,140);
     try{const ex=await rawdb.doc('tasks/'+id).get();if(ex.exists)continue;}catch(_){}
-    const to=p&&p.to?p.to:(p?'':S.me);const toName=p?p.name:myName();const due=/^\d{4}-\d{2}-\d{2}$/.test(String(x.due||''))?x.due:chDue(x.task);
+    const W=tkWho(x,text);const to=W.to;const toName=W.toName;const p=W.ok?W:null;const due=/^\d{4}-\d{2}-\d{2}$/.test(String(x.due||''))?x.due:chDue(x.task);
     const t=String(x.task).trim().replace(/^./,c=>c.toUpperCase()).slice(0,200);
     const d='Из чата «'+(FIXED[chat]||chatName(CH.list.find(c=>c.id===chat))||'')+'», '+(S.names[m.uid]||'')+': '+text.slice(0,400)+(p?'':'\nКому — не понятно, проверьте.');
     const doc={t,d,to,toName,watch:tkWatch(to,toName),due,ord:null,upd:now,st:'new',by:S.me,at:now,cm:[],auto:'chat',akey:'chat:'+m.id,src:{chat,msg:m.id}};
@@ -3588,7 +3600,7 @@ function tkAll(){return !!rawdb&&(S.can.full||S.see.tasks===true||tkEdit());}
 function tkEdit(){return !S.readOnly&&(S.can.full||S.can.tasks);}
 function subscribeTasks(){
   if(!rawdb||!S.me||TK.unsub)return;
-  const on=q=>{const l=[];q.forEach(d=>l.push({id:d.id,...d.data()}));TK.list=l;resolveNames(l.flatMap(x=>[x.to,x.by,...(x.cm||[]).map(c=>c.uid)]).filter(Boolean));tkBadge();if(S.view==='tasks')VIEWS.tasks.update();if(S.view==='home')VIEWS.home.update();};
+  const on=q=>{const l=[];q.forEach(d=>l.push({id:d.id,...d.data()}));TK.list=l;setTimeout(tkFixWrong,1500);resolveNames(l.flatMap(x=>[x.to,x.by,...(x.cm||[]).map(c=>c.uid)]).filter(Boolean));tkBadge();if(S.view==='tasks')VIEWS.tasks.update();if(S.view==='home')VIEWS.home.update();};
   const err=e=>{try{console.error('tasks',e);}catch(_){}if(tkAll()&&!TK.fallback){TK.fallback=true;TK.unsub=null;TK.mine=true;subscribeTasks();}};
   rawdb.doc('config/driver').onSnapshot(d=>{TK.driver=d.exists?(d.data().v||''):'';try{buySyncSoon();}catch(_){}if(S.view==='buy')render();},()=>{});
   rawdb.doc('config/taskSees').onSnapshot(d=>{TK.sees=d.exists?(d.data().m||{}):{};if(S.view==='tasks')VIEWS.tasks.update();},()=>{});
