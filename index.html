@@ -38,11 +38,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 10:49';</script>
-<script src="firebase-config.js?v=85715b04"></script>
-<script src="shim.js?v=85715b04"></script>
+<script>window.SKLAD_VERSION='30.11 10:51';</script>
+<script src="firebase-config.js?v=009f42ce"></script>
+<script src="shim.js?v=009f42ce"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='85715b04',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='009f42ce',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -609,7 +609,7 @@ const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks',
 const REPORT_TABS=new Set(['mrep','mrep11','mrep9','mrepS','mrepM','reps','log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
 window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
-window.SKLAD_TABS.unshift({k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'kick',l:'Выкидывать из программы (выход на всех устройствах)',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true},{k:'chattask',l:'Чат «Задачи»',g:'Сообщения',ed:true,chat:true});
+window.SKLAD_TABS.unshift({k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'kick',l:'Выкидывать из программы (выход на всех устройствах)',g:'Администратор (особые права)',ed:true},{k:'backup',l:'Резервная копия: сохранять вручную',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true},{k:'chattask',l:'Чат «Задачи»',g:'Сообщения',ed:true,chat:true});
 
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
@@ -2988,7 +2988,7 @@ async function fileBackup(manual){if(!dl||!rawdb)return;try{const snap=await ful
   ls.set('bk.file',todayStr());if(manual)toast('Копия скачана в папку «Загрузки»');bkRefresh();}
   catch(e){if(manual)toast('Не удалось сохранить копию');}}
 /* на компьютере владельца — сама, раз в день; на телефоне — кнопка на Главной */
-function fileBackupAuto(){bkDirLoad().then(()=>bkRefresh());if(!S.can||!S.can.full||ls.get('bk.file','')===todayStr())return;
+function fileBackupAuto(){bkDirLoad().then(()=>bkRefresh());if(!S.isOwner||ls.get('bk.file','')===todayStr())return;
   if(!bkReady()){setTimeout(fileBackupAuto,5000);return;}
   if(window.matchMedia&&matchMedia('(pointer:fine)').matches&&window.innerWidth>900)fileBackup(false);}
 document.addEventListener('click',e=>{if(e.target.closest('[data-bkfile]')){fileBackup(true);}});
@@ -4004,7 +4004,7 @@ function mTitle(){const t=TABS.find(x=>x[0]===S.view);const g=t&&TGROUPS.find(x=
 function drawerHtml(){const me=window.SKLAD_ME;const p=me?me.p:{};const cur=(TABS.find(x=>x[0]===S.view)||[])[2];
   const gs=TGROUPS.filter(([g])=>TABS.some(t=>t[2]===g&&tabOk(t[0])));
   return '<div class="md-bg" data-md-x></div><nav class="md"><div class="md-me"><div class="md-top">'+(me?me.ava(64):'')+'<button type="button" class="md-out" data-md-out>🚪 Выйти</button></div>'+'<b>'+esc(p.name||window.SKLAD_ME_NAME||'')+'</b>'+(p.pos?'<small>'+esc(p.pos)+'</small>':'')+(p.full?'<small>'+esc(p.full)+'</small>':'')+'</div>'+
-    '<button type="button" class="md-item" data-md-help>❓ Инструкция</button><button type="button" class="md-item" data-md-set>⚙️ Настройки профиля</button>'+(me&&me.access?'<button type="button" class="md-item" data-md-acc>🔑 Доступ</button>':'')+(me&&me.accounts?'<button type="button" class="md-item" data-md-accs>👥 Аккаунты: выход у всех</button>':'')+
+    '<button type="button" class="md-item" data-md-help>❓ Инструкция</button>'+(S.bkMan?'<button type="button" class="md-item" data-bkfile>💾 Сохранить копию базы</button>':'')+'<button type="button" class="md-item" data-md-set>⚙️ Настройки профиля</button>'+(me&&me.access?'<button type="button" class="md-item" data-md-acc>🔑 Доступ</button>':'')+(me&&me.accounts?'<button type="button" class="md-item" data-md-accs>👥 Аккаунты: выход у всех</button>':'')+
     '<div class="md-h">Категории</div>'+gs.map(([g,l])=>{const tabs=TABS.filter(t=>t[2]===g&&tabOk(t[0]));const one=tabs.length===1;const op=MD.open===g||(MD.open===null&&g===cur);
       return '<div class="md-row"><button type="button" class="md-item'+(g===cur?' on':'')+'" data-md-go="'+tabs[0][0]+'">'+(HOME_ICO[g]||(g==='home'?'🏠':'•'))+' '+esc(l)+'</button>'+(one?'':'<button type="button" class="md-exp" data-md-g="'+g+'" aria-expanded="'+op+'" title="Показать подпункты"><span class="md-arr">›</span></button>')+'</div>'+
         (!one&&op?tabs.map(t=>'<button type="button" class="md-item md-sub'+(t[0]===S.view?' cur':'')+'" data-md-go="'+t[0]+'">'+esc(t[1])+'</button>').join(''):'');}).join('')+
@@ -4040,7 +4040,7 @@ function homeLine(g){
   if((g==='p11'||g==='p9')&&tabOk(g==='p9'?'porders9':'porders')){const n=S.orders.filter(o=>{const x=orderGroup(o);if(x!=='new'&&x!=='work')return false;const ps=prodSt(o,g);return !ps.ready&&prodLines(o,g).some(l=>l.rest>1e-9);}).length;
     return n?'<b class="hnew">заказов для производства: '+n+'</b>':'заказов для производства нет';}
   if(g==='store'&&tabOk('sorders')){const n=storeAlloc().filter(x=>!x.o.sk&&x.lines.some(l=>l.make>1e-9)).length;return n?'<b class="hnew">не хватает на складе для заказов: '+n+'</b>':'';}
-  if(g==='ref'&&S.can&&S.can.full&&ls.get('bk.file','')!==todayStr())return '<span class="hnew">💾 копия за сегодня ещё не скачана</span>';
+  if(g==='ref'&&S.isOwner&&ls.get('bk.file','')!==todayStr())return '<span class="hnew">💾 копия за сегодня ещё не скачана</span>';
   if(g==='mat'&&MT.cfg){const n=matLow().length;return n?'<b class="hnew" style="color:var(--danger,#c62828)">⚠️ пора закупить: '+n+'</b>':'запасы материалов в норме';}
   return '';
 }
@@ -4306,16 +4306,16 @@ async function backupNow(manual){
 }
 function fmtStamp(iso){const d=new Date(iso);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());}
 function backupPanel(){
-  if(!S.can.full)return '';
+  if(!S.bkMan)return '';
   const list=(S.bk&&S.bk.list)||[];
-  let h='<div class="panel" style="margin-top:14px"><div class="panel-head" style="margin-bottom:8px"><h3>Резервные копии</h3>'+(!S.can.full?'':'<span><button type="button" class="ghost" data-bkfile>💾 Скачать полную копию файлом</button> <button type="button" class="ghost" id="bk-now">Сделать копию сейчас</button></span>')+'</div>'+
+  let h='<div class="panel" style="margin-top:14px"><div class="panel-head" style="margin-bottom:8px"><h3>Резервные копии</h3>'+('<span><button type="button" class="ghost" data-bkfile>💾 Скачать полную копию файлом</button>'+(S.can.full?' <button type="button" class="ghost" id="bk-now">Сделать копию сейчас</button>':'')+'</span>')+'</div>'+
     '<p class="note" style="margin:0 0 8px">Полная копия файлом (заказы, журнал, задачи, материалы, формы качества, клиенты) на компьютере владельца сохраняется сама раз в день двумя файлами: Excel (.xlsx, чтобы смотреть) и .json (из него можно восстановить). Последняя: '+(ls.get('bk.file','')?fmtDate(ls.get('bk.file','')):'ещё не было')+'.</p>'+
     '<div class="bkdir" style="margin:0 0 10px">'+(BKD.h?'📁 Копии сохраняются в папку <b>'+esc(BKD.h.name)+'</b>'+(BKD.st==='missing'?' — <span class="warn">папка не найдена: вставьте флешку</span>':BKD.st==='perm'?' — <span class="warn">нужно разрешение: нажмите «Скачать полную копию»</span>':'')+', в «Загрузки» не попадают. <button type="button" class="link" data-bkdir>Выбрать другую</button> · <button type="button" class="link" data-bkdir-x>Сохранять в «Загрузки»</button>'
       :'Сейчас копии скачиваются в «Загрузки». <button type="button" class="ghost" data-bkdir>📁 Сохранять на флешку (выбрать папку)</button>'+(window.showDirectoryPicker?'':' <small class="muted">— работает в Chrome или Edge на компьютере</small>'))+'</div>'+
     '<p class="note" style="margin:0 0 10px">Копия всех данных (заказы, возвраты, журнал, справочники, план) делается сама через несколько секунд после каждого изменения. Хранятся 5 последних: новая заменяет самую старую. Любую копию можно скачать файлом на компьютер или восстановить.</p>';
   if(!list.length)h+='<div class="muted">Копий пока нет. Первая появится после ближайшего изменения.</div>';
   else{h+='<div class="tbl-wrap"><table><thead><tr><th>Когда</th><th class="num">Заказов</th><th class="num">Возвратов</th><th class="num">Записей журнала</th><th></th></tr></thead><tbody>';
-    list.forEach((b,i)=>{h+='<tr><td>'+fmtStamp(b.at)+(i===0?' <span class="badge ready" style="font-size:11px">последняя</span>':'')+'</td><td class="num">'+b.orders+'</td><td class="num">'+b.returns+'</td><td class="num">'+b.ops+'</td><td class="act"><button type="button" class="ghost" data-bkdl="'+esc(b.slot)+'">Скачать</button>'+(!S.can.full?'':' <button type="button" class="ghost del" data-bkrs="'+esc(b.slot)+'">Восстановить</button>')+'</td></tr>';});
+    list.forEach((b,i)=>{h+='<tr><td>'+fmtStamp(b.at)+(i===0?' <span class="badge ready" style="font-size:11px">последняя</span>':'')+'</td><td class="num">'+b.orders+'</td><td class="num">'+b.returns+'</td><td class="num">'+b.ops+'</td><td class="act"><button type="button" class="ghost" data-bkdl="'+esc(b.slot)+'">Скачать</button>'+(!S.isOwner?'':' <button type="button" class="ghost del" data-bkrs="'+esc(b.slot)+'">Восстановить</button>')+'</td></tr>';});
     h+='</tbody></table></div>';}
   return h+'</div>';
 }
@@ -4562,7 +4562,8 @@ async function init(){
     try{S.me=await user.id();}catch(e){}
     try{const ps=await user.profiles([S.me]);S.myName=(ps[S.me]&&ps[S.me].name)||'';}catch(e){}
     /* писать могут владелец и те, кому он дал роль «Редактор» (правило базы write:admin) */
-    try{const own=await user.isOwner();const ed=await user.canEdit();S.chatMod=own===true;
+    try{const own=await user.isOwner();const ed=await user.canEdit();S.chatMod=own===true;S.isOwner=own===true;
+      if(!S.isOwner){try{const bs=user.sections?await user.sections():null;S.bkMan=!!(bs&&(bs.backup==='edit'||bs.backup===true));}catch(e){}}else S.bkMan=true;
       if(own!==true&&ed!==true){
         let secs=null;try{if(user.sections)secs=await user.sections();}catch(e){}
         S.chatLv={all:(secs&&secs.chatall)||'edit',orders:(secs&&secs.chatord)||'edit',tasks:(secs&&secs.chattask)||'edit'};S.chatMod=!!(secs&&(secs.chatmod==='edit'||secs.chatmod===true));
