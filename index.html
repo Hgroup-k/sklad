@@ -38,9 +38,9 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='28.11 13:01';</script>
-<script src="firebase-config.js?v=9f32bf33"></script>
-<script src="shim.js?v=9f32bf33"></script>
+<script>window.SKLAD_VERSION='30.11 08:42';</script>
+<script src="firebase-config.js?v=892701c7"></script>
+<script src="shim.js?v=892701c7"></script>
 </head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -419,6 +419,7 @@ td.act button{font-size:13px;padding:3px 8px}
 .badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;align-self:start;border:1px solid var(--line);color:var(--muted)}
 .badge.new{color:var(--accent-ink);border-color:var(--accent);background:var(--accent-soft)}
 .badge.part{color:var(--fg);border-color:var(--muted)}
+.partl{display:block;color:#b45309;font-weight:600}.partbox{border:1px solid #f0b46a;background:rgba(240,160,60,.12);border-radius:10px;padding:8px 12px;margin:8px 0}
 .badge.pre{color:#6A3D9A;border-color:#B48CDB;background:rgba(150,100,210,.12)}
 .prebox{border:1px dashed #B48CDB;border-radius:10px;padding:10px 12px;margin:8px 0;background:rgba(150,100,210,.07)}
 .pastebox{border:1px dashed var(--muted);border-radius:10px;padding:10px;margin:8px 0}.pastebox textarea{width:100%;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace}
@@ -590,7 +591,7 @@ const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks',
 const REPORT_TABS=new Set(['report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
 window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
-window.SKLAD_TABS.unshift({k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true});
+window.SKLAD_TABS.unshift({k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true},{k:'chattask',l:'Чат «Задачи»',g:'Сообщения',ed:true,chat:true});
 
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
@@ -599,8 +600,8 @@ const pad=n=>String(n).padStart(2,'0');
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
 const monthStart=()=>todayStr().slice(0,8)+'01';
 const fmtDate=d=>d?d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4):'';
-const r2=x=>Math.round(x*1000)/1000;
-const fmt=x=>{x=r2(x);return x.toLocaleString('ru-RU',{maximumFractionDigits:2});};
+const r2=x=>Math.round(x*10000)/10000;
+const fmt=x=>{x=r2(x);return x.toLocaleString('ru-RU',{maximumFractionDigits:4});};
 const parseQ=s=>{s=String(s||'').replace(/\s/g,'').replace(',','.');const v=Number(s);return isFinite(v)?v:NaN;};
 const ls={get(k,d){try{const v=localStorage.getItem('sklad.'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('sklad.'+k,JSON.stringify(v));}catch(e){}}};
 function numCell(v,cls){v=r2(v||0);if(!v)return '<td class="num zero">–</td>';return '<td class="num'+(v<0?' neg':'')+(cls?' '+cls:'')+'">'+fmt(v)+'</td>';}
@@ -1363,7 +1364,7 @@ function roundArea(c,s,q){
   if(!(q>0))return {q,pcs:0,a};
   if(!(a>0))return {q:r2(q),pcs:0,a};
   const pcs=Math.ceil(q/a-1e-6);
-  return {q:Math.ceil(pcs*a*100-1e-6)/100,pcs,a};
+  return {q:Math.round(pcs*a*10000)/10000,pcs,a};
 }
 /* коробки — материал: при упаковке сами списываются со склада материалов (материал с размером коробки в названии) */
 const BOX_KEY=x=>String(x||'').toLowerCase().replace(/\s+/g,'').replace(/[x×*х]/g,'х').replace(/\./g,',');
@@ -1469,6 +1470,9 @@ function bindChips(root,obj,after){
 
 /* ---- заказы: вычисления ---- */
 function issuedQ(o,i){let t=0;for(const s of o.iss||[])for(const l of s.lines||[])if(l.i===i)t+=Number(l.q)||0;return r2(t);}
+function issLeft(o){return (o.items||[]).map((it,i)=>({it,i,given:issuedQ(o,i),left:Math.max(0,r2((Number(it.q)||0)-issuedQ(o,i)))}));}
+function isPartial(o){return !o.cancel&&(o.iss||[]).length>0&&issLeft(o).some(x=>x.left>1e-9);}
+function leftText(o){return issLeft(o).filter(x=>x.left>1e-9).map(x=>x.it.n+(x.it.s?' '+x.it.s:'')+' — '+fmt(x.left)+' '+unit(x.it.c)).join('; ');}
 function orderStatus(o){
   if(o.cancel)return ['Отменён','muted'];
   if(o.pre)return ['Предзаказ · думает','pre'];
@@ -1583,7 +1587,7 @@ VIEWS.orders={
     const byDue=(a,b)=>(isNow(b)?1:0)-(isNow(a)?1:0)||rk(a)-rk(b)||(b.urgent?1:0)-(a.urgent?1:0)||(a.due||'9').localeCompare(b.due||'9')||(parseInt(a.no,10)||0)-(parseInt(b.no,10)||0);
     const byNew=(a,b)=>(b.d||'').localeCompare(a.d||'')||(parseInt(b.no,10)||0)-(parseInt(a.no,10)||0);
     const row=o=>{const [st,cls]=orderStatus(o);const n=(o.items||[]).length;const g=orderGroup(o);const ds=dueState(o);
-      return '<button type="button" class="rec'+(OV.sel===o.id?' sel':'')+(o.urgent&&g!=='done'&&g!=='cancel'?' urg':'')+(isNow(o)?' nowr':'')+(ds?' due-'+ds.k:'')+'" data-order="'+esc(o.id)+'"><span class="d">№'+esc(o.no)+'</span><span class="t"><div>'+(isNow(o)?NOWB.trim()+' ':'')+(o.urgent?URG.trim()+' ':'')+esc(o.obj||'без объекта')+'</div><small>'+fmtDate(o.d).slice(0,5)+(o.due?' · до '+fmtDate(o.due).slice(0,5):'')+' · '+n+' поз.'+(o.recv?' · '+esc(o.recv.toLowerCase()):'')+'</small></span><span class="bdg"><span class="badge '+cls+'">'+esc(st)+'</span>'+dueBadge(o)+'</span></button>';};
+      return '<button type="button" class="rec'+(OV.sel===o.id?' sel':'')+(o.urgent&&g!=='done'&&g!=='cancel'?' urg':'')+(isNow(o)?' nowr':'')+(ds?' due-'+ds.k:'')+'" data-order="'+esc(o.id)+'"><span class="d">№'+esc(o.no)+'</span><span class="t"><div>'+(isNow(o)?NOWB.trim()+' ':'')+(o.urgent?URG.trim()+' ':'')+esc(o.obj||'без объекта')+'</div><small>'+fmtDate(o.d).slice(0,5)+(o.due?' · до '+fmtDate(o.due).slice(0,5):'')+' · '+n+' поз.'+(o.recv?' · '+esc(o.recv.toLowerCase()):'')+'</small>'+(isPartial(o)?'<small class="partl">📦 выдано частично, осталось: '+esc(leftText(o)).slice(0,90)+'</small>':'')+'</span><span class="bdg"><span class="badge '+cls+'">'+esc(st)+'</span>'+dueBadge(o)+'</span></button>';};
     let html='';
     for(const [g,title] of SEC){const part=list.filter(o=>orderGroup(o)===g).sort(g==='new'||g==='work'||g==='ready'?byDue:byNew);if(!part.length)continue;
       const nl=part.filter(o=>(dueState(o)||{}).k==='late').length,nh=part.filter(o=>(dueState(o)||{}).k==='hot').length;
@@ -1690,6 +1694,7 @@ function renderOrderDetail(){
   const left=(o.items||[]).some((it,i)=>issuedQ(o,i)<(Number(it.q)||0)-1e-9);
   const info=[o.cli?['Клиент',o.cli]:null,['Дата',fmtDate(o.d)],['Выдать до',fmtDate(o.due)],o.work&&o.work.d?['В работе с',fmtDate(o.work.d)]:null,o.ready?['Готов с',fmtDate(o.ready.d)]:null,['Оформил',o.by],['Оплата',o.pay],['Способ выдачи',o.recv+(o.whole?', '+o.whole.toLowerCase():'')],o.recv==='Доставка'?['Адрес',o.addr]:null,['Накладная',o.inv],o.firm?['Фирма',o.firm]:null,o.note?['Примечание',o.note]:null].filter(Boolean);
   let h='<div class="panel"><div class="panel-head"><div><h2>Заказ №'+esc(o.no)+' · '+esc(o.obj)+(isNow(o)?NOWB:'')+(o.urgent?URG:'')+'</h2></div><span class="bdg"><span class="badge '+cls+'">'+esc(st)+'</span>'+dueBadge(o)+'</span></div>'+
+    (isPartial(o)?'<div class="partbox"><b>📦 Заказ выдан частично.</b> Осталось выдать: '+esc(leftText(o))+'</div>':'')+
     (o.pre?'<p class="prebox">🤔 <b>Предзаказ: клиент думает.</b> Он не идёт в производство, на склад и водителю. Когда клиент решит, нажмите «✅ Клиент решил: оформить заказ» и впишите метраж.</p>':'')+
     (OV.justCreated===o.id?'<div class="banner">Заказ сохранён. <button type="button" class="link" data-print="nar">Напечатать наряды</button> для офиса, склада и производства.</div>':'')+
     (OV.issuedNow!=null&&(o.iss||[])[OV.issuedNow]?'<div class="banner">Выдача записана, товар списан со склада. <button type="button" class="primary" style="margin-left:8px;padding:6px 14px;font-size:14px" data-print="act" data-k="'+OV.issuedNow+'">Печать акта выдачи</button></div>':'')+
@@ -1797,7 +1802,7 @@ async function doIssue(o){
     }
   }catch(e){err(dbErr(e)+(done.length?' Часть строк уже списана, она сохранится в заказе.':''));}
   if(done.length){
-    try{await db.doc('orders/'+o.id).update({iss:[...(o.iss||[]),{d,wh:I.wh,at:new Date().toISOString(),lines:done}]});}
+    try{await db.doc('orders/'+o.id).update({iss:[...(o.iss||[]),{d,wh:I.wh,at:new Date().toISOString(),lines:done}],...(o.now?{now:false,nowDone:new Date().toISOString()}:{})});}
     catch(e){err('Списание записано в журнал, но заказ не обновился: '+dbErr(e));issuing=false;return;}
     ls.set('o.wh',I.wh);
     toast('Выдано и списано со склада: '+done.length+' поз.');
@@ -2970,7 +2975,7 @@ function batchWhere(q){const F=batchFlow();const where=new Map();for(const [k,P]
 /* ================= Сообщения ================= */
 /* Общий чат (все, у кого есть доступ), группы (видят только участники) и личные чаты (видят только двое).
    Хранится в базе: chats/{id} и chats/{id}/msgs/{id}; прочитанное — reads/{uid}. Фото и голосовые — внутри сообщения (до ~900 КБ). */
-const FIXED={all:'Общий чат',orders:'Заказы'};
+const FIXED={all:'Общий чат',orders:'Заказы',tasks:'Задачи'};
 function chatLv(id){return id in FIXED?((S.chatLv||{})[id]||'edit'):'edit';}
 const CH={attach:null,pickOrd:false,menu:null,reply:null,edit:null,fwd:null,list:[],sel:null,msgs:[],msgUnsub:null,reads:{},people:null,base:null,form:null,rec:null,emo:false,more:false};
 const EMOJI='😀 😁 😂 🤣 😊 😍 😘 😎 🤔 😐 😴 😢 😭 😡 👍 👎 👌 🙏 👏 💪 🤝 ✌️ 👋 ❤️ 🔥 ⭐ ✅ ❌ ⚠️ ❓ 📦 🚚 🏭 🧱 🪨 🎨 📅 ⏰ 💰 📞 🎉 🍀'.split(' ');
@@ -3214,7 +3219,7 @@ function menuHtml(m){const mine=m.uid===S.me;
   if(m.kind==='del'){const B0=(a,l)=>'<button type="button" class="del" data-cact="'+a+'" data-mid="'+esc(m.id)+'">'+l+'</button>';return '<div class="cmenu">'+B0('hide','🗑 Убрать у себя')+(S.chatMod?B0('wipe','🗑 Удалить без следа'):'')+'</div>';}const c=CH.list.find(x=>x.id===CH.sel)||{id:CH.sel};const w=canWrite(CH.sel);const pinned=pinsOf(c).some(x=>x.id===m.id);
   const B=(a,l,cl)=>'<button type="button" data-cact="'+a+'" data-mid="'+esc(m.id)+'"'+(cl?' class="'+cl+'"':'')+'>'+l+'</button>';
   const my=(m.rx||{})[S.me];
-  return '<div class="cmenu crxpick">'+RX.map(e=>'<button type="button" data-crx="'+e+'" data-mid="'+esc(m.id)+'"'+(my===e?' class="on"':'')+'>'+e+'</button>').join('')+'</div><div class="cmenu">'+(w?B('reply','↩ Ответить'):'')+(!mine&&c.type!=='dm'?B('dm','💬 Ответить лично'):'')+(m.t?B('copy','📋 Копировать'):'')+B('fwd','↪ Переслать')+(m.t||sttGet(m)?B('tr','🌐 Перевести'):'')+
+  return '<div class="cmenu crxpick">'+RX.map(e=>'<button type="button" data-crx="'+e+'" data-mid="'+esc(m.id)+'"'+(my===e?' class="on"':'')+'>'+e+'</button>').join('')+'</div><div class="cmenu">'+(w?B('reply','↩ Ответить'):'')+(!mine&&c.type!=='dm'?B('dm','💬 Ответить лично'):'')+(m.t?B('copy','📋 Копировать'):'')+B('fwd','↪ Переслать')+(m.kind!=='img'&&!m.tkfor?B('mktask','📋 В задачи'):'')+(m.t||sttGet(m)?B('tr','🌐 Перевести'):'')+
     (w?B('pin',pinned?'📌 Открепить':'📌 Закрепить'):'')+(mine&&m.t&&m.kind!=='del'?B('edit','✏️ Изменить'):'')+B('del','🗑 Удалить','del')+'</div>'+
     (CH.delAsk===m.id?'<div class="cmenu"><span class="muted" style="font-size:12.5px;align-self:center">Удалить:</span>'+B('hide','у себя')+((mine||S.chatMod)&&m.kind!=='del'?B('delall','у всех','del'):'')+(S.chatMod?B('wipe','без следа','del'):'')+'</div>':'');}
 /* ---- как в Telegram: поиск по чату и всё медиа чата (фото, видео, файлы, голосовые, ссылки) ---- */
@@ -3273,6 +3278,7 @@ async function msgAction(a,mid){const m=CH.msgs.find(x=>x.id===mid);CH.menu=null
   if(a==='reply'){CH.edit=null;CH.reply={id:m.id,uid:m.uid,t:msgPreview(m)};VIEWS.chat.update();focusIn();return;}
   if(a==='dm'){const from=chatName(CH.list.find(x=>x.id===CH.sel)||{id:CH.sel});const r={uid:m.uid,name:S.names[m.uid]||'',t:msgPreview(m),ch:from};
     try{await openDm(m.uid);CH.edit=null;CH.reply=r;VIEWS.chat.update();focusIn();}catch(x){toast(dbErr(x));}return;}
+  if(a==='mktask'){CH.menu=null;VIEWS.chat.update();tasksFromMsg(m,CH.sel,true);return;}
   if(a==='copy'){try{await navigator.clipboard.writeText(m.t);toast('Текст скопирован');}catch(e){const ta=document.createElement('textarea');ta.value=m.t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Текст скопирован');}catch(_){toast('Не удалось скопировать');}ta.remove();}VIEWS.chat.update();return;}
   if(a==='tr'){CH.menu=null;translateMsg(m.id,m.t||sttGet(m)||'');return;}
   if(a==='fwd'){CH.fwd=m;await loadPeople();CH.form={kind:'fwd'};VIEWS.chat.update();return;}
@@ -3357,13 +3363,48 @@ function chatFormHtml(){const f=CH.form;const ppl=(CH.people||[]).filter(p=>p.ui
     '<label class="fld"><span>Название</span><input type="text" id="cg-name" value="'+esc(f.name||'')+'"'+(f.ro?' disabled':'')+'></label><div class="fld"><span>Участники</span><div class="chips names" id="cg-m">'+ppl.map(p=>'<button type="button" class="chip" data-v="'+esc(p.uid)+'" aria-pressed="'+f.members.includes(p.uid)+'"'+(f.ro?' disabled':'')+'>'+esc(p.name)+'</button>').join('')+'</div></div><p class="err" id="cg-err" hidden></p>'+
     '<div class="actions">'+(f.ro?'':'<button type="button" class="primary" data-cg-save>'+(f.id?'Сохранить':'Создать группу')+'</button>')+(f.id?'<button type="button" class="ghost del" data-cg-leave>Выйти из группы</button>':'')+'</div></div>';
 }
+/* ---- задачи из сообщений: в чате «Задачи» — сами, в других чатах — «⋯ → 📋 В задачи» ---- */
+function chPeople(){const L=[];for(const p of CH.people||[])if(p&&p.name)L.push({to:p.uid,name:String(p.name)});for(const x0 of staff()){const n=typeof x0==='string'?x0:(x0&&(x0.n||x0.name))||'';if(n&&!L.some(x=>x.name.toLowerCase()===n.toLowerCase()))L.push({to:'',name:n});}return L;}
+function tkFindPerson(nm){nm=String(nm||'').trim().toLowerCase().replace(/[.,:!]/g,'');if(!nm)return null;const P=chPeople();
+  let x=P.find(p=>p.name.toLowerCase()===nm);if(x)return x;const w=nm.split(/\s+/)[0];
+  x=P.find(p=>{const a=p.name.toLowerCase().split(/\s+/)[0];const k=Math.max(3,Math.min(a.length,w.length)-2);return a.slice(0,k)===w.slice(0,k);});return x||null;}
+function chDue(txt){const t=String(txt||'').toLowerCase();const d=new Date();if(/послезавтра/.test(t))d.setDate(d.getDate()+2);else if(/завтра/.test(t))d.setDate(d.getDate()+1);else if(!/сегодня/.test(t))return '';return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+/* без сервера: «Женя, привези коробки. Толя — проверь заказ» */
+function tkHeuristic(text){const out=[];for(const sen of String(text).split(/[.!?\n;]+/)){const s=sen.trim();if(!s)continue;const m=/^([А-ЯЁA-Z][а-яёa-z]+)\s*[,:—–-]\s*(.+)$/.exec(s);if(!m)continue;const p=tkFindPerson(m[1]);if(!p)continue;out.push({to:p.name,task:m[2].trim(),due:chDue(m[2])});}return out;}
+async function msgBlob(m,chat){if(m.data)return (await fetch(m.data)).blob();return new Blob(await getParts(chat,m),{type:m.mime||(m.kind==='voice'?'audio/webm':'video/mp4')});}
+async function msgFullText(m,chat){const P=[];if(m.t)P.push(m.t);
+  if(m.kind==='voice'){let t=sttGet(m);if(t==null){try{t=await speechText(await msgBlob(m,chat));STT[m.id]={t};try{localStorage.setItem('sklad-stt-'+m.id,t);}catch(_){}}catch(e){t='';}}if(t)P.push(t);}
+  if(m.kind==='video'||isVidFile(m)){const v=vinfoGet(m.id);let t=v&&v.sp;if(!t){try{t=await speechText(await msgBlob(m,chat));}catch(e){t='';}}if(t)P.push(t);}
+  return P.join('\n').trim();}
+async function tkExtract(text){const names=chPeople().map(p=>p.name);
+  try{const j=await wcallApp('/tasks',{text,names,from:myName(),today:todayStr()});return {list:(j.tasks||[]).filter(x=>x&&String(x.task||'').trim()),ai:true};}
+  catch(e){return {list:tkHeuristic(text),ai:false,err:String(e)};}}
+const TKDONE=new Set();
+async function tasksFromMsg(m,chat,manual){if(TKDONE.has(m.id)&&!manual)return;TKDONE.add(m.id);
+  if(manual)toast('Ищем поручения в сообщении…');
+  const text=await msgFullText(m,chat);if(!text){if(manual)toast('В сообщении нет текста или слов, задачи не найдены.');return;}
+  const r=await tkExtract(text);
+  if(!r.list.length){if(manual)toast('Поручений в сообщении не нашёл.'+(r.ai?'':' (ИИ на сервере ещё не включён: обновите воркер в Cloudflare)'));return;}
+  await loadPeople();const now=new Date().toISOString();const made=[];
+  for(let k=0;k<r.list.length;k++){const x=r.list[k];const p=tkFindPerson(x.to);const id=('chat_'+m.id+'_'+k).slice(0,140);
+    try{const ex=await rawdb.doc('tasks/'+id).get();if(ex.exists)continue;}catch(_){}
+    const to=p&&p.to?p.to:(p?'':S.me);const toName=p?p.name:myName();const due=/^\d{4}-\d{2}-\d{2}$/.test(String(x.due||''))?x.due:chDue(x.task);
+    const t=String(x.task).trim().replace(/^./,c=>c.toUpperCase()).slice(0,200);
+    const d='Из чата «'+(FIXED[chat]||chatName(CH.list.find(c=>c.id===chat))||'')+'», '+(S.names[m.uid]||'')+': '+text.slice(0,400)+(p?'':'\nКому — не понятно, проверьте.');
+    const doc={t,d,to,toName,watch:tkWatch(to,toName),due,ord:null,upd:now,st:'new',by:S.me,at:now,cm:[],auto:'chat',akey:'chat:'+m.id,src:{chat,msg:m.id}};
+    try{await rawdb.doc('tasks/'+id).set(doc);made.push(doc);tkNotify(doc,id,true);}catch(e){toast('Задачу не удалось поставить: '+dbErr(e));}}
+  if(!made.length)return;
+  const txt='📋 Поставлены задачи:\n'+made.map(x=>'• '+(x.toName||'?')+': '+x.t+(x.due?' (до '+fmtDate(x.due)+')':'')).join('\n');
+  try{await rawdb.collection('chats/'+chat+'/msgs').add({uid:S.me,at:new Date().toISOString(),kind:'text',t:txt,tkfor:m.id,re:{uid:m.uid,t:String(m.t||msgPreview(m)).slice(0,120),id:m.id}});}catch(_){}
+  toast('Поставлено задач: '+made.length);}
 async function chatSend(msg,to){
   const id=to||CH.sel;if(!id)return;const now=new Date().toISOString();
   const m={uid:S.me,at:now,kind:msg.kind||'text',t:msg.t||''};if(msg.data)m.data=msg.data;
   if(msg.fw)m.fw=msg.fw;if(msg.ord)m.ord=msg.ord;if(msg.tr)m.tr=msg.tr;if(msg.file)Object.assign(m,msg.file);if(m.kind==='voice'&&!m.tr)delete m.tr;
   else if(!to&&id==='orders'&&CH.attach){m.ord={id:String(CH.attach.id||''),no:String(CH.attach.no||''),obj:String(CH.attach.obj||'')};}
   const rp=!to&&CH.reply;if(rp){m.re={uid:rp.uid,t:String(rp.t||'')};if(rp.id)m.re.id=rp.id;if(rp.ch)m.re.ch=rp.ch;if(rp.name)m.re.name=rp.name;}
-  await rawdb.collection('chats/'+id+'/msgs').add(m);
+  const mref=await rawdb.collection('chats/'+id+'/msgs').add(m);
+  if(id==='tasks'&&!m.tkfor)setTimeout(()=>tasksFromMsg({id:mref.id,...m},id,false),400);
   if(rp)CH.reply=null;
   if((m.ord&&!to)||rp){if(!to)CH.attach=null;try{VIEWS.chat.update();}catch(e){}}
   const prev=msg.kind==='file'?'📄 '+(m.name||'Файл'):msg.kind==='img'?'📷 Фото':msg.kind==='voice'?'🎤 Голосовое':msg.kind==='video'?'🎬 Видео':'';
@@ -3839,6 +3880,7 @@ function dTable(items,cols){
   if(!items.length)h+='<tr><td colspan="'+(3+cols.length)+'" class="l">Нет строк</td></tr>';
   return h+'</tbody></table>';
 }
+function partNote(o){return isPartial(o)?'<div class="dstate dpart">⚠ ЗАКАЗ ВЫДАН ЧАСТИЧНО. Осталось выдать: '+esc(leftText(o))+'.</div>':'';}
 const qU=(q,it)=>q===''||q==null?'':'<b>'+fmt(q)+'</b> <small>'+esc(unit(it.c))+'</small>';
 const BOX='<span class="dbox"></span>';
 function dSign(a,b){return '<div class="dsign"><div><i></i><span>'+esc(a)+'</span></div>'+(b?'<div><i></i><span>'+esc(b)+'</span></div>':'')+'</div>';}
@@ -3857,10 +3899,10 @@ function orderPages(o,kind,k,p){
   if(kind==='nar'){
     pages.push(wrapDoc('nar',dHead('nar','Наряд на заказ','офис',o.no,'от',fmtDate(o.d)).replace('</span></div>',"</span>"+urgMark(o)+'</div>')+
       dInfo([['Клиент / объект',o.obj,2,1],['Выдать до',fmtDate(o.due),0,1],['Оформил',o.by],['Оплата',o.pay],['Накладная',o.inv],['Получение',recv,2],o.firm?['Фирма',o.firm]:null,wInfo,o.recv==='Доставка'?['Адрес доставки',o.addr,3]:null,o.note?['Примечание',o.note,3]:null])+
-      dTable(items,[qcol,pcol,['Отметка',()=>BOX,'b']])+dFoot()));
+      dTable(items,[qcol,...(isPartial(o)?[['Осталось',(it,i)=>{const l=r2(it.q-issuedQ(o,i));return l>1e-9?qU(l,it):'выдано';},'q']]:[]),pcol,['Отметка',()=>BOX,'b']])+partNote(o)+dFoot()));
     pages.push(wrapDoc('wh',dHead('wh','Наряд на сборку','склад',o.no,'выдать до',fmtDate(o.due)).replace('</span></div>',"</span>"+urgMark(o)+'</div>')+
       dInfo([['Клиент / объект',o.obj,2,1],['Получение',recv],wInfo,o.recv==='Доставка'?['Адрес доставки',o.addr,3]:null,o.note?['Примечание',o.note,3]:null])+
-      dTable(items,[qcol,pcol,['Собрано',()=>BOX,'b']])+dSign('Собрал')+dFoot()));
+      dTable(items,[qcol,...(isPartial(o)?[['Осталось',(it,i)=>{const l=r2(it.q-issuedQ(o,i));return l>1e-9?qU(l,it):'выдано';},'q']]:[]),pcol,['Собрано',()=>BOX,'b']])+partNote(o)+dSign('Собрал')+dFoot()));
     for(const pp of ['p11','p9']){const its=items.filter(it=>prodOf(it.c)===pp);if(its.length)pages.push(prodPage(its,pp));}
   }else{
     const s=(o.iss||[])[k];if(!s)return pages;
@@ -3868,11 +3910,12 @@ function orderPages(o,kind,k,p){
     const upto={};for(let j=0;j<=k;j++)for(const l of (o.iss[j].lines||[]))upto[l.i]=(upto[l.i]||0)+l.q;
     const idx=Object.keys(got).map(Number).sort((a,b)=>a-b);
     const rows=idx.map(i=>({...items[i],given:got[i],left:Math.max(0,r2(items[i].q-(upto[i]||0)))}));
+    items.forEach((it,i)=>{if(!(i in got)&&r2(it.q-(upto[i]||0))>1e-9)rows.push({...it,given:0,left:r2(it.q-(upto[i]||0))});});
     const anyLeft=items.some((it,i)=>r2(it.q-(upto[i]||0))>1e-9);
     const body=dInfo([['Клиент / объект',o.obj,2,1],['Со склада',s.wh],['Получение',recv],['Накладная',o.inv],o.firm?['Фирма',o.firm]:null,o.note?['Примечание',o.note,3]:null])+
       dTable(rows,[['Выдано',it=>qU(it.given,it),'q'],['Плиток',it=>{const p=dPcs(it,it.given);return p?p+' шт.':'';},'p'],['Осталось',it=>it.left?fmt(it.left):'—','p']])+
-      '<div class="dstate">'+(anyLeft?'Выдано частично: остаток по заказу в колонке «Осталось».':'Заказ выдан полностью.')+'</div>'+dSign('Выдал','Получил, претензий нет');
-    for(const t of ['офис','склад','клиент'])pages.push(wrapDoc('act',dHead('act','Акт выдачи товара',t,o.no,'выдано',fmtDate(s.d))+body+dFoot()));
+      '<div class="dstate'+(anyLeft?' dpart':'')+'">'+(anyLeft?'⚠ ЗАКАЗ ВЫДАН ЧАСТИЧНО. Осталось выдать: '+esc(rows.filter(x=>x.left>1e-9).map(x=>x.n+(x.s?' '+x.s:'')+' — '+fmt(x.left)+' '+unit(x.c)).join('; '))+'.':'Заказ выдан полностью.')+'</div>'+dSign('Выдал','Получил, претензий нет');
+    for(const t of ['офис','склад','клиент'])pages.push(wrapDoc('act',dHead('act','Акт выдачи товара'+(anyLeft?' (частичная выдача)':''),t,o.no,'выдано',fmtDate(s.d))+body+dFoot()));
   }
   return pages;
 }
@@ -3897,7 +3940,7 @@ const PRINT_CSS='@page{size:A6 landscape;margin:4mm 5mm}.ppage{font-family:Calib
   '.dt .n{width:6mm;color:#777}.dt .l{text-align:left}.dt td.q{white-space:nowrap;font-size:10pt}.dt td.q small{font-size:7pt;color:#555}.dt .p{white-space:nowrap;color:#333}.dt .b{width:16mm}'+
   '.dt2{color:#555}.dcat{font-size:6.5pt;color:#777;text-transform:uppercase;letter-spacing:.04em}.dex{font-size:6.5pt;font-weight:700;text-transform:uppercase;color:#a33;border:.25mm solid #a33;border-radius:1mm;padding:0 1mm}'+
   '.dbox{display:inline-block;width:4mm;height:4mm;border:.35mm solid #333;border-radius:.6mm;vertical-align:middle}'+
-  '.dstate{margin-top:1.5mm;font-size:8pt;font-weight:700}'+
+  '.dstate{margin-top:1.5mm;font-size:8pt;font-weight:700}.dstate.dpart{border:.4mm solid #111;padding:1.5mm 2mm;font-size:9pt}'+
   '.dsign{display:flex;gap:8mm;margin-top:6mm}.dsign div{flex:1}.dsign i{display:block;border-bottom:.3mm solid #111;height:5mm}.dsign span{font-size:7pt;color:#555}'+
   '.dfoot{margin-top:2mm;font-size:6.5pt;color:#888;text-align:right}'+
   '@page a4{size:A4 portrait;margin:12mm 12mm 14mm}.ppage.a4{page:a4;font-size:10.5pt}.ppage.a4 .dtitle{font-size:18pt}.ppage.a4 .dcopy{font-size:8.5pt}.ppage.a4 .dt th{font-size:8.5pt;padding:2mm}.ppage.a4 .dt td{padding:2.2mm 2mm}.ppage.a4 .dt td.q{font-size:12pt}.ppage.a4 .dcat{font-size:7.5pt}.ppage.a4 .dbox{width:5mm;height:5mm}.ppage.a4 .dsign{margin-top:12mm}.ppage.a4 .dsign span,.ppage.a4 .dfoot{font-size:8.5pt}';
@@ -4201,7 +4244,7 @@ async function init(){
     try{const own=await user.isOwner();const ed=await user.canEdit();S.chatMod=own===true;
       if(own!==true&&ed!==true){
         let secs=null;try{if(user.sections)secs=await user.sections();}catch(e){}
-        S.chatLv={all:(secs&&secs.chatall)||'edit',orders:(secs&&secs.chatord)||'edit'};S.chatMod=!!(secs&&(secs.chatmod==='edit'||secs.chatmod===true));
+        S.chatLv={all:(secs&&secs.chatall)||'edit',orders:(secs&&secs.chatord)||'edit',tasks:(secs&&secs.chattask)||'edit'};S.chatMod=!!(secs&&(secs.chatmod==='edit'||secs.chatmod===true));
         S.can={full:false};
         /* уровни по разделам: 'edit' | 'view' | 'none' (true = edit, для старых записей) */
         for(const k of TABKEYS){let l=secs?(k in secs?secs[k]:secs[OLD_SEC[k]]):'view';if(l===true)l='edit';

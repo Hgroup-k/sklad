@@ -102,7 +102,7 @@ async function notify(tok,me,q){
   if(q.kind==='msg'){
     go='chat';
     const sender=await getDoc(tok,'people/'+me.user_id);const name=(sender&&sender.name)||'';
-    if(q.chat==='all'){targets=await listCol(tok,'push');title='Общий чат';body=(name?name+': ':'')+body;}
+    if(q.chat==='all'||q.chat==='tasks'){targets=await listCol(tok,'push');title=q.chat==='tasks'?'Чат «Задачи»':'Общий чат';body=(name?name+': ':'')+body;}
     else{const c=await getDoc(tok,'chats/'+q.chat);if(!c||!(c.members||[]).includes(me.user_id))return 0;
       if(c.type==='dm'){title=name||'Сообщение';}else{title=c.name||'Группа';body=(name?name+': ':'')+body;}
       for(const u of c.members){const d=await getDoc(tok,'push/'+u);if(d)targets.push({id:u,...d});}}
@@ -135,6 +135,24 @@ async function stt(env,q){
   if(!r||typeof r.text!=='string')return {error:'ai_failed',detail:err.slice(0,300)};
   return {ok:true,text:r.text.trim().slice(0,4000)};
 }
+/* задачи из сообщения: кому и что поручили (ИИ Workers AI, бесплатно до дневного лимита) */
+async function tasks(env,q){
+  if(!env.AI)return {error:'no_ai'};
+  const names=(Array.isArray(q.names)?q.names:[]).slice(0,80).map(x=>String(x).slice(0,40));
+  const text=String(q.text||'').slice(0,6000);if(!text.trim())return {ok:true,tasks:[]};
+  const sys='Ты помощник руководителя на производстве. Из сообщения выпиши поручения сотрудникам (кому что сделать). '+
+    'Сотрудники: '+names.join(', ')+'. Автор сообщения: '+String(q.from||'').slice(0,40)+'. Сегодня '+String(q.today||'')+'. '+
+    'Ответь ТОЛЬКО JSON-массивом без пояснений: [{"to":"имя сотрудника точно как в списке, или пустая строка","task":"что сделать, коротко, в повелительной форме","due":"YYYY-MM-DD или пустая строка"}]. '+
+    'Если сказано «завтра», «в пятницу» и т.п. — посчитай дату. Если поручений нет — верни []. Ничего не придумывай.';
+  let err='';
+  for(const model of ['@cf/meta/llama-3.3-70b-instruct-fp8-fast','@cf/meta/llama-3.1-8b-instruct-fast','@cf/meta/llama-3.1-8b-instruct']){
+    try{const r=await env.AI.run(model,{messages:[{role:'system',content:sys},{role:'user',content:text}],max_tokens:700,temperature:0.1});
+      let v=r&&r.response;if(Array.isArray(v))return {ok:true,tasks:v.slice(0,20)};v=String(v||'');
+      const m=/\[[\s\S]*\]/.exec(v);if(!m){if(/^\s*\[\s*\]\s*$/.test(v)||!v.trim())return {ok:true,tasks:[]};err+=model+': no json | ';continue;}
+      const a=JSON.parse(m[0]);if(Array.isArray(a))return {ok:true,tasks:a.slice(0,20)};}
+    catch(e){err+=model+': '+String(e&&e.message||e)+' | ';}}
+  return {error:'ai_failed',detail:err.slice(0,500)};
+}
 /* описание видео по кадрам (картинка 2×2, кадры по порядку). Пробуем несколько бесплатных моделей Workers AI по очереди */
 async function vis(env,q){
   if(!env.AI)return {error:'no_ai'};
@@ -156,7 +174,7 @@ export default {async fetch(req,env){env=env||{};
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
   const u=new URL(req.url);
   if(req.method==='GET')return new Response('Сервер уведомлений склада работает.',{headers:{...cors,'content-type':'text/plain; charset=utf-8'}});
-  if(req.method!=='POST'||!['/notify','/code','/verify','/stt','/vis'].includes(u.pathname))return new Response('not found',{status:404,headers:cors});
+  if(req.method!=='POST'||!['/notify','/code','/verify','/stt','/vis','/tasks'].includes(u.pathname))return new Response('not found',{status:404,headers:cors});
   const tok=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/,'');const me=await claims(tok);
   if(!me)return new Response(JSON.stringify({error:'no_auth'}),{status:401,headers:cors});
   let q={};try{q=await req.json();}catch(e){}
@@ -164,7 +182,7 @@ export default {async fetch(req,env){env=env||{};
     let res;try{res=u.pathname==='/code'?await sendCode(env,me):await verifyCode(env,me,String(q.code||''));}catch(e){res={error:'server',detail:String(e&&e.message||e)};}
     return new Response(JSON.stringify(res),{status:res.ok?200:400,headers:{...cors,'content-type':'application/json'}});
   }
-  if(u.pathname==='/stt'||u.pathname==='/vis'){let res;try{res=u.pathname==='/stt'?await stt(env,q):await vis(env,q);}catch(e){res={error:'server',detail:String(e&&e.message||e)};}
+  if(u.pathname==='/stt'||u.pathname==='/vis'||u.pathname==='/tasks'){let res;try{res=u.pathname==='/stt'?await stt(env,q):u.pathname==='/tasks'?await tasks(env,q):await vis(env,q);}catch(e){res={error:'server',detail:String(e&&e.message||e)};}
     return new Response(JSON.stringify(res),{status:res.ok?200:400,headers:{...cors,'content-type':'application/json'}});}
   const n=await notify(tok,me,q);
   return new Response(JSON.stringify({sent:n}),{headers:{...cors,'content-type':'application/json'}});

@@ -42,8 +42,8 @@ service cloud.firestore {
         && (resource == null || resource.data.uid == request.auth.uid);
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
-    function fx(i) { return i == 'all' || i == 'orders'; }
-    function fk(i) { return i == 'all' ? 'chatall' : 'chatord'; }
+    function fx(i) { return i == 'all' || i == 'orders' || i == 'tasks'; }
+    function fk(i) { return i == 'all' ? 'chatall' : i == 'tasks' ? 'chattask' : 'chatord'; }
     function clv(s) { return isFull() ? 'edit' : isViewer() ? 'view' : custom() ? perms()[email()].get(s, 'edit') : 'none'; }
     function chatBoss(id) { return !fx(id) && (get(/databases/$(database)/documents/chats/$(id)).data.by == me()
       || (get(/databases/$(database)/documents/chats/$(id)).data.type == 'dm' && me() in get(/databases/$(database)/documents/chats/$(id)).data.members)); }
@@ -81,7 +81,8 @@ service cloud.firestore {
         || me() in resource.data.get('watch', []));
       allow create: if (canEdit('tasks') || (canEdit('mops') && request.resource.data.get('auto', '') == 'opyt')
           || ((canEdit('mops') || canEdit('buy')) && request.resource.data.get('auto', '') == 'buy')
-          || (canEdit('orders') && request.resource.data.get('auto', '') == 'dlv'))
+          || (canEdit('orders') && request.resource.data.get('auto', '') == 'dlv')
+          || (anyAccess() && request.resource.data.get('auto', '') == 'chat'))
         && request.resource.data.by == me();
       allow update: if canEdit('tasks') || (signedIn() && resource.data.to == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'cm', 'upd']));
