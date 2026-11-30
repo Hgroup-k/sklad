@@ -2,7 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function acc() { return get(/databases/$(database)/documents/access/main).data; }
-    function signedIn() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
+    function signedIn() { return request.auth != null && request.auth.token.email != null && (request.auth.token.email_verified == true
+      || request.auth.token.email.lower() in acc().get('noverify', [])); }
     function me() { return request.auth != null ? request.auth.uid : ''; }
     function email() { return request.auth.token.email.lower(); }
     function isOwner() { return signedIn() && email() == acc().owner; }

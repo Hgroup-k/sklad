@@ -166,7 +166,7 @@ async function claimName(u,name){
 function showVerifyLink(u){
   const k='sa.linkAt.'+u.uid;let last=0;try{last=+localStorage.getItem(k)||0;}catch(e){}
   if(Date.now()-last>60000){u.sendEmailVerification().then(()=>{try{localStorage.setItem(k,String(Date.now()));}catch(e){}}).catch(()=>{});}
-  const g=gate('<h2>Подтвердите почту</h2><p>На почту <b>'+esc(u.email)+'</b> отправлено письмо. Откройте его и нажмите ссылку (если письма нет, проверьте папку «Спам»). Потом вернитесь сюда и нажмите «Я подтвердил».</p>'+
+  const g=gate('<h2>Подтвердите почту</h2><p>На почту <b>'+esc(u.email)+'</b> отправлено письмо. Откройте его и нажмите ссылку (если письма нет, проверьте папку «Спам»). Потом вернитесь сюда и нажмите «Я подтвердил».</p><p class="muted" style="font-size:13px">Письмо так и не пришло (часто бывает с mail.ru и yandex)? Попросите владельца нажать «Пустить без письма» у вашего имени в «Доступе» и дать вам доступ. Программа откроется сама.</p>'+
     '<p class="err" id="ag-err" hidden></p><div style="display:grid;gap:8px"><button type="button" class="primary" id="ag-ok">Я подтвердил</button><button type="button" class="ghost" id="ag-again">Отправить письмо ещё раз</button><button type="button" class="link" id="ag-out">Выйти</button></div>');
   const err=m=>{const e=g.querySelector('#ag-err');e.textContent=m||'';e.hidden=!m;};
   g.querySelector('#ag-ok').onclick=async()=>{try{await u.reload();if(auth.currentUser.emailVerified){window.__justCreated=true;await auth.signOut();}else err('Почта ещё не подтверждена. Нажмите ссылку в письме.');}catch(x){err(aerr(x));}};
@@ -220,7 +220,13 @@ auth.onAuthStateChanged(async u=>{
   me=u;const email=lower(u.email);
   const isGoogle=(u.providerData||[]).some(p=>p.providerId==='google.com');
   try{await u.reload();u=auth.currentUser||u;}catch(e){}
-  if(!u.emailVerified){showVerify(u);return;}
+  if(!u.emailVerified){
+    /* почта не подтверждена: пускаем, только если владелец нажал «Пустить без письма» (access/main.noverify) */
+    let ok=false;try{const s0=await ACC.get({source:'server'});ok=s0.exists&&(s0.data().noverify||[]).includes(email);}catch(e){}
+    if(!ok){fs.doc('people/'+u.uid).set({nv:true},{merge:true}).catch(()=>{});showVerify(u);
+      clearInterval(window.__nvT);window.__nvT=setInterval(async()=>{try{await u.getIdToken(true);const s1=await ACC.get({source:'server'});if(s1.exists&&(s1.data().noverify||[]).includes(email))location.reload();}catch(e){}},15000);
+      return;}
+  }else fs.doc('people/'+u.uid).set({nv:false},{merge:true}).catch(()=>{});
   /* аккаунт удалён владельцем: удаляем учётную запись полностью и не пускаем */
   try{const ks=await KICK.get({source:'server'});const kd=ks.exists?ks.data():{};if(kd.del&&kd.del[email]){await selfDestruct(u);return;}}catch(e){}
   gate('<h2>Общий учёт</h2><p>Загрузка…</p>');
@@ -395,7 +401,8 @@ const OPENG=new Set();
 function secGroups(){const out=[];for(const x of SEC()){const g=x[4]||'Другое';let G=out.find(y=>y[0]===g);if(!G){G=[g,[]];out.push(G);}G[1].push(x);}return out;}
 /* общее значение раздела: none / view / edit (у пунктов «только просмотр» edit = view) / mix */
 function grpVal(p,items){const v=items.map(([k])=>p[k]||'none');if(v.every(x=>x==='none'))return 'none';if(v.every(x=>x==='view'))return 'view';if(items.every(([k,,,ed])=>(p[k]||'none')===(ed?'edit':'view')))return 'edit';return 'mix';}
-async function loadPeople(){try{const q=await fs.collection('people').get();PEOPLE={};q.forEach(d=>{const x=d.data();if(x.email&&x.uname)PEOPLE[lower(x.email)]=x.name||'';});}catch(e){}}
+let NV=new Set();
+async function loadPeople(){try{const q=await fs.collection('people').get();PEOPLE={};NV=new Set();q.forEach(d=>{const x=d.data();if(x.email&&x.uname){PEOPLE[lower(x.email)]=x.name||'';if(x.nv)NV.add(lower(x.email));}});}catch(e){}}
 function allNone(){const p={};SEC().forEach(([k])=>p[k]='none');return p;}
 function pendingList(){const P=people(access||{});const own=lower((access||{}).owner);return Object.keys(PEOPLE).filter(e=>e!==own&&!P.has(e));}
 async function openAccessFresh(){await loadPeople();openAccess();}
@@ -407,7 +414,7 @@ function openAccess(){
   d.innerHTML='<div class="ag-card" style="max-width:560px;text-align:left"><div class="panel-head" style="margin-bottom:8px"><h2>Доступ</h2><span><button type="button" class="ghost sa-b" id="sa-accs">👥 Аккаунты: выход и удаление</button> <button type="button" class="link" id="sa-x">Закрыть</button></span></div>'+
     '<p class="muted" style="margin:0 0 12px;font-size:13px">Версия программы: '+esc(window.SKLAD_VERSION||'')+'. Владелец: <b>'+esc(PEOPLE[lower(a.owner)]||a.owner)+'</b>. Каждый сам создаёт аккаунт (имя пользователя и пароль). Новые аккаунты стоят первыми и ничего не видят, пока вы не дадите права. Нажмите на человека, чтобы открыть его права. Проще всего выбрать <b>Роль</b> (Офис, Мастер, Рабочий, Кладовщик, Водитель…) или «как у сотрудника» — все галочки поставятся сами. Можно и по разделам: справа у раздела выберите <b>Полный</b>, <b>Просмотр</b> или <b>Нет доступа</b> — сразу для всех его вкладок. <b>Вручную…</b> или стрелочка ▸ раскрывают раздел, и каждую вкладку можно настроить отдельно. Изменения сохраняются сразу.</p>'+
     '<div class="sa-gbox" style="padding:10px 12px;margin:0 0 14px"><b style="font-size:13px">🔗 Ссылка для нового сотрудника</b><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><input type="text" id="sa-link" readonly value="https://hgroup-k.github.io/sklad/" style="flex:1;min-width:200px" onclick="this.select()"><button type="button" class="primary sa-b" id="sa-cp">📋 Скопировать</button></div><p class="muted" style="font-size:12px;margin:6px 0 0">Отправьте её сотруднику (Viber, WhatsApp, Telegram). Он открывает ссылку, нажимает «Создать аккаунт», вписывает почту, имя и пароль. Потом он появится здесь сверху как «новый», и вы выбираете ему Роль.</p></div>'+
-    (rows.length?rows.map(([e,p,isNew])=>'<details class="sa-person'+(isNew?' sa-new':'')+'" data-sa-d="'+esc(e)+'"'+(OPEN.has(e)?' open':'')+'><summary class="sa-ph"><span style="min-width:0"><b>'+esc(PEOPLE[e]||'ещё не создал аккаунт')+'</b> '+(isNew?'<span class="cbadge" style="background:#d97706">новый, без доступа</span> ':'')+'<span class="muted" style="font-size:12px;word-break:break-all">'+esc(e)+(isNew?'':' · '+summary(p))+'</span></span>'+(isNew?'':'<button type="button" class="ghost del sa-b" data-sa-rm="'+esc(e)+'" style="margin-left:auto">Убрать</button>')+'</summary>'+
+    (rows.length?rows.map(([e,p,isNew])=>'<details class="sa-person'+(isNew?' sa-new':'')+'" data-sa-d="'+esc(e)+'"'+(OPEN.has(e)?' open':'')+'><summary class="sa-ph"><span style="min-width:0"><b>'+esc(PEOPLE[e]||'ещё не создал аккаунт')+'</b> '+(isNew?'<span class="cbadge" style="background:#d97706">новый, без доступа</span> ':'')+((NV.has(e)||isNew)&&!(a.noverify||[]).includes(e)?(NV.has(e)?'<span class="cbadge" style="background:#b91c1c">почта не подтверждена</span> ':'')+'<button type="button" class="ghost sa-b" data-sa-nv="'+esc(e)+'">✅ Пустить без письма</button> ':'')+'<span class="muted" style="font-size:12px;word-break:break-all">'+esc(e)+(isNew?'':' · '+summary(p))+'</span></span>'+(isNew?'':'<button type="button" class="ghost del sa-b" data-sa-rm="'+esc(e)+'" style="margin-left:auto">Убрать</button>')+'</summary>'+
       '<div class="sa-gh" style="margin-bottom:4px"><b style="font-size:13px">Роль</b><select data-sa-role="'+esc(e)+'" style="max-width:300px"><option value="">'+(presetIdOf(p)?'':'своя настройка (по разделам ниже)')+'</option>'+ROLES.map(([id,n])=>'<option value="'+id+'"'+(presetIdOf(p)===id?' selected':'')+'>'+esc(n)+'</option>').join('')+'<optgroup label="Как у сотрудника">'+[...P.keys()].filter(x=>x!==e).map(x=>'<option value="as:'+esc(x)+'">как у '+esc(PEOPLE[x]||x)+'</option>').join('')+'</optgroup></select></div>'+
       secGroups().map(([g,items])=>{const adm=/^Администратор/.test(g);let gv=grpVal(p,items);if(adm&&(gv==='edit'||gv==='view'))gv='mix';const gk=e+'|'+g;const op=OPENG.has(gk)||(adm&&gv==='mix');const anyEd=items.some(x=>x[3]);
         return '<div class="sa-gbox'+(op?' open':'')+'" data-sa-gk="'+esc(gk)+'"><div class="sa-gh"><button type="button" class="sa-arr" data-sa-tg="'+esc(gk)+'">'+(op?'▾':'▸')+' '+esc(g)+' <small class="muted">('+items.length+')</small></button><select data-sa-g="'+esc(e)+'" data-g="'+esc(g)+'">'+
@@ -440,6 +447,8 @@ function openAccess(){
     const pr=PRESET[$('sa-role').value];const p={};SEC().forEach(([k,,,ed])=>{const l=k==='chatmod'||k==='tasks'||k==='kick'?'none':isChat(k)&&$('sa-role').value!=='view'?'edit':pr(k);p[k]=l==='edit'&&!ed?'view':l;});
     const P2=people(access);P2.set(e,p);save(P2);};
   d.querySelectorAll('[data-sa-d]').forEach(x=>x.addEventListener('toggle',()=>{if(x.open)OPEN.add(x.dataset.saD);else OPEN.delete(x.dataset.saD);}));
+  d.querySelectorAll('[data-sa-nv]').forEach(b=>b.onclick=async ev=>{ev.preventDefault();ev.stopPropagation();const e=b.dataset.saNv;const nv=[...new Set([...(access.noverify||[]),e])];
+    try{await ACC.update({noverify:nv});access={...access,noverify:nv};OPEN.add(e);openAccess();}catch(x){err('Не удалось сохранить: '+(x.code||x.message)+'. Возможно, в Firebase ещё старые правила базы.');}});
   d.querySelectorAll('[data-sa-rm]').forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='Точно?';return;}const P2=people(access);P2.delete(b.dataset.saRm);save(P2);});
   d.querySelectorAll('[data-sa-tg]').forEach(b=>b.onclick=ev=>{ev.preventDefault();const k=b.dataset.saTg;const box=b.closest('.sa-gbox');const op=!OPENG.has(k);if(op)OPENG.add(k);else OPENG.delete(k);box.classList.toggle('open',op);box.querySelector('.sa-gb').hidden=!op;b.firstChild.textContent=(op?'▾':'▸')+' '+b.firstChild.textContent.slice(2);});
   d.querySelectorAll('[data-sa-g]').forEach(c=>c.onchange=()=>{const e=c.dataset.saG,g=c.dataset.g;const gk=e+'|'+g;
