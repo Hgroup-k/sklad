@@ -489,7 +489,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
   <section class="view" id="v-period" hidden><div class="filters" id="period-f"></div><div id="period-b"></div></section>
   <section class="view" id="v-sizes" hidden><div class="filters" id="sizes-f"></div><div id="sizes-b"></div></section>
   <section class="view" id="v-months" hidden><div class="filters" id="months-f"></div><div id="months-b"></div></section>
-  <section class="view" id="v-plan" hidden><div class="filters" id="plan-f"></div><div id="plan-b"></div></section>
+  <section class="view" id="v-plan" hidden><div class="filters" id="plan-f"></div><div id="plan-b"></div></section><section class="view" id="v-plan11" hidden><div class="filters" id="plan11-f"></div><div id="plan11-b"></div></section><section class="view" id="v-plan9" hidden><div class="filters" id="plan9-f"></div><div id="plan9-b"></div></section>
   <section class="view" id="v-catalog" hidden><div id="catalog-b"></div></section>
   <section class="view" id="v-home" hidden><div id="home-b"></div></section>
   <section class="view" id="v-tasks" hidden><div id="tasks-b"></div></section>
@@ -558,8 +558,8 @@ const GROUPS={prod:'Произведено',in:'Прочий приход',ship:
 const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 const START_Y=2026, START_M=1;
 const TABS=[['home','Главная','home'],['help','Инструкция','home'],['tasks','Задачи','tasks'],['orders','Заказы','office'],['returns','Возвраты','office'],['clients','Клиенты и долги','office'],['mrep','Отчёт за месяц','office'],
-  ['porders','Заказы в работе','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['dry11','Сушка','p11'],['demold11','Распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],['mrep11','Отчёт за месяц','p11'],
-  ['porders9','Заказы в работе','p9'],['cast9','Заливка','p9'],['dry9','Сушка','p9'],['demold9','Распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],['mrep9','Отчёт за месяц','p9'],
+  ['porders','Заказы в работе','p11'],['plan11','План','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['dry11','Сушка','p11'],['demold11','Распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],['mrep11','Отчёт за месяц','p11'],
+  ['porders9','Заказы в работе','p9'],['plan9','План','p9'],['cast9','Заливка','p9'],['dry9','Сушка','p9'],['demold9','Распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],['mrep9','Отчёт за месяц','p9'],
   ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['period','За период','store'],['sizes','По размерам','store'],['months','По месяцам','store'],['plan','План','store'],['report','Сводка','store'],['mrepS','Отчёт за месяц','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['mrepM','Отчёт за месяц','mat'],['qc','Формы качества','qc'],['labels','Этикетки','lab'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['reps','Все отчёты','rep'],['chat','Сообщения','chat']];
 const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['qc','Качество'],['lab','Этикетки'],['rep','Отчёты'],['ref','Справочник']];
 const REPORT_TABS=new Set(['mrep','mrep11','mrep9','mrepS','mrepM','reps','log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
@@ -1145,20 +1145,21 @@ VIEWS.months={
 
 /* План */
 const planAdd={c:'',n:'',s:'',q:''};
-VIEWS.plan={
+let PLANK='plan';
+const PLAN_V={
   controls(){
     const f=S.f.plan;
-    $('plan-f').innerHTML=selField('plan-mode','Показать',[['all','Весь план'],['orders','Только заказы']],f.mode)+selField('plan-pr','Производство',[['','Все'],['p11','Производство 11'],['p9','Производство 9']],f.pr||'')+selField('plan-c','Категория',catOptions(true),f.c)+checkField('plan-only','Только то, что нужно сделать',f.only)+checkField('plan-noRes','Не считать отложенное в остатке',f.noRes);
-    bindFilters('plan','plan-f',k=>{if(k==='mode')PSEL.clear();});
+    $(PLANK+'-f').innerHTML=selField('plan-mode','Показать',[['all','Весь план'],['orders','Только заказы']],f.mode)+selField('plan-pr','Производство',[['','Все'],['p11','Производство 11'],['p9','Производство 9']],f.pr||'')+selField('plan-c','Категория',catOptions(true),f.c)+checkField('plan-only','Только то, что нужно сделать',f.only)+checkField('plan-noRes','Не считать отложенное в остатке',f.noRes);
+    bindFilters('plan',PLANK+'-f',k=>{if(k==='mode')PSEL.clear();});
   },
   update(){
-    if(!S.catalog){$('plan-b').innerHTML=noData();return;}
+    if(!S.catalog){$(PLANK+'-b').innerHTML=noData();return;}
     const f=S.f.plan;
     const rows=(S.plan&&S.plan.rows)||[];
     const bal=new Map();const d=todayStr();
     const fin=new Set(FINISHED());
     for(const o of allOps()){if(o.d>d)continue;for(const e of effects(o)){if(!fin.has(e.wh))continue;if(f.noRes&&RESERVED.has(e.st))continue;const k=e.c+'\u0001'+e.n+'\u0001'+e.s;bal.set(k,(bal.get(k)||0)+e.q);}}
-    if(f.mode==='orders'){$('plan-b').innerHTML=planByOrders(bal,f);return;}
+    if(f.mode==='orders'){$(PLANK+'-b').innerHTML=planByOrders(bal,f);return;}
     const dm=orderDemand();const seen=new Set();
     let list=rows.map((r,i)=>{const k=r.c+'\u0001'+r.n+'\u0001'+(r.s||'');seen.add(k);const b=r2(bal.get(k)||0);const od=dm.get(k);const oq=od?od.q:0;return {...r,i,b,oq,nos:od?od.nos:[],ex:od&&od.ex,todo:Math.max(0,r2((Number(r.q)||0)+oq-b))};});
     for(const [k,od] of dm){if(seen.has(k))continue;const b=r2(bal.get(k)||0);const todo=Math.max(0,r2(od.q-b));if(todo<=0&&!od.ex)continue;list.push({c:od.c,n:od.n,s:od.s,q:0,i:-1,b,oq:od.q,nos:od.nos,ex:od.ex,todo});}
@@ -1167,7 +1168,7 @@ VIEWS.plan={
     if(f.pr)list=list.filter(r=>prodOf(r.c)===f.pr);
     if(f.only)list=list.filter(r=>r.todo>0);
     let h='';
-    if(!RO('plan')){
+    if(!RO(PLANK)){
       const ac=planAdd.c&&cats().includes(planAdd.c)?planAdd.c:'';
       h+='<div class="panel" style="margin-bottom:14px"><div class="filters" id="plan-add" style="margin:0">'+
         selField('pa-c','Категория',[['','—'],...cats()],ac)+selField('pa-n','Наименование',[['','—'],...(ac?cat(ac).names:[])],planAdd.n)+
@@ -1178,23 +1179,23 @@ VIEWS.plan={
     if(!list.length)h+='<div class="panel empty">'+(rows.length?'По этим условиям строк нет.':'План пока пустой.')+'</div>';
     else{
       S.planPrint=[];
-      h+=planPrintBar()+'<div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" data-psel-all aria-label="Выбрать все"></th><th>Наименование</th><th>Размер</th><th>Категория</th><th class="num">План</th><th class="num">Под заказы</th><th class="num">Остаток сейчас</th><th class="num">Сделать</th><th>Ед.</th>'+(RO('plan')?'':'<th></th>')+'</tr></thead><tbody>';
+      h+=planPrintBar()+'<div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" data-psel-all aria-label="Выбрать все"></th><th>Наименование</th><th>Размер</th><th>Категория</th><th class="num">План</th><th class="num">Под заказы</th><th class="num">Остаток сейчас</th><th class="num">Сделать</th><th>Ед.</th>'+(RO(PLANK)?'':'<th></th>')+'</tr></thead><tbody>';
       for(const r of list){
         const auto=r.i<0;const pk='a|'+r.c+'|'+r.n+'|'+(r.s||'');
         S.planPrint.push({key:pk,it:{c:r.c,n:r.n,s:r.s||'',ex:r.ex},make:r.todo,for:r.nos&&r.nos.length?'заказы № '+r.nos.join(', '):'на склад'});
         h+='<tr>'+'<td><input type="checkbox" data-psel="'+esc(pk)+'"'+(PSEL.has(pk)?' checked':'')+' aria-label="Выбрать для печати"></td>'+'<td>'+esc(r.n)+(r.ex?EXB:'')+'</td><td>'+esc(r.s)+'</td><td class="muted">'+esc(r.c)+'</td>'+
-          (RO('plan')||auto?numCell(r.q):'<td class="num"><input class="plan-q" data-pi="'+r.i+'" inputmode="decimal" value="'+esc(String(r.q).replace('.',','))+'"></td>')+
+          (RO(PLANK)||auto?numCell(r.q):'<td class="num"><input class="plan-q" data-pi="'+r.i+'" inputmode="decimal" value="'+esc(String(r.q).replace('.',','))+'"></td>')+
           (r.oq?'<td class="num">'+fmt(r.oq)+'<br><small class="muted">№ '+r.nos.map(esc).join(', ')+'</small></td>':numCell(0))+
           numCell(r.b)+numCell(r.todo,'b')+'<td class="muted">'+esc(unit(r.c))+'</td>'+
-          (RO('plan')?'':auto?'<td class="muted" style="font-size:12px">из заказов</td>':'<td class="act"><button type="button" class="ghost del" data-pdel="'+r.i+'">Убрать</button></td>')+'</tr>';
+          (RO(PLANK)?'':auto?'<td class="muted" style="font-size:12px">из заказов</td>':'<td class="act"><button type="button" class="ghost del" data-pdel="'+r.i+'">Убрать</button></td>')+'</tr>';
       }
       const tq=list.reduce((a,r)=>a+(Number(r.q)||0),0),tt=list.reduce((a,r)=>a+r.todo,0);
-      if(f.c)h+='<tr class="tot"><td colspan="4">Итого</td>'+numCell(tq)+numCell(list.reduce((a,r)=>a+(r.oq||0),0))+numCell(list.reduce((a,r)=>a+r.b,0))+numCell(tt)+'<td class="muted">'+esc(unit(f.c))+'</td>'+(RO('plan')?'':'<td></td>')+'</tr>';
+      if(f.c)h+='<tr class="tot"><td colspan="4">Итого</td>'+numCell(tq)+numCell(list.reduce((a,r)=>a+(r.oq||0),0))+numCell(list.reduce((a,r)=>a+r.b,0))+numCell(tt)+'<td class="muted">'+esc(unit(f.c))+'</td>'+(RO(PLANK)?'':'<td></td>')+'</tr>';
       h+='</tbody></table></div><p class="note">«Сделать» = план + ещё не выданное по заказам − готовая продукция на складах (не меньше нуля). Строки «из заказов» добавляются сами, когда товара по заказу не хватает, и уходят, когда заказ выдан или отменён. План меняется прямо в таблице и сохраняется для всех.</p>';
     }
     const active=document.activeElement&&document.activeElement.classList.contains('plan-q')?document.activeElement.dataset.pi:null;
     if(active!==null)return; // don't redraw under the cursor
-    $('plan-b').innerHTML=pselAll(h);
+    $(PLANK+'-b').innerHTML=pselAll(h);
     const pa=$('plan-add');
     if(pa){
       pa.onchange=e=>{const t=e.target;if(t.id==='pa-c'){planAdd.c=t.value;planAdd.n='';planAdd.s='';this.update();}else if(t.id==='pa-n')planAdd.n=t.value;else if(t.id==='pa-s')planAdd.s=t.value;};
@@ -1213,6 +1214,11 @@ VIEWS.plan={
     }
   }
 };
+VIEWS.plan={controls(){PLANK='plan';PLAN_V.controls();},update(){PLANK='plan';PLAN_V.update();}};
+/* тот же план внутри производства: только строки этого производства */
+function planIn(p){const k=p==='p9'?'plan9':'plan11';const run=fn=>{PLANK=k;const keep=S.f.plan.pr;S.f.plan.pr=p;try{fn();}finally{S.f.plan.pr=keep;}};
+  return {controls(){run(()=>PLAN_V.controls());const x=$(k+'-f')&&$(k+'-f').querySelector('[data-k="pr"]');if(x){const l=x.closest('.fld');if(l)l.remove();}},update(){run(()=>PLAN_V.update());}};}
+VIEWS.plan11=planIn('p11');VIEWS.plan9=planIn('p9');
 /* печать плана */
 const PSEL=new Set();
 function pselAll(h){const a=S.planPrint||[];return a.length&&a.every(r=>PSEL.has(r.key))?h.replace('data-psel-all','data-psel-all checked'):h;}
@@ -1264,7 +1270,7 @@ function planByOrders(bal,f){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-plan-order]');if(!b)return;go('orders');openOrder(b.dataset.planOrder);});
 async function savePlan(rows){
-  if(!db||RO('plan'))return false;
+  if(!db||RO(PLANK))return false;
   try{await db.doc('config/plan').set({rows});return true;}catch(e){toast('Не удалось сохранить план');return false;}
 }
 document.addEventListener('change',async e=>{
@@ -4540,7 +4546,7 @@ function subscribe(){
   },e=>{S.err=e.code;render();});
   subscribeOrders();
   subscribeMats();subscribeQc();subscribeClients();subscribePreps();setTimeout(fileBackupAuto,15000);
-  if(tabOk('plan'))db.doc('config/plan').onSnapshot(s=>{S.plan=s.exists?s.data():null;render();},e=>{S.err=e.code;render();});
+  if(tabOk('plan')||tabOk('plan11')||tabOk('plan9'))db.doc('config/plan').onSnapshot(s=>{S.plan=s.exists?s.data():null;render();},e=>{S.err=e.code;render();});
   setTimeout(()=>{if(S.pending.size||!S.catalog)setSync(S.pending.size?'данные загружаются дольше обычного, проверьте интернет':'');setTimeout(()=>setSync(''),8000);},10000);
   // midnight rollover: start watching the new month
   setInterval(()=>{const m=todayStr().slice(0,7);if(opsReadable()&&!S.watched.has(m))watchMonth(m,true);},60000);
