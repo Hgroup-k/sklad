@@ -3461,7 +3461,9 @@ function chatPinned(c){return !!((CH.reads&&CH.reads.cpins)||{})[c.id];}
 function chatsShown(){const P=(CH.reads&&CH.reads.cpins)||{};const L=CH.list.filter(c=>CH.showClosed?chatClosed(c):!chatClosed(c)||c.id===CH.sel);
   return L.sort((a,b)=>((P[b.id]||'')>(P[a.id]||'')?1:(P[b.id]||'')<(P[a.id]||'')?-1:0)||0);}
 function chatCanDelAll(c){return !FIXED[c.id]&&(c.type==='dm'||c.by===S.me);}
+function chatCanClearAll(c){return S.chatMod||chatCanDelAll(c);}
 function chatMenuHtml(c){const B=(a,l,cl)=>'<button type="button" data-chact="'+a+'" data-chid="'+esc(c.id)+'"'+(cl?' class="'+cl+'"':'')+'>'+l+'</button>';
+  if(CH.chClr===c.id)return '<div class="cmenu chmenu"><span class="muted" style="font-size:12.5px;align-self:center">Очистить историю:</span>'+B('clrme','у себя')+B('clrall',c.type==='dm'?'у обоих':'у всех','del')+B('x','Отмена')+'</div>';
   if(CH.chDel===c.id)return '<div class="cmenu chmenu"><span class="muted" style="font-size:12.5px;align-self:center">Удалить чат:</span>'+B('delme','у себя','del')+(chatCanDelAll(c)?B('delall',c.type==='dm'?'у обоих':'для всех','del'):'')+B('x','Отмена')+'</div>';
   return '<div class="cmenu chmenu">'+B('pin',chatPinned(c)?'📌 Открепить':'📌 Закрепить')+B('clear','🧹 Очистить историю')+(chatClosed(c)?B('open','📂 Вернуть в список'):B('close','📁 Закрыть чат'))+
     (c.type==='group'&&c.by!==S.me?B('leave','🚪 Выйти из группы','del'):'')+(!FIXED[c.id]?B('del','🗑 Удалить чат','del'):'')+'</div>';}
@@ -3474,8 +3476,14 @@ async function wipeChat(id){/* сначала сообщения и файлы, 
 function chatGone(id){CH.list=CH.list.filter(x=>x.id!==id);if(CH.extra)delete CH.extra[id];if(CH.sel===id){if(CH.msgUnsub){CH.msgUnsub();CH.msgUnsub=null;}CH.sel=null;CH.msgs=[];CH.mobList=true;}}
 async function chatAction(a,id){const c=CH.list.find(x=>x.id===id)||{id};const now=new Date().toISOString();CH.chMenu=null;
   try{
-    if(a==='x'){CH.chDel=null;}
+    if(a==='x'){CH.chDel=null;CH.chClr=null;}
     else if(a==='pin')await readsSet('cpins',id,chatPinned(c)?null:now);
+    else if(a==='clear'&&chatCanClearAll(c)){CH.chClr=id;CH.chMenu=id;}
+    else if(a==='clrme'){CH.chClr=null;await readsSet('cleared',id,now);toast('История очищена у вас');}
+    else if(a==='clrall'){if(!sure(c.type==='dm'?'Очистить переписку у обоих? Сообщения и файлы удалятся навсегда.':'Очистить историю чата у всех? Сообщения и файлы удалятся навсегда у всех участников.')){CH.chMenu=id;return;}CH.chClr=null;toast('Очищаем…');
+      let n=0;for(const col of ['msgs','files']){for(;;){const q=await rawdb.collection('chats/'+id+'/'+col).limit(200).get();if(q.empty)break;await Promise.all(q.docs.map(d=>d.ref.delete()));n+=q.size;if(q.size<200)break;}}
+      try{await rawdb.doc('chats/'+id).update({last:null});}catch(_){}
+      if(CH.sel===id)CH.msgs=[];toast('История очищена у всех ('+n+')');}
     else if(a==='clear'){if(!sure('Очистить историю этого чата у вас? У других сообщения останутся.')){CH.chMenu=id;return;}await readsSet('cleared',id,now);toast('История очищена');}
     else if(a==='close'){await readsSet('closed',id,now);if(CH.sel===id){CH.mobList=true;}toast('Чат закрыт. Он вернётся, когда придёт новое сообщение, или в «Закрытые чаты»');}
     else if(a==='open')await readsSet('closed',id,null);
