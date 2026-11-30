@@ -115,6 +115,10 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stage', 'work', 'ready', 'prod']);
       allow update: if canEdit('sorders')
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sk']);
+      allow update: if canEdit('clients')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pays', 'paid']);
+      allow update: if canEdit('returns')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['total']);
     }
     match /returns/{id} {
       allow read: if canView('returns');
@@ -128,7 +132,9 @@ service cloud.firestore {
         || (canEdit('returns') && request.resource.data.get('ret', '') != '' && request.resource.data.op == 'ret');
       allow update: if opsEdit()
         || (canEdit('orders') && resource.data.get('order', '') != '' && request.resource.data.get('order', '') == resource.data.order && request.resource.data.op == 'ship')
-        || (canEdit('returns') && resource.data.get('ret', '') != '' && request.resource.data.get('ret', '') == resource.data.ret && request.resource.data.op == 'ret');
+        || (canEdit('returns') && resource.data.get('ret', '') != '' && request.resource.data.get('ret', '') == resource.data.ret && request.resource.data.op == 'ret')
+        || ((canView('sbrep') || canEdit('orders')) && resource.data.op == 'ship'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v', 'vAt']));
       allow delete: if opsEdit()
         || (canEdit('orders') && resource.data.get('order', '') != '')
         || (canEdit('returns') && resource.data.get('ret', '') != '');

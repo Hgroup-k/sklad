@@ -39,11 +39,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='30.11 14:25';</script>
-<script src="firebase-config.js?v=1dd8d12c"></script>
-<script src="shim.js?v=1dd8d12c"></script>
+<script>window.SKLAD_VERSION='30.11 14:29';</script>
+<script src="firebase-config.js?v=94fe3f65"></script>
+<script src="shim.js?v=94fe3f65"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='1dd8d12c',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='94fe3f65',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -676,7 +676,9 @@ function effects(o){
   return [{...base,wh:o.wh||'',st:o.st||'',q:d.sign*q,g:d.g}];
 }
 const DIMS=['c','n','s','wh','sort','st','sb'];
-function match(e,f){for(const k of DIMS){if(f[k]&&e[k]!==f[k])return false;}return true;}
+function match(e,f){for(const k of DIMS){if(!f[k])continue;if(k==='sb'&&sbStart()){if(sbOfWh(e.wh)!==f.sb)return false;continue;}if(e[k]!==f[k])return false;}return true;}
+/* после включения учёта С/Б: Б/С определяется складом (склад 1 = Б, остальные = С) */
+function sbOfWh(w){return STORE.includes(w)&&/ 1$/.test(w)?'Б':'С';}
 /* passing effects; move pairs that land in the same row/cell are netted out of flows */
 function passing(o,f,keyFn){
   const ef=effects(o).filter(e=>match(e,f));
@@ -1038,7 +1040,7 @@ function stockView(K,FW){return {
         if(!match(e,flt))continue;
         const k=keyOf(e.c,e.n,e.s);
         let r=map.get(k);if(!r){r={c:e.c,n:e.n,s:e.s,v:{},t:0};map.set(k,r);}
-        if(by!=='none'){const cv=e[by]||'';colSet.add(cv);r.v[cv]=(r.v[cv]||0)+e.q;}
+        if(by!=='none'){const cv=by==='sb'&&sbStart()?sbOfWh(e.wh):e[by]||'';colSet.add(cv);r.v[cv]=(r.v[cv]||0)+e.q;}
         r.t+=e.q;
       }
     }
@@ -1953,7 +1955,7 @@ async function doIssue(o){
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-unissue]');if(!b)return;
-  if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='Точно отменить?';return;}
+  if(!b.classList.contains('confirm')){b.classList.add('confirm');const o0=curOrder();const s0=o0&&(o0.iss||[])[Number(b.dataset.unissue)];const past=s0&&sbStart()&&String(s0.d).slice(0,7)<todayStr().slice(0,7)&&tabOk('sbrep');b.textContent=past?'Точно отменить? Изменится отчёт С/Б за '+ymName(String(s0.d).slice(0,7)):'Точно отменить?';return;}
   const o=curOrder();if(!o)return;const k=Number(b.dataset.unissue);const s=(o.iss||[])[k];if(!s)return;
   try{for(const l of s.lines||[])if(l.ref)await delOpRef(l.ref);const iss=[...o.iss];iss.splice(k,1);await db.doc('orders/'+o.id).update({iss});toast('Выдача отменена, остаток вернулся');}
   catch(e){toast(dbErr(e));}
@@ -1975,7 +1977,7 @@ const sbK=(c,n,s,sort)=>[c,n,s||'',sort||''].join('|');
 function balNoSb(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||(skip&&o.id===skip))continue;for(const e of effects(o))if(['c','n','s','wh','sort','st'].every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
 let SBX={k:'',r:null};
 function sbCalc(){const st=sbStart();if(!st)return null;const ops=allOps().filter(o=>o.d>=st);
-  const ck=st+'#'+JSON.stringify(SBC().d0||[])+'#'+ops.length+'#'+ops.map(o=>o.id+(o.q||'')+(o.v||'')+(o.vd||'')+(o.vAt||'')+o.d+(o.wh||'')+(o.to||'')).join(',');
+  const ck=st+'#'+JSON.stringify(SBC().d0||[])+'#'+(S.opsVer||0)+'#'+ops.length;
   if(SBX.k===ck)return SBX.r;
   const M={},debt=new Map(),dinfo=new Map(),adj=[];
   const row=(ym,o)=>{const k=sbK(o.c,o.n,o.s,o.sort);const m=M[ym]||(M[ym]=new Map());let r=m.get(k);if(!r){r={c:o.c,n:o.n,s:o.s||'',sort:o.sort||'',sB:0,sC:0,sU:0,pB:0,pC:0,rB:0,rC:0};m.set(k,r);}return r;};
@@ -1983,9 +1985,14 @@ function sbCalc(){const st=sbStart();if(!st)return null;const ops=allOps().filte
   for(const x of SBC().d0||[])dAdd(x,r2((Number(x.q)||0)-(Number(x.cl)||0)));
   const ed=o=>o.vAt&&String(o.vAt).slice(0,7)>String(o.d).slice(0,7)?o.vAt:o.d;const unk=[];
   const ev=ops.slice().sort((a,b)=>String(ed(a)).localeCompare(String(ed(b)))||String(a.at||'').localeCompare(String(b.at||'')));
-  for(const o of ev){const q=Number(o.q)||0;if(!(q>0))continue;const ym=String(ed(o)).slice(0,7);
+  for(const o of ev){const q=Number(o.q)||0;const ym=String(ed(o)).slice(0,7);
+    /* переучёт на складе: излишек/недостача видны в отчёте отдельной строкой */
+    if(o.op==='inv'&&isStoreWH(o.wh)&&o.cnt!=null&&Math.abs(q)>1e-9){adj.push({ym,d:o.d,kind:q>0?6:7,q:Math.abs(q),c:o.c,n:o.n,s:o.s||'',sort:o.sort||'',amo:'',note:'по '+whVar(o.wh),wh:o.wh});continue;}
+    if(!(q>0))continue;
     const prod=(r,v)=>{if(v==='Б'){r.pB+=q;r.rB+=q;}else{r.pC+=q;r.rC+=q;}};
     if(o.op==='move'&&isStoreWH(o.to)&&!isStoreWH(o.wh)){prod(row(ym,o),o.vd?'С':(o.v||whVar(o.to)));if(o.vd)dAdd(o,-q);continue;}
+    /* перемещение склад 1 ↔ склад 2: товар переписывается между Б и С */
+    if(o.op==='move'&&isStoreWH(o.wh)&&isStoreWH(o.to)){const a=whVar(o.wh),b=whVar(o.to);if(a!==b){const r=row(ym,o);if(b==='Б'){r.pB+=q;r.pC-=q;}else{r.pB-=q;r.pC+=q;}adj.push({ym,d:o.d,kind:b==='Б'?4:5,q,c:o.c,n:o.n,s:o.s||'',sort:o.sort||'',amo:o.amo||'',note:o.note||'',wh:o.wh+' → '+o.to});}if(o.vd)dAdd(o,-q);continue;}
     if(o.op==='move'){if(o.vd)dAdd(o,-q);continue;}
     if(o.op==='prod'&&isStoreWH(o.wh)){prod(row(ym,o),o.v||whVar(o.wh));continue;}
     if(o.op==='ret'){const r=row(ym,o);const v=o.v||whVar(o.wh);if(v==='?')r.sU-=q;else if(v==='Б')r.sB-=q;else r.sC-=q;continue;}
@@ -2018,7 +2025,7 @@ function sbTable(rows,v){const L=rows.filter(r=>Math.abs(v==='Б'?r.sB:r.sC)>1e-
     for(const r of R){const sv=r2(v==='Б'?r.sB:r.sC),pv=r2(v==='Б'?r.pB:r.pC);ts+=sv;tp+=pv;h+='<tr><td>'+esc(r.n)+'</td><td>'+esc(r.s)+'</td><td>'+esc(r.sort)+'</td><td class="num">'+fmt(sv)+'</td><td class="num'+(pv<0?' neg':'')+'">'+fmt(pv)+'</td><td class="muted">'+esc(unit(c))+'</td></tr>';}
     h+='<tr class="tot"><td colspan="3">Итого '+esc(c.toLowerCase())+'</td><td class="num">'+fmt(r2(ts))+'</td><td class="num">'+fmt(r2(tp))+'</td><td class="muted">'+esc(unit(c))+'</td></tr>';}
   return h+'</tbody></table></div>';}
-const SB_KIND={1:'Продано по Б со склада С → переписано на Б',2:'Продано по С со склада Б (по Б сделано в этом месяце) → переписано на С',3:'Продано по С со склада Б (сделано раньше) → долг перед складом Б'};
+const SB_KIND={1:'Продано по Б со склада С → переписано на Б',2:'Продано по С со склада Б (по Б сделано в этом месяце) → переписано на С',3:'Продано по С со склада Б (сделано раньше) → долг перед складом Б',4:'Перемещено со склада 2 на склад 1 → переписано С на Б',5:'Перемещено со склада 1 на склад 2 → переписано Б на С',6:'Переучёт: излишек (не производство)',7:'Переучёт: недостача'};
 function sbReport(ym){const R=sbCalc();const rows=[...((R.M[ym])||new Map()).values()];const A=R.adj.filter(a=>a.ym===ym);
   const U=rows.filter(r=>Math.abs(r.sU)>1e-9);
   return {rows,A,R,html:'<h3>Б — '+esc(ymName(ym))+'</h3>'+sbTable(rows,'Б')+'<h3 style="margin-top:14px">С — '+esc(ymName(ym))+'</h3>'+sbTable(rows,'С')+(U.length?'<h3 style="margin-top:14px">Не указано (ещё не решили, по Б или по С)</h3><div class="tbl-wrap"><table class="sbt"><thead><tr><th>Вид</th><th>Размер</th><th>Сорт</th><th class="num">Продано</th><th>Ед.</th></tr></thead><tbody>'+U.map(r=>'<tr><td>'+esc(r.n)+'</td><td>'+esc(r.s)+'</td><td>'+esc(r.sort)+'</td><td class="num">'+fmt(r2(r.sU))+'</td><td class="muted">'+esc(unit(r.c))+'</td></tr>').join('')+'</tbody></table></div>':'')};}
@@ -2194,6 +2201,15 @@ async function saveReturn(ev){
   }catch(e){err(dbErr(e));}
   finally{rSaving=false;const b=$('r-save');if(b)b.disabled=false;}
 }
+/* возврат товара → уменьшить сумму заказа (переплата станет авансом клиента) */
+function retOrder(r){return allOrd().find(x=>x.id===r.oid)||(r.no?allOrd().find(x=>String(x.no)===String(r.no)):null);}
+function retValue(r,o){let v=0;(r.items||[]).forEach((it,i)=>{const q=r.acc?accQ(r,i):0;if(!(q>0))return;const k=(o.items||[]).findIndex(z=>z.c===it.c&&z.n===it.n&&(z.s||'')===(it.s||''));const pr=k>=0&&o.prices?Number(o.prices[k]):NaN;if(pr>0)v+=pr*q;});return r2(v);}
+function retTotHtml(r){if(!r.acc)return '';if(r.totAdj)return '<p class="note">Сумма заказа уменьшена на '+money(r.totAdj.s)+' ('+fmtDate(r.totAdj.d)+').</p>';const o=retOrder(r);if(!o||!(Number(o.total)>0)||RO('orders'))return '';const v=retValue(r,o);
+  return '<p style="margin:8px 0 0"><button type="button" class="ghost" data-ret-tot="'+esc(r.id)+'">💰 Уменьшить сумму заказа №'+esc(o.no)+(v>0?' на '+money(v):'')+'</button> <small class="muted">если клиенту возвращают деньги или засчитывают в аванс</small></p>';}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ret-tot]');if(!b)return;const r=S.returns.find(x=>x.id===b.dataset.retTot);if(!r)return;const o=retOrder(r);if(!o)return;
+  const v0=retValue(r,o);const a=await askVal('На сколько уменьшить сумму заказа №'+o.no+', лей?',v0>0?String(v0).replace('.',','):'');if(a==null)return;const x=parseQ(a);if(!(x>0)){toast('Впишите сумму числом');return;}
+  const nt=Math.max(0,r2((Number(o.total)||0)-x));
+  try{await db.doc('orders/'+o.id).update({total:nt});await db.doc('returns/'+r.id).update({totAdj:{s:r2(x),d:todayStr(),by:myName()}});toast('Сумма заказа теперь '+money(nt)+(paidSum(o)>nt?'. Переплата '+money(r2(paidSum(o)-nt))+' — аванс клиента':''));}catch(z){toast(dbErr(z));}});
 function renderReturnDetail(){
   const r=curRet();if(!r){if(RV.pending===RV.sel){$('returns-d').innerHTML='<div class="panel empty">Сохраняем…</div>';return;}RV.mode='list';VIEWS.returns.update();return;}
   const [st,cls]=retStatus(r);const ro=RO('returns');
@@ -2204,7 +2220,7 @@ function renderReturnDetail(){
     '<div class="actions" style="margin-top:14px"><button type="button" class="ghost" data-rprint>Печать бланков возврата</button>'+
     (!ro&&!r.acc?'<button type="button" class="primary" id="r-acc">Принять на склад</button><button type="button" class="ghost" id="r-edit">Изменить</button><button type="button" class="ghost del" id="r-del">Удалить</button>':'')+
     (!ro&&r.acc?'<button type="button" class="ghost del" id="r-unacc">Отменить приёмку</button>':'')+'</div>'+
-    (r.acc?'<p class="note">Принятое записано в журнал склада как «Возврат от клиента».</p>':'')+'</div>';
+    (r.acc?'<p class="note">Принятое записано в журнал склада как «Возврат от клиента».</p>':'')+retTotHtml(r)+'</div>';
   $('returns-d').innerHTML=h;
   const on=(id,fn)=>{const b=$(id);if(b)b.onclick=fn;};
   on('r-edit',()=>{RV.draft={...JSON.parse(JSON.stringify(r)),items:(r.items||[]).map(it=>({...it,q:String(it.q).replace('.',',')}))};RV.mode='edit';renderReturnEditor();});
@@ -2216,6 +2232,10 @@ function renderReturnDetail(){
 function startAccept(r){
   RV.mode='acc';
   RV.acc={wh:WH_OUT.includes(ls.get('o.wh',''))?ls.get('o.wh',''):WH_OUT[0],lines:(r.items||[]).map((it,i)=>({i,q:String(it.q).replace('.',','),sort:REQ.has(it.c)?ls.get('sort','Первый'):'',st:REQ.has(it.c)?(it.ex?'Эксклюзив':ls.get('st','Новая технология')):'',sb:''}))};
+  /* С/Б возврата по умолчанию — как товар продавали (по выдачам этого заказа) */
+  {const o=allOrd().find(x=>x.id===r.oid)||(r.no?allOrd().find(x=>String(x.no)===String(r.no)):null);
+    if(o)for(const l of RV.acc.lines){const it=r.items[l.i];const vs=new Set();for(const s_ of o.iss||[])for(const z of s_.lines||[]){const oi=(o.items||[])[z.i];if(oi&&oi.c===it.c&&oi.n===it.n&&(oi.s||'')===(it.s||'')&&(z.sb==='Б'||z.sb==='С'))vs.add(z.sb);}
+      if(vs.size===1)l.sb=[...vs][0];}}
   renderAccept(r);
 }
 function renderAccept(r){
@@ -2226,7 +2246,7 @@ function renderAccept(r){
     h+='<div class="iline" data-l="'+l.i+'"><div class="iname"><b>'+esc(it.n)+'</b>'+(it.s?' · '+esc(it.s):'')+'<br><small class="muted">заявлено '+fmt(it.q)+' '+esc(unit(it.c))+'</small></div>'+
       '<label class="fld"><span>Принято, '+esc(unit(it.c))+'</span><input data-li="q" inputmode="decimal" value="'+esc(l.q)+'"></label>'+
       (req?'<label class="fld"><span>Сорт</span><select data-li="sort">'+oc(SORTS,l.sort).map(s=>opt(s,s,l.sort)).join('')+'</select></label><label class="fld"><span>Состояние</span><select data-li="st">'+oc(STATES,l.st).map(s=>opt(s,s,l.st)).join('')+'</select></label>':'<span></span><span></span>')+
-      '<label class="fld"><span>С/Б</span><select data-li="sb">'+opt('','—',l.sb)+oc(SBS,l.sb).map(s=>opt(s,s,l.sb)).join('')+'</select></label></div>';}
+      '<label class="fld"><span>'+(sbStart()?'Возврат по (как продавали)':'С/Б')+'</span><select data-li="sb">'+opt('',sbStart()?'по складу приёмки':'—',l.sb)+oc(SBS,l.sb).map(s=>opt(s,s,l.sb)).join('')+'</select></label></div>';}
   h+='</div><p class="err" id="a-err" hidden></p><div class="actions"><button type="submit" class="primary" id="a-save">Принять на склад</button></div></form></div>';
   $('returns-d').innerHTML=h;
   const f=$('a-form');
@@ -3179,10 +3199,11 @@ document.addEventListener('change',e=>{if(e.target.id==='rp-from'){RP.from=e.tar
 /* ================= Полная резервная копия файлом: раз в день ================= */
 async function fullBackupData(){
   const strip=o=>{const c={...o};delete c.m;return c;};const ops={};for(const m in S.monthOps)if(S.monthOps[m].length)ops[m]=S.monthOps[m].map(strip);
-  const col=async p=>{try{const q=await rawdb.collection(p).get();return q.docs.map(d=>({id:d.id,...d.data()}));}catch(e){return null;}};
-  const doc=async p=>{try{const s=await rawdb.doc(p).get();return s.exists?s.data():null;}catch(e){return null;}};
+  const miss=[];const NM={tasks:'задачи',matops:'журнал материалов',buy:'закупки',qc:'формы качества',clients:'клиенты','config/mats':'материалы','config/taskSees':'кто видит задачи'};
+  const col=async p=>{try{const q=await rawdb.collection(p).get();return q.docs.map(d=>({id:d.id,...d.data()}));}catch(e){miss.push(NM[p]||p);return null;}};
+  const doc=async p=>{try{const s=await rawdb.doc(p).get();return s.exists?s.data():null;}catch(e){miss.push(NM[p]||p);return null;}};
   const [tasks,matops,buy,qc,clients,mats,taskSees]=await Promise.all([col('tasks'),col('matops'),col('buy'),col('qc'),col('clients'),doc('config/mats'),doc('config/taskSees')]);
-  return {v:2,at:new Date().toISOString(),catalog:S.catalog,plan:S.plan||null,lists:S.lists||null,orders:allOrd().map(o=>({...o})),returns:S.returns.map(r=>({...r})),ops,tasks,matops,buy,qc,clients,mats,taskSees};}
+  return {v:2,at:new Date().toISOString(),catalog:S.catalog,plan:S.plan||null,lists:S.lists||null,orders:allOrd().map(o=>({...o})),returns:S.returns.map(r=>({...r})),ops,tasks,matops,buy,qc,clients,mats,taskSees,miss};}
 /* та же копия в Excel: каждая таблица — отдельный лист (для просмотра; восстанавливается из .json) */
 function loadXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok();sc.onerror=()=>no(new Error('xlsx'));document.head.appendChild(sc);});}
 const XL_H={no:'№',d:'Дата',cli:'Клиент',firm:'Фирма',obj:'Объект',addr:'Адрес',phone:'Телефон',n:'Наименование',s:'Размер',q:'Количество',pcs:'Штук',c:'Категория',u:'Ед.',wh:'Склад',to:'Куда',st:'Состояние',sort:'Сорт',note:'Примечание',name:'Кто',who:'Кто делал',at:'Создано',upd:'Изменено',pay:'Оплата',total:'Сумма',paid:'Оплачено',due:'Срок',t:'Текст',type:'Тип',party:'Партия',batch:'Партия',f:'Форма',dec:'Решение',toName:'Кому',min:'Мин. запас',g:'Группа',inv:'Накладная',by:'Автор (код)',id:'Код записи'};
@@ -3213,7 +3234,7 @@ async function bkWrite(h,name,data){const fh=await h.getFileHandle(name,{create:
 function bkBar(msg){let d=document.getElementById('bkbar');if(!msg){if(d)d.remove();return;}if(!d){d=document.createElement('div');d.id='bkbar';d.className='askbar';document.body.appendChild(d);}
   d.innerHTML='<span>'+msg+'</span><button type="button" class="primary" data-bkfile>Сохранить копию</button><button type="button" class="ghost" data-bkbar-x>Позже</button>';}
 document.addEventListener('click',e=>{if(e.target.closest('[data-bkbar-x]'))bkBar('');if(e.target.closest('[data-bkdir]'))bkDirPick();if(e.target.closest('[data-bkdir-x]'))bkDirClear();});
-async function fileBackup(manual){if(!dl||!rawdb)return;try{const snap=await fullBackupData();const t=new Date();const fname='Общий учёт копия '+t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+async function fileBackup(manual){if(!dl||!rawdb)return;try{const snap=await fullBackupData();if(snap.miss&&snap.miss.length){const m='⚠️ Копия неполная: нет доступа к разделам — '+snap.miss.join(', ')+'. Полную копию может сделать владелец.';if(manual)toast(m);else bkBar(esc(m));}const t=new Date();const fname='Общий учёт копия '+t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
   const json=new Blob([JSON.stringify(snap)],{type:'application/json'});let xl=null;try{xl=await excelBackup(snap,fname);}catch(e){console.warn('excel backup',e);}
   const h=await bkDirLoad();
   if(h){/* выбрана папка (флешка): пишем только туда, в «Загрузки» не сохраняем */
@@ -3333,10 +3354,11 @@ function cliPayBox(sel,ro){const c=sel.c;const adv=cliAdv(c);const L=cliDebtOrd(
   return h;}
 function cpSel(){const r=CL.sel&&cliAll().find(c=>cliKey(c.n)===CL.sel);if(!r)return null;const os=cliOrders(r).filter(o=>!o.pre);return {c:r,os,debt:r2(os.reduce((a,o)=>a+debtOf(o),0))};}
 async function cpWrite(sel,entry,al){const c=sel.c;
-  for(const x of al){const np={d:entry.d,sum:x.s,...(entry.v?{v:entry.v}:{}),how:entry.how,note:(entry.refund?'возврат клиенту (аванс)':entry.fromAdv?'из аванса клиента':'оплата долга клиента')+(entry.note?' · '+entry.note:''),by:entry.by,at:entry.at,cp:entry.id};
-    await db.doc('orders/'+x.o.id).update({pays:firebase.firestore.FieldValue.arrayUnion(np)});}
+  /* сначала запись клиента: если дальше пропадёт связь, оплату можно будет отменить из истории */
   if(c.id)await db.doc('clients/'+c.id).update({pays:firebase.firestore.FieldValue.arrayUnion(entry)});
-  else await db.collection('clients').add({n:c.n,phone:'',email:'',firm:'',addr:'',note:'',at:entry.at,upd:entry.at,by:S.me||'',pays:[entry]});}
+  else await db.collection('clients').add({n:c.n,phone:'',email:'',firm:'',addr:'',note:'',at:entry.at,upd:entry.at,by:S.me||'',pays:[entry]});
+  for(const x of al){const np={d:entry.d,sum:x.s,...(entry.v?{v:entry.v}:{}),how:entry.how,note:(entry.refund?'возврат клиенту (аванс)':entry.fromAdv?'из аванса клиента':'оплата долга клиента')+(entry.note?' · '+entry.note:''),by:entry.by,at:entry.at,cp:entry.id};
+    await db.doc('orders/'+x.o.id).update({pays:firebase.firestore.FieldValue.arrayUnion(np)});}}
 function cpRedrawPrev(){const sel=cpSel();const el=$('cp-prev');if(sel&&el&&CL.pay)el.innerHTML=cpPrev(sel.os,parseQ(CL.pay.sum),CL.pay);}
 document.addEventListener('input',e=>{const t=e.target;if(!CL.pay||!t.closest||!t.closest('#cp-box'))return;
   if(t.dataset.cpf)CL.pay[t.dataset.cpf]=t.value;else if(t.dataset.cpAm){CL.pay.am[t.dataset.cpAm]=t.value;if(t.value.trim()){CL.pay.ck[t.dataset.cpAm]=true;const k=document.querySelector('[data-cp-ck="'+t.dataset.cpAm+'"]');if(k)k.checked=true;}}
@@ -4736,6 +4758,7 @@ document.addEventListener('click',async e=>{
       if(dl)await dl.save({filename:name,data:JSON.stringify(snap,null,1)});else toast('Скачивание недоступно');}
     catch(err){if(!err||err.code!=='declined')toast('Не удалось скачать копию');}return;}
   const r=e.target.closest('[data-bkrs]');
+  if(r&&!S.isOwner){toast('Восстанавливать копию может только владелец');return;}
   if(r){
     if(!r.classList.contains('confirm')){r.classList.add('confirm');r.textContent='Точно? Текущие данные заменятся';return;}
     r.disabled=true;r.textContent='Восстанавливаем…';
