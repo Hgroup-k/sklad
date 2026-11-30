@@ -1649,7 +1649,7 @@ function renderOrderEditor(){navPush('omode',()=>{if(OV.sel&&curOrder())openOrde
     fld('Накладная',chipsHtml('inv',INV,d.inv))+
     fld('Название фирмы'+(isFact(d.inv)?'':' <i class="opt">если нужно</i>'),inp('firm',d.firm))+
     fld('Примечание',inp('note',d.note))+
-    '<h3 style="margin-top:6px">Товар</h3>'+pasteBoxHtml(d)+'<div id="o-items">'+itemRowsHtml(d,i=>{const it=d.items[i];return !!it&&it._oi!=null&&issuedIdx.has(it._oi);})+'</div>'+
+    '<h3 style="margin-top:6px">Товар</h3>'+'<div id="o-items">'+itemRowsHtml(d,i=>{const it=d.items[i];return !!it&&it._oi!=null&&issuedIdx.has(it._oi);})+'</div>'+
     '<p class="err" id="o-err" hidden></p>'+
     '<div class="actions"><button type="submit" class="primary" id="o-save">'+(d.conv?'✅ Оформить заказ':pre?'Сохранить предзаказ':editing?'Сохранить изменения':'Сохранить заказ')+'</button>'+(editing?'':'<span class="muted" style="font-size:13px">После сохранения можно сразу напечатать наряды.</span>')+'</div>'+
     '</form></div>';
@@ -4828,7 +4828,6 @@ const HELP=[
   'Новая задача: '+HBX('+ Новая задача','p')+' → кому, что сделать, срок → '+HBX('Поставить задачу','p')+'.']},
  {k:'orders',ico:'📋',t:'Заказы',ok:()=>tabOk('orders'),s:[
   HBX('Офис')+' → '+HBX('Заказы')+' → '+HBX('Новый заказ','p')+'. Заполните клиента, объект, срок, затем добавьте позиции: категория → вид → размер → количество.',
-  'Список из Excel: '+HBX('📋 Вставить список из таблицы (Excel)')+' — скопируйте строки в Excel и вставьте.',
   'Клиент ещё думает — отметьте «Предзаказ». Метраж и оплата не обязательны, в производство не уходит. Решил — '+HBX('✅ Клиент решил: оформить заказ','p')+'.',
   'Оплаты — в карточке заказа, блок '+HBX('💰 Оплата')+': сумма заказа и каждая оплата. Долг считается сам.',
   'Выдача: '+HBX('Выдать','p')+' → «Весь заказ» или «Частично». При частичной можно '+HBX('📷 Сканировать коробку')+'. Можно сразу сфотографировать выдачу.',
