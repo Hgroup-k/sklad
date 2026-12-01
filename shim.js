@@ -47,7 +47,7 @@ const ACC=fs.doc('access/main');
 const KICK=fs.doc('config/kick');
 /* выход на всех устройствах и удаление аккаунтов (config/kick: all — все, u — один человек, del — удалённые аккаунты) */
 const tms=v=>v&&v.toMillis?v.toMillis():v?Date.parse(v)||0:0;
-async function selfDestruct(u){gate('<h2>Аккаунт удалён</h2><p>Этот аккаунт удалён владельцем программы. Войти в него больше нельзя.</p>');
+async function selfDestruct(u){accsForget(u.email);gate('<h2>Аккаунт удалён</h2><p>Этот аккаунт удалён владельцем программы. Войти в него больше нельзя.</p>');
   try{const ps=await fs.doc('people/'+u.uid).get();const un=ps.exists&&ps.data().uname;if(un)await fs.doc('unames/'+un).delete().catch(()=>{});}catch(e){}
   await fs.doc('people/'+u.uid).delete().catch(()=>{});await fs.doc('push/'+u.uid).delete().catch(()=>{});
   try{await u.delete();}catch(e){}try{await auth.signOut();}catch(e){}
@@ -59,16 +59,23 @@ function watchKick(u,email){KICK.onSnapshot(s=>{if(!s.exists||s.metadata.hasPend
   if(all||one){gate('<h2>Выход</h2><p>Вас вышли из программы на всех устройствах. Войдите снова.</p>');setTimeout(()=>auth.signOut(),1200);}},()=>{});}
 function canKick(){if(role==='owner')return true;const a=access||{};const k=Object.keys(a.perms||{}).find(x=>lower(x)===lower(me&&me.email));return !!(k&&a.perms[k].kick==='edit');}
 let UIDS={},UNS={};
+function devsHtml(L){const D={};L.forEach(p=>Object.entries(p.devs||{}).forEach(([id,v])=>{const d=D[id]||(D[id]={n:v.n||'устройство',at:'',acc:[]});if((v.at||'')>d.at){d.at=v.at||'';d.n=v.n||d.n;}d.acc.push(p.name||p.email);}));
+  const ids=Object.keys(D).sort((a,b)=>D[b].at.localeCompare(D[a].at));const pc=L.filter(p=>Object.keys(p.devs||{}).length).length;
+  return '<details class="sa-person" style="display:block"'+(ids.length?' open':'')+'><summary style="cursor:pointer"><b>📟 Устройства: '+ids.length+'</b> <small class="muted">(аккаунтов на них: '+pc+')</small></summary>'+
+    (ids.length?ids.map(id=>'<div style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line,#eee)"><span style="font-size:20px">'+DEV_ICON(D[id].n)+'</span><span style="flex:1"><b>'+esc(D[id].n)+'</b>'+(id===devId()?' <small class="muted">(это устройство)</small>':'')+'<br><small>'+D[id].acc.map(esc).join(', ')+'</small></span><small class="muted">'+esc(agoRu(D[id].at))+'</small></div>').join('')
+      :'<p class="muted" style="font-size:13px">Пока пусто: устройство появится здесь, когда человек откроет обновлённую программу.</p>')+
+    '<p class="muted" style="font-size:12px;margin-top:6px">Время показывает, когда аккаунт последний раз открывали на этом устройстве. Название устройства человек может задать в своём профиле.</p></details>';}
 function openAccounts(){let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';d.setAttribute('data-noman','');document.body.appendChild(d);}
   const own=role==='owner';const myE=lower(me.email);
-  fs.collection('people').get().then(q=>{const L=[];q.forEach(x=>{const v=x.data();if(v.email)L.push({uid:x.id,email:lower(v.email),name:v.name||'',uname:v.uname||''});});
+  fs.collection('people').get().then(q=>{const L=[];q.forEach(x=>{const v=x.data();if(v.email)L.push({uid:x.id,email:lower(v.email),name:v.name||'',uname:v.uname||'',devs:v.devs||{}});});
     KICK.get().then(ks=>{const k=ks.exists?ks.data():{};const del=Object.keys(k.del||{});
       L.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ru'));
       const S2=(id,txt,cls)=>'<button type="button" class="'+(cls||'ghost')+' sa-b" '+id+'>'+txt+'</button>';
       d.innerHTML='<div class="ag-card" style="max-width:560px;text-align:left"><div class="panel-head" style="margin-bottom:8px"><h2>Аккаунты</h2><button type="button" class="link" id="sa-x">Закрыть</button></div>'+
         '<p class="muted" style="margin:0 0 10px;font-size:13px"><b>Выйти</b> — человека выкинет из программы на всех его телефонах и компьютерах, пароль не меняется, он может войти снова. '+(own?'<b>Удалить аккаунт</b> — учётная запись и все права удаляются полностью, войти в неё больше нельзя.':'')+'</p>'+
+        devsHtml(L.filter(x=>!del.includes(x.email)))+
         '<p>'+S2('id="sa-kall"','🚪 Выйти на всех устройствах у всех (кроме меня)','primary')+'</p><p class="err" id="sa-kerr" hidden></p>'+
-        L.filter(x=>x.uid!==me.uid&&!del.includes(x.email)).map(x=>'<div class="sa-person" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:160px"><b>'+esc(x.name||'без имени')+'</b><br><small class="muted" style="word-break:break-all">'+esc(x.email)+'</small></span>'+
+        L.filter(x=>x.uid!==me.uid&&!del.includes(x.email)).map(x=>'<div class="sa-person" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:160px"><b>'+esc(x.name||'без имени')+'</b><br><small class="muted" style="word-break:break-all">'+esc(x.email)+'</small>'+(Object.keys(x.devs).length?'<br><small class="muted">'+Object.values(x.devs).map(v=>DEV_ICON(v.n||'')+' '+esc(v.n||'')).join(', ')+'</small>':'')+'</span>'+
           (lower(access&&access.owner)===x.email?'<small class="muted">владелец</small>':S2('data-k1="'+esc(x.uid)+'"','Выйти')+(own?S2('data-kdel="'+esc(x.uid)+'" data-em="'+esc(x.email)+'" data-un="'+esc(x.uname)+'"','Удалить аккаунт','ghost del'):''))+'</div>').join('')+
         (own&&del.length?'<h3 style="margin:16px 0 6px">Удалённые аккаунты</h3>'+del.map(e=>'<div class="sa-person" style="display:flex;gap:8px;align-items:center"><span style="flex:1;word-break:break-all">'+esc(e)+'</span>'+S2('data-kback="'+esc(e)+'"','Вернуть')+'</div>').join('')+'<p class="muted" style="font-size:12px">«Вернуть» разрешает снова создать аккаунт с этой почтой (права нужно будет дать заново).</p>':'')+'</div>';
       d.hidden=false;const err=m=>{const e=$('sa-kerr');e.textContent=m||'';e.hidden=!m;};
@@ -115,13 +122,18 @@ const aerr=e=>AERR[e&&e.code]||('Не получилось: '+((e&&(e.message||e
 function fld2(id,label,type,ph){const pw=type==='password';return '<label class="fld" style="text-align:left"><span>'+label+'</span>'+(pw?'<span class="ag-pw">':'')+'<input id="'+id+'" type="'+(type||'text')+'" autocomplete="'+(pw?'current-password':'username')+'"'+(ph?' placeholder="'+ph+'"':'')+'>'+(pw?'<button type="button" class="ag-eye" data-eye="'+id+'" title="Показать пароль" aria-label="Показать пароль">👁</button></span>':'')+'</label>';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]');if(!b)return;e.preventDefault();const i=$(b.dataset.eye);if(!i)return;const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'🙈':'👁';b.title=show?'Скрыть пароль':'Показать пароль';});
 function showLogin(msg){
-  const g=gate('<h2>Общий учёт</h2><form id="ag-f" style="display:grid;gap:10px;margin:10px 0">'+fld2('ag-u','Имя пользователя или почта')+fld2('ag-p','Пароль','password')+
+  const sv=accsGet();
+  const g=gate('<h2>Общий учёт</h2>'+(sv.length?'<p class="muted" style="font-size:13px;margin:0">Аккаунты на этом устройстве: нажмите свой и введите пароль.</p>'+accsListHtml('')+'<button type="button" class="link" id="ag-other" style="justify-self:center">＋ Другой аккаунт</button>':'')+
+    '<form id="ag-f" style="display:grid;gap:10px;margin:10px 0">'+fld2('ag-u','Имя пользователя или почта')+fld2('ag-p','Пароль','password')+
     '<p class="err" id="ag-err"'+(msg?'':' hidden')+'>'+esc(msg||'')+'</p><button type="submit" class="primary">Войти</button></form>'+
     '<p style="margin:8px 0"><button type="button" class="ghost" id="ag-reg">Создать аккаунт</button></p>'+
     '<p style="margin:8px 0"><button type="button" class="link" id="ag-forgot">Забыли пароль?</button></p>');
   const err=m=>{const e=g.querySelector('#ag-err');e.textContent=m||'';e.hidden=!m;};
   g.querySelector('#ag-reg').onclick=()=>showRegister();
-  const toEmail=async v=>{v=String(v||'').trim();if(v.includes('@'))return lower(v);const s=await UN.doc(unKey(v)).get();return s.exists?s.data().email:'';};
+  g.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{g.querySelectorAll('.sa-acc').forEach(x=>x.classList.toggle('cur',x.contains(b)));g.querySelector('#ag-u').value=b.dataset.acc;g.querySelector('#ag-p').value='';err('');g.querySelector('#ag-p').focus();});
+  g.querySelectorAll('[data-acc-x]').forEach(b=>b.onclick=()=>{accsForget(b.dataset.accX);showLogin();});
+  const ao=g.querySelector('#ag-other');if(ao)ao.onclick=()=>{g.querySelectorAll('.sa-acc').forEach(x=>x.classList.remove('cur'));g.querySelector('#ag-u').value='';g.querySelector('#ag-p').value='';err('');g.querySelector('#ag-u').focus();};
+  const toEmail=acToEmail;
   g.querySelector('#ag-forgot').onclick=async()=>{const u=g.querySelector('#ag-u').value.trim();if(!u){err('Впишите имя пользователя или почту и нажмите «Забыли пароль?» ещё раз. Ссылка для нового пароля придёт на вашу почту.');return;}
     try{const em=await toEmail(u);if(!em){err('Такого имени пользователя нет.');return;}await auth.sendPasswordResetEmail(em);err('Письмо для смены пароля отправлено на почту '+maskMail(em)+'.');return;
       const s={data:()=>({email:em})};await auth.sendPasswordResetEmail(s.data().email);err('Письмо для смены пароля отправлено на почту '+maskMail(s.data().email)+'.');}catch(e){err(aerr(e));}};
@@ -131,6 +143,71 @@ function showLogin(msg){
     catch(x){err(aerr(x));}};
 }
 function maskMail(m){const [a,b]=String(m).split('@');return (a||'').slice(0,2)+'***@'+(b||'');}
+/* ---- несколько аккаунтов на одном устройстве: список (почта, имя, фото) хранится только здесь, пароли не хранятся ---- */
+const ACCS_K='sa.accs';
+function accsGet(){try{const a=JSON.parse(localStorage.getItem(ACCS_K)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.email):[];}catch(e){return [];}}
+function accsSet(a){try{localStorage.setItem(ACCS_K,JSON.stringify(a.slice(0,10)));}catch(e){}}
+function accsRemember(email,name,ava){email=lower(email);if(!email)return;const a=accsGet();const i=a.findIndex(x=>x.email===email);
+  const r={email,name:name||(i>=0?a[i].name:'')||'',ava:(ava&&ava.length<60000)?ava:''};if(i>=0)a[i]=r;else a.push(r);accsSet(a);}
+function accsForget(email){accsSet(accsGet().filter(x=>x.email!==lower(email)));}
+async function acToEmail(v){v=String(v||'').trim();if(v.includes('@'))return lower(v);const s=await UN.doc(unKey(v)).get();return s.exists?s.data().email:'';}
+function accsListHtml(cur){const a=accsGet();if(!a.length)return '';
+  return '<div class="sa-accs">'+a.map(x=>'<div class="sa-acc'+(x.email===cur?' cur':'')+'"><button type="button" class="sa-acc-pick" data-acc="'+esc(x.email)+'">'+avaHtml({name:x.name||x.email,ava:x.ava},34)+
+    '<span><b>'+esc(x.name||x.email.split('@')[0])+'</b><small>'+(x.email===cur?'сейчас открыт':esc(maskMail(x.email)))+'</small></span></button>'+
+    (x.email===cur?'':'<button type="button" class="sa-acc-x" data-acc-x="'+esc(x.email)+'" title="Убрать из списка на этом устройстве" aria-label="Убрать из списка">✕</button>')+'</div>').join('')+'</div>';}
+/* «Сменить аккаунт»: выбрать из списка и обязательно ввести пароль. Пароль сначала проверяется отдельно, текущий аккаунт остаётся открытым, если пароль неверный */
+function openSwitch(pick){
+  let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';d.setAttribute('data-noman','');document.body.appendChild(d);}
+  const cur=lower(me&&me.email);const a=accsGet();const sel=pick===undefined?null:pick;const other=sel==='';const acc=sel?a.find(x=>x.email===sel):null;
+  d.innerHTML='<div class="ag-card" style="max-width:420px;text-align:left"><div class="panel-head" style="margin-bottom:4px"><h2>Сменить аккаунт</h2><button type="button" class="link" id="sw-x">Закрыть</button></div>'+
+    (sel===null?'<p class="muted" style="font-size:13px">Выберите аккаунт. Для входа в него нужно будет ввести его пароль.</p>'+accsListHtml(cur)+
+      '<button type="button" class="ghost" id="sw-add">＋ Добавить аккаунт</button>'
+    :'<form id="sw-f" style="display:grid;gap:10px">'+(acc?'<div class="sa-acc cur" style="cursor:default"><span class="sa-acc-pick" style="cursor:default">'+avaHtml({name:acc.name||acc.email,ava:acc.ava},34)+'<span><b>'+esc(acc.name||acc.email.split('@')[0])+'</b><small>'+esc(maskMail(acc.email))+'</small></span></span></div>':fld2('sw-u','Имя пользователя или почта'))+
+      fld2('sw-p','Пароль','password')+'<p class="err" id="sw-err" hidden></p><button type="submit" class="primary">Войти</button>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button type="button" class="link" id="sw-back">← К списку</button><button type="button" class="link" id="sw-forgot">Забыли пароль?</button></div></form>')+'</div>';
+  d.hidden=false;
+  const err=(m,ok)=>{const e=$('sw-err');if(!e)return;e.textContent=m||'';e.hidden=!m;e.style.color=ok?'var(--accent,#2b6)':'';};
+  $('sw-x').onclick=()=>{d.hidden=true;};
+  if(sel===null){
+    $('sw-add').onclick=()=>openSwitch('');
+    d.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{if(b.dataset.acc===cur){d.hidden=true;return;}openSwitch(b.dataset.acc);});
+    d.querySelectorAll('[data-acc-x]').forEach(b=>b.onclick=()=>{accsForget(b.dataset.accX);openSwitch();});
+    return;}
+  $('sw-back').onclick=()=>openSwitch();
+  setTimeout(()=>{const f=$(acc?'sw-p':'sw-u');if(f)f.focus();},50);
+  $('sw-forgot').onclick=async()=>{try{const em=acc?acc.email:await acToEmail($('sw-u').value);if(!em){err('Впишите имя пользователя или почту и нажмите «Забыли пароль?» ещё раз.');return;}await auth.sendPasswordResetEmail(em);err('Письмо для смены пароля отправлено на почту '+maskMail(em)+'.',true);}catch(x){err(aerr(x));}};
+  $('sw-f').onsubmit=async e=>{e.preventDefault();const pw=$('sw-p').value;let em='';
+    try{em=acc?acc.email:await acToEmail($('sw-u').value);}catch(x){err(aerr(x));return;}
+    if(!em){err(acc?'':'Неверное имя пользователя или пароль.');if(!acc)return;}
+    if(!pw){err('Впишите пароль.');return;}
+    if(em===cur){d.hidden=true;return;}
+    const btn=d.querySelector('#sw-f button[type=submit]');btn.disabled=true;btn.textContent='Проверка…';
+    let a2=null;
+    try{/* 1) проверить пароль отдельно, не трогая текущий вход */
+      a2=firebase.initializeApp(firebase.app().options,'sw'+Date.now());const au2=a2.auth();await au2.setPersistence(firebase.auth.Auth.Persistence.NONE);await au2.signInWithEmailAndPassword(em,pw);
+    }catch(x){if(a2)a2.delete().catch(()=>{});btn.disabled=false;btn.textContent='Войти';err(aerr(x));return;}
+    a2.delete().catch(()=>{});
+    /* 2) уведомления прежнего аккаунта больше не приходят на это устройство */
+    try{if(navigator.serviceWorker&&window.PushManager&&me){const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+      if(sub){const ref=fs.doc('push/'+me.uid);const s0=await ref.get();if(s0.exists){const subs=(s0.data().subs||[]).filter(x=>x.endpoint!==sub.endpoint);await ref.set({subs},{merge:true});}}}}catch(x){}
+    await devOff(me&&me.uid);
+    /* 3) войти; программа перезагрузится уже под новым аккаунтом */
+    btn.textContent='Вход…';
+    try{await auth.signInWithEmailAndPassword(em,pw);}catch(x){btn.disabled=false;btn.textContent='Войти';err(aerr(x));}};
+}
+window.SKLAD_SWITCH=()=>openSwitch();
+/* ---- устройства: у каждого браузера свой номер; в people/{uid}.devs записано, на каких устройствах открыт аккаунт ---- */
+function devId(){try{let i=localStorage.getItem('sa.dev');if(!i){i=Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('sa.dev',i);}return i;}catch(e){return 'x';}}
+function devName(){try{const n=localStorage.getItem('sa.devname');if(n)return n;}catch(e){}
+  const u=navigator.userAgent||'';const os=/Android/.test(u)?'Android':/iPhone/.test(u)?'iPhone':/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/Windows/.test(u)?'Windows':/Mac OS/.test(u)?'Mac':/Linux/.test(u)?'Linux':'устройство';
+  const br=/YaBrowser/.test(u)?'Яндекс':/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'';
+  const app=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||/; wv\)/.test(u);
+  return os+(app?' · приложение':br?' · '+br:'');}
+function devOn(uid){if(!uid)return;fs.doc('people/'+uid).set({devs:{[devId()]:{n:devName(),at:new Date().toISOString()}}},{merge:true}).catch(()=>{});}
+async function devOff(uid){if(!uid)return;try{await fs.doc('people/'+uid).update(new firebase.firestore.FieldPath('devs',devId()),firebase.firestore.FieldValue.delete());}catch(e){}}
+async function signOutHere(){try{await devOff(me&&me.uid);}catch(e){}return auth.signOut();}
+const DEV_ICON=n=>/Android|iPhone/.test(n)?'📱':/iPad/.test(n)?'📲':'💻';
+function agoRu(iso){const t=Date.parse(iso||'');if(!t)return '';const m=Math.round((Date.now()-t)/60000);if(m<2)return 'сейчас';if(m<60)return m+' мин назад';const h=Math.round(m/60);if(h<24)return h+' ч назад';const d=Math.round(h/24);return d+' дн назад';}
 function showRegister(){
   const g=gate('<h2>Создать аккаунт</h2><p class="muted" style="font-size:13px">Впишите свою почту, придумайте имя пользователя и пароль. На почту придёт письмо для подтверждения. После этого владелец склада даст вам доступ, а входить вы будете по имени и паролю.</p>'+
     '<form id="ag-f" style="display:grid;gap:10px;margin:10px 0">'+fld2('ag-e','Ваша почта','email','name@gmail.com')+fld2('ag-u','Имя пользователя (его будут видеть все)','text','например Миша')+
@@ -238,6 +315,7 @@ auth.onAuthStateChanged(async u=>{
     prof={name:nm,uname:nm};
     gate('<h2>Общий учёт</h2><p>Загрузка…</p>');
   }else fs.doc('people/'+u.uid).set({email,at:new Date().toISOString()},{merge:true}).catch(()=>{});
+  devOn(u.uid);
   /* потом доступ: новый аккаунт ничего не видит, пока владелец не даст права */
   let snap;
   try{await u.getIdToken(true);}catch(e){}
@@ -297,11 +375,11 @@ function addBar(){
   bar.innerHTML='<button type="button" class="ghost sa-b" id="sa-install"'+(installEvt?'':' hidden')+'>Установить</button>'+
     (role==='owner'?'<button type="button" class="ghost sa-b" id="sa-acc">Доступ</button>':'')+
     '<button type="button" class="sa-ava" id="sa-prof" title="Профиль и выход"></button>';
-  fs.doc('people/'+me.uid).onSnapshot(s=>{MYP=s.exists?s.data():{};const n=MYP.name||'';window.SKLAD_ME_NAME=n;const b=$('sa-prof');if(b)b.innerHTML=avaHtml(MYP,30);if(window.SKLAD_ME_CHANGED)window.SKLAD_ME_CHANGED();},()=>{});
+  fs.doc('people/'+me.uid).onSnapshot(s=>{MYP=s.exists?s.data():{};const n=MYP.name||'';accsRemember(me.email,n||MYP.uname,MYP.ava);window.SKLAD_ME_NAME=n;const b=$('sa-prof');if(b)b.innerHTML=avaHtml(MYP,30);if(window.SKLAD_ME_CHANGED)window.SKLAD_ME_CHANGED();},()=>{});
   brand.appendChild(bar);
   $('sa-prof').onclick=openProfile;
   /* для мобильного меню ☰ */
-  window.SKLAD_ME={get p(){return MYP||{};},ava:sz=>avaHtml(MYP||{},sz),profile:openProfile,access:role==='owner'?openAccessFresh:null,accounts:canKick()?openAccounts:null,signOut:()=>{if((window.sure||confirm)('Выйти из программы?'))auth.signOut();},email:me.email};
+  window.SKLAD_ME={get p(){return MYP||{};},ava:sz=>avaHtml(MYP||{},sz),profile:openProfile,access:role==='owner'?openAccessFresh:null,accounts:canKick()?openAccounts:null,switchAcc:openSwitch,signOut:()=>{if((window.sure||confirm)('Выйти из программы?'))signOutHere();},email:me.email};
   if(role==='owner')loadPeople().then(()=>{const n=pendingList().length;const b=$('sa-acc');if(b&&n)b.innerHTML='Доступ <span class="cbadge">'+n+'</span>';});
   $('sa-install').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice;}catch(e){}installEvt=null;$('sa-install').hidden=true;};
   const ab=$('sa-acc');if(ab)ab.onclick=openAccessFresh;
@@ -325,12 +403,15 @@ function openProfile(){
     '<button type="button" class="ghost" id="pf-pw">Сменить пароль</button><button type="button" class="link" id="pf-mail" style="justify-self:start">Не помню текущий: прислать ссылку на почту</button><p class="err" id="pf-perr" hidden></p></div>'+
     '<h3 style="margin:18px 0 6px">Уведомления</h3><p class="muted" style="margin:0 0 8px;font-size:13px">'+(notif==='granted'?'Включены на этом устройстве.':notif==='denied'?'Запрещены в настройках браузера. Разрешите уведомления для этого сайта в настройках.':notif==='unsupported'?'Этот браузер не поддерживает уведомления. На iPhone добавьте программу на экран «Домой».':'Выключены на этом устройстве.')+'</p>'+
     (notif==='default'?'<button type="button" class="ghost" id="pf-notif">Включить уведомления</button>':'')+'</div>'+
-    '<div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--line,#ddd)"><button type="button" class="ghost del" id="pf-out" style="width:100%">Выйти из программы</button></div>';
+    '<h3 style="margin:18px 0 6px">Это устройство</h3><div style="display:grid;gap:8px">'+fld2('pf-dev','Название (его видит владелец в списке устройств)','text',esc(devName()))+'<button type="button" class="ghost" id="pf-devsave">Сохранить название</button></div>'+'<div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--line,#ddd)"><button type="button" class="ghost" id="pf-sw" style="width:100%;margin-bottom:8px">🔄 Сменить аккаунт</button><button type="button" class="ghost del" id="pf-out" style="width:100%">Выйти из программы</button></div>';
   d.hidden=false;
   $('pf-name').value=p.name||'';$('pf-full').value=p.full||'';$('pf-pos').value=p.pos||'';$('pf-phone').value=p.phone||'';
   const err=(id,m,ok)=>{const e=$(id);e.textContent=m||'';e.hidden=!m;e.style.color=ok?'var(--accent,#2b6)':'';};
   $('pf-x').onclick=()=>{d.hidden=true;};
-  $('pf-out').onclick=()=>{if((window.sure||confirm)('Выйти из программы?'))auth.signOut();};
+  $('pf-sw').onclick=()=>openSwitch();
+  try{$('pf-dev').value=localStorage.getItem('sa.devname')||'';}catch(e){}
+  $('pf-devsave').onclick=()=>{try{const v=$('pf-dev').value.trim().slice(0,40);if(v)localStorage.setItem('sa.devname',v);else localStorage.removeItem('sa.devname');}catch(e){}devOn(me.uid);$('pf-devsave').textContent='Сохранено';};
+  $('pf-out').onclick=()=>{if((window.sure||confirm)('Выйти из программы?'))signOutHere();};
   $('pf-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const a=await smallAva(f);await fs.doc('people/'+me.uid).set({ava:a},{merge:true});MYP.ava=a;openProfile();}catch(x){err('pf-err','Не удалось загрузить фото.');}};
   const na=$('pf-noava');if(na)na.onclick=async()=>{await fs.doc('people/'+me.uid).set({ava:''},{merge:true});MYP.ava='';openProfile();};
   $('pf-save').onclick=async()=>{const name=$('pf-name').value.trim().replace(/\s+/g,' ');

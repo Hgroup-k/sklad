@@ -148,6 +148,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
 .md-row .md-item{flex:1}
 .md-exp{background:none;border:0;padding:8px 16px;font-size:22px;cursor:pointer;color:var(--muted);border-radius:8px}
 .md-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.md-sw{justify-self:start;align-self:start;margin-top:8px;background:none;border:1px solid var(--line);border-radius:18px;padding:6px 12px;font-size:14px;color:var(--ink);cursor:pointer}
 .md-out{background:none;border:1px solid var(--line);border-radius:18px;padding:7px 12px;font-size:14px;color:var(--danger,#c62828);cursor:pointer}
 .ctrx{margin-top:6px;padding:6px 8px;border-left:3px solid var(--accent);background:rgba(127,127,127,.08);border-radius:6px;font-size:14px}
 .ctrx-h{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:3px;flex-wrap:wrap}
@@ -4591,7 +4592,7 @@ const MD={open:null};
 function mTitle(){const t=TABS.find(x=>x[0]===S.view);const g=t&&TGROUPS.find(x=>x[0]===t[2]);const el=document.getElementById('m-title');if(el)el.textContent=t?(g&&g[1]!==t[1]?g[1]+' · '+t[1]:t[1]):'';}
 function drawerHtml(){const me=window.SKLAD_ME;const p=me?me.p:{};const cur=(TABS.find(x=>x[0]===S.view)||[])[2];
   const gs=TGROUPS.filter(([g])=>TABS.some(t=>t[2]===g&&tabOk(t[0])));
-  return '<div class="md-bg" data-md-x></div><nav class="md"><div class="md-me"><div class="md-top">'+(me?me.ava(64):'')+'<button type="button" class="md-out" data-md-out>🚪 Выйти</button></div>'+'<b>'+esc(p.name||window.SKLAD_ME_NAME||'')+'</b>'+(p.pos?'<small>'+esc(p.pos)+'</small>':'')+(p.full?'<small>'+esc(p.full)+'</small>':'')+'</div>'+
+  return '<div class="md-bg" data-md-x></div><nav class="md"><div class="md-me"><div class="md-top">'+(me?me.ava(64):'')+'<button type="button" class="md-out" data-md-out>🚪 Выйти</button></div>'+'<b>'+esc(p.name||window.SKLAD_ME_NAME||'')+'</b>'+(p.pos?'<small>'+esc(p.pos)+'</small>':'')+(p.full?'<small>'+esc(p.full)+'</small>':'')+(me&&me.switchAcc?'<button type="button" class="md-sw" data-md-sw>🔄 Сменить аккаунт</button>':'')+'</div>'+
     '<button type="button" class="md-item" data-md-help>❓ Инструкция</button>'+(S.bkMan?'<button type="button" class="md-item" data-bkfile>💾 Сохранить копию базы</button>':'')+'<button type="button" class="md-item" data-md-set>⚙️ Настройки профиля</button>'+(me&&me.access?'<button type="button" class="md-item" data-md-acc>🔑 Доступ</button>':'')+(me&&me.accounts?'<button type="button" class="md-item" data-md-accs>👥 Аккаунты: выход у всех</button>':'')+
     '<div class="md-h">Категории</div>'+gs.map(([g,l])=>{const tabs=TABS.filter(t=>t[2]===g&&tabOk(t[0]));const one=tabs.length===1;const op=MD.open===g||(MD.open===null&&g===cur);
       return '<div class="md-row"><button type="button" class="md-item'+(g===cur?' on':'')+'" data-md-go="'+tabs[0][0]+'">'+(HOME_ICO[g]||(g==='home'?'🏠':'•'))+' '+esc(l)+'</button>'+(one?'':'<button type="button" class="md-exp" data-md-g="'+g+'" aria-expanded="'+op+'" title="Показать подпункты"><span class="md-arr">›</span></button>')+'</div>'+
@@ -4606,6 +4607,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-md-x]')){closeDrawer();return;}
   if((b=e.target.closest('[data-md-g]'))){const g=b.dataset.mdG;const cur=(TABS.find(x=>x[0]===S.view)||[])[2];const isOpen=MD.open===g||(MD.open===null&&g===cur);MD.open=isOpen?'':g;mdRedraw(d);return;}
   if((b=e.target.closest('[data-md-go]'))){const v=b.dataset.mdGo;closeDrawer();if(v==='chat'){CH.mobList=true;CH.form=null;}go(v);window.scrollTo(0,0);return;}
+  if(e.target.closest('[data-md-sw]')){closeDrawer();window.SKLAD_ME&&window.SKLAD_ME.switchAcc&&window.SKLAD_ME.switchAcc();return;}
   if(e.target.closest('[data-md-set]')){closeDrawer();window.SKLAD_ME&&window.SKLAD_ME.profile();return;}
   if(e.target.closest('[data-md-help]')){closeDrawer();go('help');return;}
   if(e.target.closest('[data-md-accs]')){closeDrawer();window.SKLAD_ME&&window.SKLAD_ME.accounts&&window.SKLAD_ME.accounts();return;}

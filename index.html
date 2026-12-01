@@ -22,6 +22,7 @@
 .sa-gbox{border:1px solid var(--line,#d9e0e1);border-radius:8px;padding:6px 8px}.sa-gbox.open{background:rgba(46,106,108,.05)}.sa-gh{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.sa-arr{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;color:var(--accent,#2e6a6c);cursor:pointer;text-align:left;flex:1;min-width:140px}.sa-gh select{max-width:200px}.sa-gb{display:grid;gap:6px;margin-top:6px;padding-left:10px;border-left:2px solid var(--line,#d9e0e1)}
 .ag-pw{display:flex;gap:6px;align-items:center}
 .ag-pw input{flex:1}
+.sa-accs{display:grid;gap:6px;text-align:left}.sa-acc{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#d9e0e1);border-radius:10px;padding:2px 4px 2px 2px}.sa-acc.cur{border-color:var(--accent,#2e6a6c);background:rgba(46,106,108,.07)}.sa-acc-pick{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;padding:8px;font:inherit;color:inherit;cursor:pointer;text-align:left;min-width:0}.sa-acc-pick span{display:grid;min-width:0}.sa-acc-pick small{color:var(--muted,#777);font-size:12px;overflow:hidden;text-overflow:ellipsis}.sa-acc-x{background:none;border:0;color:var(--muted,#888);cursor:pointer;padding:8px 10px;font-size:14px}
 .ag-eye{background:none;border:1px solid var(--line,#d9e0e1);border-radius:6px;padding:6px 9px;cursor:pointer}
 .sa-new{border-color:#d97706 !important;background:rgba(217,119,6,.07)}
 .sa-ava{background:none;border:0;padding:0;cursor:pointer;border-radius:50%}
@@ -39,11 +40,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='01.12 13:31';</script>
-<script src="firebase-config.js?v=cfe7a43c"></script>
-<script src="shim.js?v=cfe7a43c"></script>
+<script>window.SKLAD_VERSION='01.12 13:32';</script>
+<script src="firebase-config.js?v=4b87dac5"></script>
+<script src="shim.js?v=4b87dac5"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='cfe7a43c',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='4b87dac5',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -195,6 +196,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
 .md-row .md-item{flex:1}
 .md-exp{background:none;border:0;padding:8px 16px;font-size:22px;cursor:pointer;color:var(--muted);border-radius:8px}
 .md-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.md-sw{justify-self:start;align-self:start;margin-top:8px;background:none;border:1px solid var(--line);border-radius:18px;padding:6px 12px;font-size:14px;color:var(--ink);cursor:pointer}
 .md-out{background:none;border:1px solid var(--line);border-radius:18px;padding:7px 12px;font-size:14px;color:var(--danger,#c62828);cursor:pointer}
 .ctrx{margin-top:6px;padding:6px 8px;border-left:3px solid var(--accent);background:rgba(127,127,127,.08);border-radius:6px;font-size:14px}
 .ctrx-h{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:3px;flex-wrap:wrap}
@@ -4638,7 +4640,7 @@ const MD={open:null};
 function mTitle(){const t=TABS.find(x=>x[0]===S.view);const g=t&&TGROUPS.find(x=>x[0]===t[2]);const el=document.getElementById('m-title');if(el)el.textContent=t?(g&&g[1]!==t[1]?g[1]+' · '+t[1]:t[1]):'';}
 function drawerHtml(){const me=window.SKLAD_ME;const p=me?me.p:{};const cur=(TABS.find(x=>x[0]===S.view)||[])[2];
   const gs=TGROUPS.filter(([g])=>TABS.some(t=>t[2]===g&&tabOk(t[0])));
-  return '<div class="md-bg" data-md-x></div><nav class="md"><div class="md-me"><div class="md-top">'+(me?me.ava(64):'')+'<button type="button" class="md-out" data-md-out>🚪 Выйти</button></div>'+'<b>'+esc(p.name||window.SKLAD_ME_NAME||'')+'</b>'+(p.pos?'<small>'+esc(p.pos)+'</small>':'')+(p.full?'<small>'+esc(p.full)+'</small>':'')+'</div>'+
+  return '<div class="md-bg" data-md-x></div><nav class="md"><div class="md-me"><div class="md-top">'+(me?me.ava(64):'')+'<button type="button" class="md-out" data-md-out>🚪 Выйти</button></div>'+'<b>'+esc(p.name||window.SKLAD_ME_NAME||'')+'</b>'+(p.pos?'<small>'+esc(p.pos)+'</small>':'')+(p.full?'<small>'+esc(p.full)+'</small>':'')+(me&&me.switchAcc?'<button type="button" class="md-sw" data-md-sw>🔄 Сменить аккаунт</button>':'')+'</div>'+
     '<button type="button" class="md-item" data-md-help>❓ Инструкция</button>'+(S.bkMan?'<button type="button" class="md-item" data-bkfile>💾 Сохранить копию базы</button>':'')+'<button type="button" class="md-item" data-md-set>⚙️ Настройки профиля</button>'+(me&&me.access?'<button type="button" class="md-item" data-md-acc>🔑 Доступ</button>':'')+(me&&me.accounts?'<button type="button" class="md-item" data-md-accs>👥 Аккаунты: выход у всех</button>':'')+
     '<div class="md-h">Категории</div>'+gs.map(([g,l])=>{const tabs=TABS.filter(t=>t[2]===g&&tabOk(t[0]));const one=tabs.length===1;const op=MD.open===g||(MD.open===null&&g===cur);
       return '<div class="md-row"><button type="button" class="md-item'+(g===cur?' on':'')+'" data-md-go="'+tabs[0][0]+'">'+(HOME_ICO[g]||(g==='home'?'🏠':'•'))+' '+esc(l)+'</button>'+(one?'':'<button type="button" class="md-exp" data-md-g="'+g+'" aria-expanded="'+op+'" title="Показать подпункты"><span class="md-arr">›</span></button>')+'</div>'+
@@ -4653,6 +4655,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-md-x]')){closeDrawer();return;}
   if((b=e.target.closest('[data-md-g]'))){const g=b.dataset.mdG;const cur=(TABS.find(x=>x[0]===S.view)||[])[2];const isOpen=MD.open===g||(MD.open===null&&g===cur);MD.open=isOpen?'':g;mdRedraw(d);return;}
   if((b=e.target.closest('[data-md-go]'))){const v=b.dataset.mdGo;closeDrawer();if(v==='chat'){CH.mobList=true;CH.form=null;}go(v);window.scrollTo(0,0);return;}
+  if(e.target.closest('[data-md-sw]')){closeDrawer();window.SKLAD_ME&&window.SKLAD_ME.switchAcc&&window.SKLAD_ME.switchAcc();return;}
   if(e.target.closest('[data-md-set]')){closeDrawer();window.SKLAD_ME&&window.SKLAD_ME.profile();return;}
   if(e.target.closest('[data-md-help]')){closeDrawer();go('help');return;}
   if(e.target.closest('[data-md-accs]')){closeDrawer();window.SKLAD_ME&&window.SKLAD_ME.accounts&&window.SKLAD_ME.accounts();return;}

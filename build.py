@@ -37,6 +37,7 @@ head = f'''<!doctype html>
 .sa-gbox{{border:1px solid var(--line,#d9e0e1);border-radius:8px;padding:6px 8px}}.sa-gbox.open{{background:rgba(46,106,108,.05)}}.sa-gh{{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}}.sa-arr{{background:none;border:0;padding:4px 0;font:inherit;font-weight:700;color:var(--accent,#2e6a6c);cursor:pointer;text-align:left;flex:1;min-width:140px}}.sa-gh select{{max-width:200px}}.sa-gb{{display:grid;gap:6px;margin-top:6px;padding-left:10px;border-left:2px solid var(--line,#d9e0e1)}}
 .ag-pw{{display:flex;gap:6px;align-items:center}}
 .ag-pw input{{flex:1}}
+.sa-accs{{display:grid;gap:6px;text-align:left}}.sa-acc{{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#d9e0e1);border-radius:10px;padding:2px 4px 2px 2px}}.sa-acc.cur{{border-color:var(--accent,#2e6a6c);background:rgba(46,106,108,.07)}}.sa-acc-pick{{flex:1;display:flex;align-items:center;gap:10px;background:none;border:0;padding:8px;font:inherit;color:inherit;cursor:pointer;text-align:left;min-width:0}}.sa-acc-pick span{{display:grid;min-width:0}}.sa-acc-pick small{{color:var(--muted,#777);font-size:12px;overflow:hidden;text-overflow:ellipsis}}.sa-acc-x{{background:none;border:0;color:var(--muted,#888);cursor:pointer;padding:8px 10px;font-size:14px}}
 .ag-eye{{background:none;border:1px solid var(--line,#d9e0e1);border-radius:6px;padding:6px 9px;cursor:pointer}}
 .sa-new{{border-color:#d97706 !important;background:rgba(217,119,6,.07)}}
 .sa-ava{{background:none;border:0;padding:0;cursor:pointer;border-radius:50%}}
