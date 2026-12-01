@@ -2921,7 +2921,7 @@ const QKIND={
 function qcKindOf(name){const n=String(name||'');for(const [k,x] of Object.entries(QKIND))if(x.re&&x.re.test(n))return k;return '';}
 function qcKindKey(v){const n=(v&&v.kind)||'';const e=Object.entries(QKIND).find(([k,x])=>x.n===n);return e?e[0]:'other';}
 /* разделы формы с учётом вида сырья */
-function qcSecs(def,v){return def.secs.map(s=>{if(!s.kinds)return s;const K=QKIND[qcKindKey(v)];return {...s,ru:s.ru+((v&&v.kind)?': '+K.n:''),en:s.en+((v&&v.kind)?': '+K.en:''),items:K.items};});}
+function qcSecs(def,v){return def.secs.map(s=>{if(!s.kinds)return s;const K=QKIND[qcKindKey(v)];return {...s,ru:s.ru+((v&&v.kind)?': '+(qcIsOther(v.kind)&&v.kind_o?v.kind_o:K.n):''),en:s.en+((v&&v.kind)?': '+K.en:''),items:K.items};});}
 /* подсказки для полей: готовые варианты + всё, что уже вписывали раньше (так новое запоминается) */
 const QSUG={unit:['кг','т','л','шт.','м²','м','мешок','рулон','коробка'],pack:['Мешок 25 кг','Мешок 50 кг','Биг-бэг','Бочка','Канистра','Ведро','Рулон','Пачка','Коробка','Паллета'],dept:['I','II','III'],dtime:['24 ч','36 ч','48 ч','72 ч'],apply:[]};
 function qcSugg(id){const out=[...(QSUG[id]||[])];
@@ -3006,6 +3006,10 @@ const QF_DEFS=[
   {ru:'Решение',en:'Decision',items:[QP('dec','Решение','Decision',[['Жалоба подтверждена','Confirmed'],['Жалоба не подтверждена','Not confirmed'],['Иное решение','Other decision']]),QT('just','Обоснование','Justification',true)]},
   {ru:'Ответ клиенту',en:'Response to the customer',items:[QP('inf','Клиент проинформирован','Customer informed',[['да','yes'],['нет','no']]),QT('act','Что предложили клиенту (замена, скидка, возврат)','Offered to the customer',true)]}]}
 ];
+/* «Другое» / «Иное»: появляется поле, где вписать, что именно (хранится в <поле>_o) */
+const QC_OTHER=['kind','apply','stage','aff','chk','subj','dq'];
+const qcIsOther=x=>/^(Другое|Иное)/.test(String(x||''));
+for(const d of QF_DEFS)for(const sc of d.secs)for(const it of sc.items)if(it.t==='pick'&&QC_OTHER.includes(it.id)&&!it.opts.some(o=>qcIsOther(o[0])))it.opts=[...it.opts,['Другое','Other']];
 /* «Что и сколько» — в каждой форме этапа, заполняется само из записей этапа */
 for(const d of QF_DEFS)if(!['F01','F04','F05','F06'].includes(d.k))d.secs.unshift({ru:'Изделия и количество',en:'Products and quantity',items:[QT('what','Какие изделия или материалы и сколько','Products or materials and quantity',true)]});
 const QFD=k=>QF_DEFS.find(x=>x.k===k);
@@ -3096,7 +3100,7 @@ function qcItemHtml(it,v,sec){const val=qcVal(v,it.id);
     return '<div class="fld"><span>'+esc(it.ru)+qcTag(it.id)+'</span><datalist id="'+dl+'">'+matList().map(m=>'<option value="'+esc(m.n)+'">').join('')+'</datalist>'+
       L.map((r,i)=>'<div class="prline" data-qm="'+it.id+'"><input type="text" data-qmk="n" value="'+esc(r.n||'')+'" list="'+dl+'" placeholder="материал" style="max-width:240px"><input type="text" inputmode="decimal" data-qmk="q" value="'+esc(r.q||'')+'" placeholder="сколько" style="max-width:100px"><input type="text" data-qmk="u" value="'+esc(r.u||'')+'" placeholder="ед." style="max-width:70px"> <button type="button" class="link" data-qm-del="'+it.id+'|'+i+'">✕</button></div>').join('')+
       '<button type="button" class="link" data-qm-add="'+it.id+'" style="justify-self:start">+ ещё материал</button></div>';}
-  if(it.t==='pick'){const cur=it.multi?(Array.isArray(val)?val:[]):val;return '<div class="fld"><span>'+esc(it.ru)+(it.multi?' <small class="muted">(можно несколько)</small>':'')+qcTag(it.id)+'</span><div class="chips" data-qpk="'+it.id+'"'+(it.multi?' data-multi="1"':'')+'>'+it.opts.map(o=>'<button type="button" class="chip" data-v="'+esc(o[0])+'" aria-pressed="'+(it.multi?cur.includes(o[0]):cur===o[0])+'">'+esc(o[0])+'</button>').join('')+'</div></div>';}
+  if(it.t==='pick'){const cur=it.multi?(Array.isArray(val)?val:[]):val;return '<div class="fld"><span>'+esc(it.ru)+(it.multi?' <small class="muted">(можно несколько)</small>':'')+qcTag(it.id)+'</span><div class="chips" data-qpk="'+it.id+'"'+(it.multi?' data-multi="1"':'')+'>'+it.opts.map(o=>'<button type="button" class="chip" data-v="'+esc(o[0])+'" aria-pressed="'+(it.multi?cur.includes(o[0]):cur===o[0])+'">'+esc(o[0])+'</button>').join('')+'</div>'+((it.multi?cur.some(qcIsOther):qcIsOther(cur))?'<input type="text" data-qf="'+it.id+'_o" value="'+esc(qcVal(v,it.id+'_o'))+'" placeholder="впишите, что именно" style="max-width:360px;margin-top:6px">':'')+'</div>';}
   if(it.t==='num'){const lim=it.lo!=null||it.hi!=null;return '<label class="fld qnum"><span>'+esc(it.ru)+(it.u?', '+esc(it.u):'')+qcTag(it.id)+'</span><input type="text" inputmode="decimal" data-qf="'+it.id+'" value="'+esc(val)+'"'+(lim?' data-lo="'+(it.lo??'')+'" data-hi="'+(it.hi??'')+'"':'')+'>'+(lim?(t=>'<small class="qlim'+(/вне/.test(t)?' bad':'')+'">'+t+'</small>')(qcLimTxt(it,val)):'')+'</label>';}
   if(it.date){const ok=!val||/^\d{4}-\d\d-\d\d$/.test(val);return '<label class="fld"><span>'+esc(it.ru)+'</span><input type="'+(ok?'date':'text')+'" data-qf="'+it.id+'" value="'+esc(val)+'" style="max-width:200px"></label>';}
   if(!it.long){const L=qcSugg(it.id);return '<label class="fld"><span>'+esc(it.ru)+qcTag(it.id)+'</span><input type="text" data-qf="'+it.id+'" value="'+esc(val)+'"'+(it.ph?' placeholder="'+esc(it.ph)+'"':'')+(L.length?' list="qs-'+it.id+'"':'')+' autocomplete="off">'+(L.length?'<datalist id="qs-'+it.id+'">'+L.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>':'')+'</label>';}
@@ -3168,7 +3172,7 @@ const QC_YNEN={'Да':'Yes','Нет':'No','Допущен':'Approved','Не до
 const QC_UEN={'кг':'kg','т':'t','л':'L','шт.':'pcs','м²':'m²','м':'m','ч':'h','мин':'min','мешок':'bag','рулон':'roll','коробка':'box','мм':'mm','см':'cm','г':'g','мл':'ml'};
 async function qcTrOne(t){const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=ru&tl=en&dt=t&q='+encodeURIComponent(String(t).slice(0,4000)));if(!r.ok)throw 0;const j=await r.json();return (j[0]||[]).map(z=>z&&z[0]||'').join('').trim();}
 function qcTrKeys(x){const def=QFD(x.f);const v=x.v||{};const out=[];
-  for(const s of qcSecs(def,v))for(const it of s.items){if(it.t==='text'&&!it.date)out.push(it.id);if(it.t==='yn')out.push(it.id+'_n');if(it.t==='pick'&&it.short&&v[it.id]&&!it.opts.some(o=>o[0]===v[it.id]))out.push(it.id);}
+  for(const s of qcSecs(def,v))for(const it of s.items){if(it.t==='text'&&!it.date)out.push(it.id);if(it.t==='yn')out.push(it.id+'_n');if(it.t==='pick'&&it.short&&v[it.id]&&!it.opts.some(o=>o[0]===v[it.id]))out.push(it.id);if(it.t==='pick'&&v[it.id+'_o'])out.push(it.id+'_o');}
   return out;}
 /* переводит то, что ещё не переведено; без интернета просто пропускает (ждём не больше 5 с) */
 async function qcTrans(x){const v=x.v||{};const en={...(x.en||{})};const job=[];const val=k=>k==='_who'?x.who:v[k];
@@ -3193,8 +3197,9 @@ function qcPrintHtml(x,blank){const def=QFD(x.f);const v=blank?{}:(x.v||{});cons
     const yn=s.items.filter(it=>it.t==='yn');const oth=s.items.filter(it=>it.t!=='yn');
     if(yn.length)h+='<table class="dt"><thead><tr><th style="text-align:left">Проверка / Check</th><th>'+esc(s.yes||'Да')+' / '+esc(QC_YNEN[s.yes||'Да']||'')+'</th><th>'+esc(s.no||'Нет')+' / '+esc(QC_YNEN[s.no||'Нет']||'')+'</th><th>Примечание / Remarks</th></tr></thead><tbody>'+yn.map((it,j)=>'<tr><td style="text-align:left">'+(j+1)+'. '+esc(it.ru)+'<br><small style="color:#666">'+esc(it.en)+'</small></td><td>'+(v[it.id]==='y'?BX:B)+'</td><td>'+(v[it.id]==='n'?BX:B)+'</td><td style="text-align:left">'+esc(v[it.id+'_n']||'')+qcEn(x,it.id+'_n',v[it.id+'_n'])+'</td></tr>').join('')+'</tbody></table>';
     if(oth.length)h+='<table class="dt"><tbody>'+oth.map(it=>{let val=v[it.id];
-      if(it.t==='pick'&&it.short&&!blank){const o=it.opts.find(z=>z[0]===val);val=esc(val||'')+(o?' <small style="color:#666">/ '+esc(o[1])+'</small>':qcEn(x,it.id,val));}
-      else if(it.t==='pick')val=it.opts.map(o=>((it.multi?(Array.isArray(val)?val:[]).includes(o[0]):val===o[0])?BX:B)+' '+esc(o[0])+' <small style="color:#666">/ '+esc(o[1])+'</small>').join('<br>');
+      if(it.t==='pick'&&it.short&&!blank){const o=it.opts.find(z=>z[0]===val);val=esc(val||'')+(o?' <small style="color:#666">/ '+esc(o[1])+'</small>':qcEn(x,it.id,val))+(v[it.id+'_o']?': <b>'+esc(v[it.id+'_o'])+'</b>'+qcEn(x,it.id+'_o',v[it.id+'_o']):'');}
+      else if(it.t==='pick'){const o=v[it.id+'_o'];val=it.opts.map(o2=>((it.multi?(Array.isArray(val)?val:[]).includes(o2[0]):val===o2[0])?BX:B)+' '+esc(o2[0])+' <small style="color:#666">/ '+esc(o2[1])+'</small>'+(qcIsOther(o2[0])&&o?': <b>'+esc(o)+'</b>'+qcEn(x,it.id+'_o',o):'')).join('<br>');}
+      else if(false)val=it.opts.map(o=>((it.multi?(Array.isArray(val)?val:[]).includes(o[0]):val===o[0])?BX:B)+' '+esc(o[0])+' <small style="color:#666">/ '+esc(o[1])+'</small>').join('<br>');
       else if(it.t==='mats')val=(Array.isArray(val)?val:[]).filter(r=>r&&r.n).map(r=>esc(r.n+' — '+r.q+(r.u?' '+r.u:''))).join('<br>')||(blank?'<span style="display:inline-block;min-width:40mm;border-bottom:.25mm solid #999">&nbsp;</span>':'—');
       else if(it.date&&/^\d{4}-\d\d-\d\d$/.test(val||''))val=fmtDate(val);
       else val=val?esc(val)+(it.u?' '+esc(it.u):'')+(it.t==='text'?qcEn(x,it.id,val):''):'<span style="display:inline-block;min-width:40mm;border-bottom:.25mm solid #999">&nbsp;</span>';
@@ -3240,7 +3245,8 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if((b=t.closest('[data-qc-pr]'))){const x=QC.list.find(z=>z.id===b.dataset.qcPr);if(x){const y={...x};toast('Готовим печать с переводом…');await qcTrans(y);y._A=await qcAutoBi(y);doPrint([qcPrintHtml(y)],QFD(x.f).ru+' '+fmtDate(x.d));if(JSON.stringify(y.en)!==JSON.stringify(x.en||{})&&!RO('qc'))db.doc('qc/'+x.id).update({en:y.en}).catch(()=>{});}return;}
   if((b=t.closest('[data-qyn] .chip'))){const box=b.parentElement;const cur=QC.form.v[box.dataset.qyn];const nv=cur===b.dataset.v?'':b.dataset.v;QC.form.v[box.dataset.qyn]=nv;box.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===nv)));return;}
   if((b=t.closest('[data-qpk] .chip'))){const box=b.parentElement;const id=box.dataset.qpk;if(box.dataset.multi){const a=Array.isArray(QC.form.v[id])?QC.form.v[id]:[];const i=a.indexOf(b.dataset.v);if(i>=0)a.splice(i,1);else a.push(b.dataset.v);QC.form.v[id]=a;b.setAttribute('aria-pressed',String(i<0));}
-    else{const nv=QC.form.v[id]===b.dataset.v?'':b.dataset.v;QC.form.v[id]=nv;box.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===nv)));if(id==='kind')qcRedraw();}return;}
+    else{const nv=QC.form.v[id]===b.dataset.v?'':b.dataset.v;QC.form.v[id]=nv;box.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===nv)));if(id==='kind')qcRedraw();}
+    if(qcIsOther(b.dataset.v)||box.parentElement.querySelector('[data-qf="'+id+'_o"]')){if(id!=='kind')qcRedraw();const i=document.querySelector('#qc-b [data-qf="'+id+'_o"]');if(i)i.focus();}return;}
   if(t.closest('[data-qc-save]')){await qcSave();return;}
   if(t.closest('[data-qc-print]')){qcRead();const F=QC.form;toast('Готовим печать с переводом…');await qcTrans(F);const P={...F,_A:await qcAutoBi(F)};doPrint([qcPrintHtml(P)],QFD(F.f).ru);return;}
   if(t.closest('[data-qc-blank]')){doPrint([qcPrintHtml(QC.form,true)],QFD(QC.form.f).ru+' — пустой бланк');return;}
