@@ -39,11 +39,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='01.12 11:52';</script>
-<script src="firebase-config.js?v=6ce84117"></script>
-<script src="shim.js?v=6ce84117"></script>
+<script>window.SKLAD_VERSION='01.12 11:57';</script>
+<script src="firebase-config.js?v=ce5ca1a7"></script>
+<script src="shim.js?v=ce5ca1a7"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='6ce84117',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='ce5ca1a7',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -2952,6 +2952,7 @@ const QP=(id,ru,en,opts,multi)=>({t:'pick',id,ru,en,opts,multi:!!multi});
 const QT=(id,ru,en,long,ph)=>({t:'text',id,ru,en,long:!!long,ph});
 const QDT=(id,ru,en)=>({t:'text',id,ru,en,date:true});
 const QN=(id,ru,en,u,lo,hi)=>({t:'num',id,ru,en,u,lo,hi});
+const QM=(id,ru,en)=>({t:'mats',id,ru,en});
 /* Вид сырья: у каждого свои пункты проверки (раздел «Проверка материала» во «Входном контроле») */
 const QKIND={
  cem:{n:'Цемент',en:'Cement',re:/цемент/i,items:[QY('ce1','Мешки сухие, не рваные','Bags dry, not torn'),QY('ce2','Цемент сыпучий, без комков и слежавшихся мест','Free-flowing, no lumps or caking'),QY('ce3','Цвет белый, без серого или жёлтого оттенка','White, no grey or yellow tint'),QY('ce4','Марка (класс) совпадает с заказанной','Grade (class) matches the order'),QY('ce5','Дата производства на мешке не старше 6 месяцев','Production date not older than 6 months')]},
@@ -2988,7 +2989,7 @@ const QF_DEFS=[
   {ru:'Несоответствие',en:'Nonconformity',items:[QT('nc','Что не так (если есть)','Description of the nonconformity',true),QT('ncq','Сколько материала с проблемой','Affected quantity')]},
   {ru:'Итоговое решение',en:'Final decision',items:[QP('dec','Решение','Decision',[['Полностью допущено','Fully approved'],['Допущено условно — до результата опыта','Conditionally approved pending test'],['Частично изолировано','Partially isolated'],['Не допущено, возврат поставщику','Rejected, returned to supplier']]),QT('rem','Примечание','Remarks',true)]}]},
  {k:'F02',code:'KDK-QMS-F02',g:'Сырьё и смесь',dep:'II',ru:'Контроль смеси за смену',en:'Mixture control for the shift',auto:'mix',batch:true,secs:[
-  {ru:'Рецептура замеса',en:'Batch formulation',items:[QT('color','Цвет смеси','Mixture color'),QN('r_cem','Белый цемент','White cement','кг'),QN('r_sand','Кварцевый песок','Quartz sand','кг'),QN('r_marb','Мраморная мука','Marble flour','кг'),QN('r_acr','Акриловая дисперсия','Acrylic dispersion','кг'),QN('r_wat','Вода','Water','л'),QN('r_thk','Загуститель','Thickener','кг'),QN('r_pig','Оксидный пигмент','Oxide pigment','кг'),QT('r_pigc','Цвет / марка пигмента','Pigment color / grade'),QN('vats','Чанов за смену','Vats per shift','шт.'),QN('mixt','Время перемешивания','Mixing time','мин')]},
+  {ru:'Рецептура замеса',en:'Batch formulation',items:[QT('color','Цвет смеси','Mixture color'),QN('r_cem','Белый цемент','White cement','кг'),QN('r_sand','Кварцевый песок','Quartz sand','кг'),QN('r_marb','Мраморная мука','Marble flour','кг'),QN('r_acr','Акриловая дисперсия','Acrylic dispersion','кг'),QN('r_wat','Вода','Water','л'),QN('r_thk','Загуститель','Thickener','кг'),QN('r_pig','Оксидный пигмент','Oxide pigment','кг'),QT('r_pigc','Цвет / марка пигмента','Pigment color / grade'),QM('r_more','Другие материалы','Other materials'),QN('vats','Чанов за смену','Vats per shift','шт.'),QN('mixt','Время перемешивания','Mixing time','мин')]},
   {ru:'Допуск сырья',en:'Raw material acceptance',yes:'Допущен',no:'Не допущен',items:[QY('a1','Белый цемент','White cement'),QY('a2','Кварцевый песок','Quartz sand'),QY('a3','Мраморная мука','Marble flour'),QY('a4','Акриловая дисперсия','Acrylic dispersion'),QY('a5','Вода','Water'),QY('a6','Загуститель','Thickener'),QY('a7','Оксидный пигмент','Oxide pigment'),QY('a8','Мраморная крошка (посыпка, в смесь не вводится)','Marble chips (dusting, not in the mixture)')]},
   {ru:'Контроль технологического процесса',en:'Process control',items:[QY('c1','Компоненты допущены по входному контролю','Components approved by incoming inspection'),QY('c2','Рецептура соблюдена','Formulation followed'),QY('c3','Смесь визуально соответствует рабочей консистенции','Mixture matches the working consistency'),QY('c4','Оборудование работало исправно','Equipment operated properly')]},
   {ru:'Отклонения и проблемы за смену',en:'Deviations / issues during the shift',items:[QT('l1','Отклонение 1','Deviation 1',false,'компонент — что случилось — что сделали'),QT('l2','Отклонение 2','Deviation 2',false,'компонент — что случилось — что сделали'),QT('l3','Отклонение 3','Deviation 3',false,'компонент — что случилось — что сделали')]},
@@ -3073,9 +3074,10 @@ function qcAuto(def,d,batch){const T=(head,rows)=>rows.length?'<div class="tbl-w
     const T2=L.length?'<div class="tbl-wrap"><table><thead><tr><th>Партия</th><th>Из чего</th><th>Получилось</th><th>Кто</th></tr></thead><tbody>'+L.map(x=>'<tr><td><b>'+esc(x.batch)+'</b>'+(x.color?'<br><small>'+esc(x.color)+'</small>':'')+'</td><td>'+(x.lines||[]).map(l=>esc((matById(l.mid)||{}).n||'?')+' '+fmt(l.q)+' '+esc((matById(l.mid)||{}).u||'')).join(', ')+'</td><td>'+(x.out?fmt(x.out)+' '+esc(x.u||''):'—')+'</td><td>'+esc(x.who||'')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted" style="margin:0">За '+fmtDate(d)+' в «Приготовлении» ('+(PREP_K[kind]||[''])[0].toLowerCase()+') записей нет.</p>';
     if(L.length===1){const x=L[0];if(!batch)pre._batch=x.batch;const by=re=>{const l=(x.lines||[]).find(l=>re.test((matById(l.mid)||{}).n||''));return l?String(l.q).replace('.',','):undefined;};const nm=re=>{const l=(x.lines||[]).find(l=>re.test((matById(l.mid)||{}).n||''));return l?(matById(l.mid)||{}).n:undefined;};
       const M=kind==='lub'?{w:by(/вод/i),soap:by(/мыл/i),oil:by(/масл/i),oilm:nm(/масл/i),vol:x.out?String(x.out).replace('.',','):undefined}:kind==='dust'?{ox:nm(/оксид|пигмент/i),oxq:by(/оксид|пигмент/i),fr:nm(/крошк/i),frq:by(/крошк/i),pos:x.batch}:
-        {color:x.color||undefined,r_cem:by(/цемент/i),r_sand:by(/песок/i),r_marb:by(/мук/i),r_acr:by(/акрил/i),r_wat:by(/вод/i),r_thk:by(/загуст/i),r_pig:by(/оксид|пигмент/i),r_pigc:nm(/оксид|пигмент/i),vats:x.out?String(x.out).replace('.',','):undefined};
+        {color:x.color||undefined,r_more:(()=>{const R=[/цемент/i,/песок/i,/мук/i,/акрил/i,/вод/i,/загуст/i,/оксид|пигмент/i];const used=new Set(R.map(re=>(x.lines||[]).find(l=>re.test((matById(l.mid)||{}).n||''))).filter(Boolean));const o=(x.lines||[]).filter(l=>!used.has(l)).map(l=>{const m=matById(l.mid)||{};return {n:m.n||'?',q:String(l.q).replace('.',','),u:m.u||''};});return o.length?o:undefined;})(),r_cem:by(/цемент/i),r_sand:by(/песок/i),r_marb:by(/мук/i),r_acr:by(/акрил/i),r_wat:by(/вод/i),r_thk:by(/загуст/i),r_pig:by(/оксид|пигмент/i),r_pigc:nm(/оксид|пигмент/i),vats:x.out?String(x.out).replace('.',','):undefined};
       for(const k in M)if(M[k]!=null)pre[k]=M[k];}
-    if(L.length)pre.what=L.map(x=>(PREP_K[kind]||[''])[0]+' партия '+x.batch+(x.out?': получилось '+fmt(x.out)+' '+(x.u||''):'')+'; из: '+(x.lines||[]).map(l=>((matById(l.mid)||{}).n||'?')+' '+fmt(l.q)+' '+((matById(l.mid)||{}).u||'')).join(', ')).join('\n');
+    if(L.length&&kind==='mix')pre.what=L.map(x=>'Смесь'+(x.color?' «'+x.color+'»':'')+(x.out?' — '+fmt(x.out)+' '+(x.u||'чан')+'.':'')+', партия '+x.batch).join('\n');
+    else if(L.length)pre.what=L.map(x=>(PREP_K[kind]||[''])[0]+' партия '+x.batch+(x.out?': получилось '+fmt(x.out)+' '+(x.u||''):'')+'; из: '+(x.lines||[]).map(l=>((matById(l.mid)||{}).n||'?')+' '+fmt(l.q)+' '+((matById(l.mid)||{}).u||'')).join(', ')).join('\n');
     if(kind!=='mix')return {h:T2,pre,opts};
     const cs=qcOps(d,o=>o.op==='cast');const parts=[...new Set(cs.map(o=>o.batch).filter(Boolean))];
     const acr=(MT.ops||[]).filter(o=>o.type==='in'&&o.party&&/акрил/i.test((matById(o.mid)||{}).n||'')).slice(-5).map(o=>o.party);
@@ -3114,6 +3116,7 @@ const QC_FOLD=['Отклонение','Отклонения и проблемы 
 /* выбор изделия или материала с количеством — добавляется строкой в «Какие изделия или материалы и сколько» */
 function qcWhatPick(){const g=[];
   for(const c of cats()){const k=cat(c);if((k.names||[]).length)g.push('<optgroup label="'+esc(c)+'">'+k.names.map(n=>'<option value="'+esc('p|'+c+'|'+n)+'">'+esc(n)+'</option>').join('')+'</optgroup>');}
+  g.push('<optgroup label="Смесь">'+oc(mixList(),'').map(c=>'<option value="'+esc('m|чан|Смесь «'+c+'»')+'">'+esc(c)+'</option>').join('')+'</optgroup>');
   const L=matList();if(L.length)g.push('<optgroup label="Материалы">'+L.map(m=>'<option value="'+esc('m|'+(m.u||'')+'|'+m.n)+'">'+esc(m.n)+'</option>').join('')+'</optgroup>');
   return '<div class="filters qw-pick" style="align-items:flex-end;margin-bottom:6px"><label class="fld" style="flex:2;min-width:200px"><span>Изделие или материал</span><select id="qw-n"><option value="">— выберите —</option>'+g.join('')+'</select></label>'+
     '<label class="fld" style="max-width:150px"><span>Размер</span><select id="qw-s"><option value="">—</option></select></label>'+
@@ -3136,6 +3139,10 @@ function qcItemHtml(it,v,sec){const val=qcVal(v,it.id);
   if(it.t==='yn'){const no=val==='n',nv=qcVal(v,it.id+'_n');
     return '<div class="qckw"><div class="qrow qck'+(val==='y'?' on':no?' off':'')+'" data-qck="'+it.id+'"><button type="button" class="qbox" aria-label="'+esc(sec.yes||'Да')+'">'+(val==='y'?'✓':no?'✗':'')+'</button><span class="qlab">'+esc(it.ru)+'</span><button type="button" class="qno" data-qck-n aria-pressed="'+no+'">'+esc(sec.no||'Нет')+'</button>'+(no||nv?'':'<button type="button" class="link" data-qck-note title="примечание">✎</button>')+'</div>'+
       (no||nv?'<input type="text" class="qnote" data-qf="'+it.id+'_n" placeholder="'+(no?'что не так?':'примечание')+'" value="'+esc(nv)+'">':'')+'</div>';}
+  if(it.t==='mats'){const L=Array.isArray(val)?val:[];const dl='qm-'+it.id;
+    return '<div class="fld"><span>'+esc(it.ru)+qcTag(it.id)+'</span><datalist id="'+dl+'">'+matList().map(m=>'<option value="'+esc(m.n)+'">').join('')+'</datalist>'+
+      L.map((r,i)=>'<div class="prline" data-qm="'+it.id+'"><input type="text" data-qmk="n" value="'+esc(r.n||'')+'" list="'+dl+'" placeholder="материал" style="max-width:240px"><input type="text" inputmode="decimal" data-qmk="q" value="'+esc(r.q||'')+'" placeholder="сколько" style="max-width:100px"><input type="text" data-qmk="u" value="'+esc(r.u||'')+'" placeholder="ед." style="max-width:70px"> <button type="button" class="link" data-qm-del="'+it.id+'|'+i+'">✕</button></div>').join('')+
+      '<button type="button" class="link" data-qm-add="'+it.id+'" style="justify-self:start">+ ещё материал</button></div>';}
   if(it.t==='pick'){const cur=it.multi?(Array.isArray(val)?val:[]):val;return '<div class="fld"><span>'+esc(it.ru)+(it.multi?' <small class="muted">(можно несколько)</small>':'')+qcTag(it.id)+'</span><div class="chips" data-qpk="'+it.id+'"'+(it.multi?' data-multi="1"':'')+'>'+it.opts.map(o=>'<button type="button" class="chip" data-v="'+esc(o[0])+'" aria-pressed="'+(it.multi?cur.includes(o[0]):cur===o[0])+'">'+esc(o[0])+'</button>').join('')+'</div></div>';}
   if(it.t==='num'){const lim=it.lo!=null||it.hi!=null;return '<label class="fld qnum"><span>'+esc(it.ru)+(it.u?', '+esc(it.u):'')+qcTag(it.id)+'</span><input type="text" inputmode="decimal" data-qf="'+it.id+'" value="'+esc(val)+'"'+(lim?' data-lo="'+(it.lo??'')+'" data-hi="'+(it.hi??'')+'"':'')+'>'+(lim?(t=>'<small class="qlim'+(/вне/.test(t)?' bad':'')+'">'+t+'</small>')(qcLimTxt(it,val)):'')+'</label>';}
   if(it.date){const ok=!val||/^\d{4}-\d\d-\d\d$/.test(val);return '<label class="fld"><span>'+esc(it.ru)+'</span><input type="'+(ok?'date':'text')+'" data-qf="'+it.id+'" value="'+esc(val)+'" style="max-width:200px"></label>';}
@@ -3144,7 +3151,7 @@ function qcItemHtml(it,v,sec){const val=qcVal(v,it.id);
   return '<label class="fld'+(it.long?' qlong':'')+'"><span>'+esc(it.ru)+qcTag(it.id)+'</span>'+(it.long?'<textarea data-qf="'+it.id+'" rows="2">'+esc(val)+'</textarea>':'<input type="text" data-qf="'+it.id+'" value="'+esc(val)+'">')+'</label>';}
 function qcNextNo(k){const n=QC.list.filter(x=>x.f===k).map(x=>parseInt(x.no,10)||0);return String((n.length?Math.max(...n):0)+1);}
 function qcFormHtml(){const F=QC.form,def=QFD(F.f);const ro=RO('qc');const A=qcAuto(def,F.d,F.batch);F._au=F._au||{};
-  for(const [k,x] of Object.entries(A.pre)){if(x==null||x==='')continue;if(k==='_batch'){if(!F.batch){F.batch=x;F._ab=true;}}else if(F.v[k]==null||F.v[k]===''){F.v[k]=x;F._au[k]=1;}}
+  for(const [k,x] of Object.entries(A.pre)){if(x==null||x==='')continue;if(k==='_batch'){if(!F.batch){F.batch=x;F._ab=true;}}else if(F.v[k]==null||F.v[k]===''||(Array.isArray(F.v[k])&&!F.v[k].length)){F.v[k]=Array.isArray(x)?JSON.parse(JSON.stringify(x)):x;F._au[k]=1;}}
   const secs=qcSecs(def,F.v);const hasNo=qcHasNo(F);
   const fold=(s,i)=>QC_FOLD.includes(s.ru)&&!hasNo&&!(F._open||{})[i]&&!s.items.some(it=>{const x=F.v[it.id];return x!=null&&x!==''&&!(Array.isArray(x)&&!x.length);});
   const okAll=s=>s.items.some(it=>it.t==='yn')&&s.no!=='Не влияет';
@@ -3196,8 +3203,10 @@ function qcOpen(k,x,init){navPush('qc',()=>{QC.form=null;const el=$('qc-b');if(e
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.lo==null||!t.closest('#qc-b'))return;const sm=t.parentElement.querySelector('.qlim');if(sm){const it={lo:t.dataset.lo===''?null:Number(t.dataset.lo),hi:t.dataset.hi===''?null:Number(t.dataset.hi)};sm.textContent=qcLimTxt(it,t.value);sm.classList.toggle('bad',/вне/.test(sm.textContent));}});
 /* при смене дня или партии убираем то, что программа подставила раньше, — подставится заново */
 function qcClearAuto(F){for(const k of Object.keys(F._au||{}))delete F.v[k];F._au={};}
-function qcRedraw(){qcRead();const y=window.scrollY;const el=$('qc-b');if(!el)return;el.innerHTML='';VIEWS.qc.update();window.scrollTo(0,y);}
+function qcRedraw(noRead){if(!noRead)qcRead();const y=window.scrollY;const el=$('qc-b');if(!el)return;el.innerHTML='';VIEWS.qc.update();window.scrollTo(0,y);}
 function qcRead(){const F=QC.form;const el=$('qc-b');if(!F||!el)return;
+  const qm={};el.querySelectorAll('[data-qm]').forEach(r=>{const k=r.dataset.qm;const g=n=>(r.querySelector('[data-qmk="'+n+'"]')||{}).value||'';(qm[k]=qm[k]||[]).push({n:g('n').trim(),q:g('q').trim(),u:g('u').trim()});});
+  el.querySelectorAll('[data-qm-add]').forEach(b=>{const k=b.dataset.qmAdd;F.v[k]=qm[k]||[];});
   el.querySelectorAll('[data-qf]').forEach(i=>{F.v[i.dataset.qf]=i.value.trim();});
   const b=$('qc-batch');if(b)F.batch=b.value.trim();const d=$('qc-d');if(d)F.d=d.value||todayStr();const w=$('qc-who');if(w)F.who=w.value.trim();const n=$('qc-no');if(n)F.no=n.value.trim();}
 /* перевод на английский для печати: вписанный по-русски текст переводится при сохранении/печати, хранится в en:{ключ:[ru,en]} */
@@ -3233,6 +3242,7 @@ function qcPrintHtml(x,blank){const def=QFD(x.f);const v=blank?{}:(x.v||{});cons
     if(oth.length)h+='<table class="dt"><tbody>'+oth.map(it=>{let val=v[it.id];
       if(it.t==='pick'&&it.short&&!blank){const o=it.opts.find(z=>z[0]===val);val=esc(val||'')+(o?' <small style="color:#666">/ '+esc(o[1])+'</small>':qcEn(x,it.id,val));}
       else if(it.t==='pick')val=it.opts.map(o=>((it.multi?(Array.isArray(val)?val:[]).includes(o[0]):val===o[0])?BX:B)+' '+esc(o[0])+' <small style="color:#666">/ '+esc(o[1])+'</small>').join('<br>');
+      else if(it.t==='mats')val=(Array.isArray(val)?val:[]).filter(r=>r&&r.n).map(r=>esc(r.n+' — '+r.q+(r.u?' '+r.u:''))).join('<br>')||(blank?'<span style="display:inline-block;min-width:40mm;border-bottom:.25mm solid #999">&nbsp;</span>':'—');
       else if(it.date&&/^\d{4}-\d\d-\d\d$/.test(val||''))val=fmtDate(val);
       else val=val?esc(val)+(it.u?' '+esc(it.u):'')+(it.t==='text'?qcEn(x,it.id,val):''):'<span style="display:inline-block;min-width:40mm;border-bottom:.25mm solid #999">&nbsp;</span>';
       return '<tr><td style="text-align:left;width:42%">'+esc(it.ru)+(it.u&&it.t==='num'?', '+esc(it.u):'')+'<br><small style="color:#666">'+esc(it.en)+(it.u&&it.t==='num'?', '+esc(QC_UEN[it.u]||it.u):'')+'</small></td><td style="text-align:left">'+val+'</td></tr>';}).join('')+'</tbody></table>';
@@ -3245,7 +3255,7 @@ function qcPrintHtml(x,blank){const def=QFD(x.f);const v=blank?{}:(x.v||{});cons
     qcSecs(def,v).map(sec).join('')+'<div style="margin-top:4mm">Контроль выполнил / Inspection performed by: <b>'+(blank?'':esc(x.who||'')+(qcEnT(x,'_who',x.who)?' / '+esc(qcEnT(x,'_who',x.who)):''))+'</b></div>'+dSign('ФИО / Full name','Подпись / Signature')+dFoot(def.code).replace('напечатано','напечатано / printed')).replace('<div class="doc"','<div class="doc" data-a4');}
 async function qcSave(){qcRead();const F=QC.form;const er=$('qc-err');const def=QFD(F.f);
   if(def.batch&&F.f!=='F06'&&F.f!=='F04'&&!F.batch){er.textContent='Впишите номер партии.';er.hidden=false;return;}
-  F.who=F.who||myName();await qcTrans(F);const now=new Date().toISOString();const v={};for(const [k,y] of Object.entries(F.v))if(y!==undefined)v[k]=y;const x={f:F.f,d:F.d,batch:F.batch||'',no:F.no||'',v,who:F.who,en:F.en||{},upd:now};
+  F.who=F.who||myName();await qcTrans(F);const now=new Date().toISOString();const v={};for(const [k,y] of Object.entries(F.v))if(y!==undefined)v[k]=Array.isArray(y)&&y.length&&typeof y[0]==='object'?y.filter(r=>r&&r.n):y;const x={f:F.f,d:F.d,batch:F.batch||'',no:F.no||'',v,who:F.who,en:F.en||{},upd:now};
   try{if(F.id)await db.doc('qc/'+F.id).update(x);else{const r=await db.collection('qc').add({...x,by:S.me||'',name:myName(),at:now});F.id=r.id;}
     toast('Форма сохранена');
     if(F.f!=='F04'&&qcHasNo(F)&&!RO('qc')){askBar('В форме есть «Нет». Оформить карточку несоответствия?',()=>{const bad=[];for(const s of qcSecs(def,F.v))for(const it of s.items)if(it.t==='yn'&&F.v[it.id]==='n')bad.push(it.ru+(F.v[it.id+'_n']?' ('+F.v[it.id+'_n']+')':''));
@@ -3257,6 +3267,8 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(!t.closest('#qc-b'))return;
   if(t.closest('[data-qw-add]')){qcWhatAdd();return;}
   if(t.closest('[data-qw-show]')){QC.form._wp=true;qcRedraw();return;}
+  if((b=t.closest('[data-qm-add]'))){qcRead();const k=b.dataset.qmAdd;QC.form.v[k]=[...(QC.form.v[k]||[]),{n:'',q:'',u:''}];qcRedraw(true);const ins=document.querySelectorAll('#qc-b [data-qm="'+k+'"] [data-qmk="n"]');if(ins.length)ins[ins.length-1].focus();return;}
+  if((b=t.closest('[data-qm-del]'))){qcRead();const [k,i]=b.dataset.qmDel.split('|');QC.form.v[k].splice(Number(i),1);qcRedraw(true);return;}
   if((b=t.closest('[data-qck]'))&&QC.form){const id=b.dataset.qck;const v=QC.form.v;
     if(t.closest('[data-qck-note]')){qcRead();v[id+'_n']=v[id+'_n']||' ';qcRedraw();const i=document.querySelector('#qc-b [data-qf="'+id+'_n"]');if(i){i.value='';i.focus();}return;}
     if(t.closest('[data-qck-n]')){qcRead();v[id]=v[id]==='n'?'':'n';if(v[id]==='n'&&QC.form._au&&QC.form._au.dec){delete v.dec;delete QC.form._au.dec;}qcRedraw();if(v[id]==='n'){const i=document.querySelector('#qc-b [data-qf="'+id+'_n"]');if(i)i.focus();}return;}
@@ -3283,6 +3295,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(t.closest('[data-qc-del]')){if(!sure('Удалить эту форму?'))return;try{await db.doc('qc/'+QC.form.id).delete();QC.form=null;VIEWS.qc.update();}catch(x){toast(dbErr(x));}return;}
 });
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#qc-b'))return;
+  if(t.dataset&&t.dataset.qmk==='n'){const m=matList().find(z=>z.n.toLowerCase()===t.value.trim().toLowerCase());const u=t.parentElement.querySelector('[data-qmk="u"]');if(m&&m.u&&u&&!u.value)u.value=m.u;return;}
   if(t.id==='qw-n'){qcWhatSel();return;}
   if(t.dataset&&t.dataset.qf==='mat'){const F=QC.form;if(!F)return;qcRead();const nm=t.value.trim();const m=matList().find(z=>z.n.toLowerCase()===nm.toLowerCase());
     if(m&&m.u&&!F.v.unit)F.v.unit=m.u;const k=qcKindOf(nm);if(k&&QKIND[k].n!==F.v.kind){F.v.kind=QKIND[k].n;qcRedraw();}else if(m&&m.u){const u=document.querySelector('#qc-b [data-qf="unit"]');if(u&&!u.value)u.value=m.u;}return;}
@@ -3718,8 +3731,9 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
     '<p class="muted" style="margin:0 0 12px;font-size:13px">Запишите, что приготовили и из чего. Материалы спишутся со склада материалов, а у приготовленного будет номер партии — по нему партия прослеживается до выдачи клиенту.</p>';
   if(ro)h+='<p class="muted">Только просмотр.</p>';
   else{h+='<div class="chips ops" style="margin-bottom:10px">'+Object.entries(PREP_K).map(([k,v])=>'<button type="button" class="chip" data-prk="'+k+'" aria-pressed="'+(f.kind===k)+'">'+v[0]+'</button>').join('')+'</div>'+
-    (f.kind==='mix'?(()=>{const st=f.color?mixStones(f.color):[];return '<div class="fld" style="margin-bottom:10px"><span>Цвет смеси</span><div class="chips" data-prc>'+oc(mixList(),f.color).map(c=>'<button type="button" class="chip" data-v="'+esc(c)+'" aria-pressed="'+(f.color===c)+'">'+esc(c)+'</button>').join('')+'</div>'+
-      (f.color?'<small class="muted">'+(st.length?'Подходит для: <b>'+esc(st.join(', '))+'</b>':'Для этой смеси камни ещё не отмечены — отметьте в «Справочнике» → «Производство 11» → «Какой камень делают из какой смеси».')+'</small>':'<small class="muted">Список цветов и какие камни к ним подходят — в «Справочнике» → «Производство 11».</small>')+'</div>';})():'')+
+    (f.kind==='mix'?(()=>{const st=f.color?mixStones(f.color):[];return '<div class="fld" style="margin-bottom:10px"><span>Цвет смеси</span><div class="chips" data-prc>'+(f.own?mixList():oc(mixList(),f.color)).map(c=>'<button type="button" class="chip" data-v="'+esc(c)+'" aria-pressed="'+(!f.own&&f.color===c)+'">'+esc(c)+'</button>').join('')+'<button type="button" class="chip" data-v="__own" aria-pressed="'+!!f.own+'">✍️ Другой / эксклюзив</button></div>'+
+      (f.own?'<input type="text" id="pr-color" value="'+esc(f.color||'')+'" placeholder="впишите цвет, например «Эксклюзив терракота»" style="max-width:360px;margin-top:6px">':'')+
+      (f.own?'':f.color?'<small class="muted">'+(st.length?'Подходит для: <b>'+esc(st.join(', '))+'</b>':'Для этой смеси камни ещё не отмечены — отметьте в «Справочнике» → «Производство 11» → «Какой камень делают из какой смеси».')+'</small>':'<small class="muted">Список цветов и какие камни к ним подходят — в «Справочнике» → «Производство 11».</small>')+'</div>';})():'')+
     '<div class="filters"><label class="fld"><span>Дата</span><input type="date" id="pr-d" value="'+esc(f.d)+'" max="'+todayStr()+'"></label>'+
     (f.kind==='mix'?'<label class="fld"><span>Бочка акрила №</span><input type="text" id="pr-drum" value="'+esc(f.drum||'')+'" style="max-width:110px" list="pr-drl"><datalist id="pr-drl">'+[...new Set((MT.ops||[]).filter(o=>o.type==='in'&&o.party).map(o=>o.party))].slice(-10).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist></label>':'')+
     '<label class="fld"><span>Номер партии</span><input type="text" id="pr-batch" value="'+esc(f.batch||'')+'" placeholder="'+esc(auto)+'" style="max-width:170px"></label>'+
@@ -3736,14 +3750,14 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
   h+=R.length?'<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Что</th><th>Партия</th><th>Из чего</th><th>Кто</th><th></th></tr></thead><tbody>'+R.map(x=>'<tr><td>'+fmtDate(x.d)+'</td><td>'+esc((PREP_K[x.kind]||[x.kind])[0])+(x.color?' · <b>'+esc(x.color)+'</b>':'')+(x.out?'<br><small class="muted">'+fmt(x.out)+' '+esc(x.u||'')+'</small>':'')+'</td><td><b>'+esc(x.batch)+'</b></td><td class="wrap"><small>'+(x.lines||[]).map(l=>{const m=matById(l.mid)||{};return esc(m.n||'?')+' '+fmt(l.q)+' '+esc(m.u||'');}).join(', ')+'</small></td><td class="muted">'+esc(x.who||'')+'</td><td style="white-space:nowrap">'+(qcOk?'<button type="button" class="link" title="Форма качества для этой партии" data-qc-go="'+{mix:'F02',dust:'F03-1B',lub:'F03-1A'}[x.kind]+'" data-qd="'+esc(x.d)+'" data-qb="'+esc(x.batch)+'">📋</button> ':'')+(ro?'':'<button type="button" class="link" data-prrm="'+esc(x.id)+'">✕</button>')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Записей пока нет.</p>';
   el.innerHTML=h+'</div></div>'+whoList();}};
 function prepRead(){const f=PR.f;if(!f)return;const g=id=>{const e=$(id);return e?e.value.trim():null;};
-  for(const [id,k] of [['pr-d','d'],['pr-batch','batch'],['pr-out','out'],['pr-wh','wh'],['pr-who','who'],['pr-drum','drum']]){const v=g(id);if(v!=null)f[k]=v;}
+  for(const [id,k] of [['pr-color','color'],['pr-d','d'],['pr-batch','batch'],['pr-out','out'],['pr-wh','wh'],['pr-who','who'],['pr-drum','drum']]){const v=g(id);if(v!=null)f[k]=v;}
   document.querySelectorAll('#prep11-b [data-pl]').forEach(e=>{const l=f.lines[Number(e.dataset.pl)];if(l)l[e.dataset.k]=e.value.trim();});}
 async function prepSave(){prepRead();const f=PR.f;const er=$('pr-err');const fail=t=>{er.textContent=t;er.hidden=false;};
   const lines=f.lines.filter(l=>l.mid&&parseQ(l.q)>0).map(l=>({mid:l.mid,q:r2(parseQ(l.q))}));
   if(!lines.length)return fail('Впишите, из каких материалов и сколько ушло.');if(!f.who)return fail('Впишите, кто делал.');
   const batch=f.batch||(f.kind==='mix'?(f.drum||'?')+'-'+ddmmyy(f.d):prepAutoBatch(f.kind,f.d));
   if(f.kind==='mix'&&!f.batch&&!f.drum)return fail('Впишите номер бочки акрила или номер партии.');
-  if(f.kind==='mix'&&!f.color)return fail('Выберите цвет смеси.');
+  if(f.kind==='mix'&&!f.color)return fail(f.own?'Впишите цвет смеси.':'Выберите цвет смеси.');
   const now=new Date().toISOString();const K=PREP_K[f.kind];
   try{const r=await db.collection('preps').add({d:f.d,kind:f.kind,batch,out:r2(parseQ(f.out)||0),u:K[1],...(f.kind==='mix'&&f.color?{color:f.color}:{}),lines,wh:f.wh,who:f.who,by:S.me||'',at:now});
     for(const l of lines)await db.collection('matops').add({d:f.d,type:'out',mid:l.mid,q:l.q,wh:f.wh,note:K[0]+(f.kind==='mix'&&f.color?' '+f.color.toLowerCase():'')+', партия '+batch,prep:r.id,batch,by:S.me||'',name:myName(),at:now});
@@ -3752,14 +3766,17 @@ async function prepSave(){prepRead();const f=PR.f;const er=$('pr-err');const fai
     PR.f={...prepNew(f.kind,f.d)};PR.last={id:r.id,kind:f.kind,d:f.d,batch};VIEWS.prep11.update();}catch(e){fail(dbErr(e));}}
 document.addEventListener('click',async e=>{const t=e.target;if(!t.closest('#prep11-b'))return;let b;
   if((b=t.closest('[data-prk]'))){prepRead();PR.f=prepNew(b.dataset.prk,PR.f.d);VIEWS.prep11.update();return;}
-  if((b=t.closest('[data-prc] .chip'))){prepRead();PR.f.color=PR.f.color===b.dataset.v?'':b.dataset.v;VIEWS.prep11.update();return;}
+  if((b=t.closest('[data-prc] .chip'))){prepRead();if(b.dataset.v==='__own'){PR.f.own=!PR.f.own;PR.f.color='';VIEWS.prep11.update();if(PR.f.own){const i=$('pr-color');if(i)i.focus();}return;}
+    PR.f.own=false;PR.f.color=PR.f.color===b.dataset.v?'':b.dataset.v;VIEWS.prep11.update();return;}
   if(t.closest('[data-pradd]')){prepRead();PR.f.lines.push({mid:'',q:''});VIEWS.prep11.update();return;}
   if((b=t.closest('[data-prdel]'))){prepRead();PR.f.lines.splice(Number(b.dataset.prdel),1);if(!PR.f.lines.length)PR.f.lines.push({mid:'',q:''});VIEWS.prep11.update();return;}
   if(t.closest('[data-prsave]')){await prepSave();return;}
   if((b=t.closest('[data-prrm]'))){const x=PR.list.find(z=>z.id===b.dataset.prrm);if(!x||!sure('Удалить запись «'+(PREP_K[x.kind]||[''])[0]+' '+x.batch+'»? Списание материалов отменится.'))return;
     try{for(const o of MT.ops.filter(o=>o.prep===x.id))await db.doc('matops/'+o.id).delete();await db.doc('preps/'+x.id).delete();toast('Удалено');}catch(err){toast(dbErr(err));}return;}
 });
-document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#prep11-b'))return;if(t.tagName==='SELECT'||t.id==='pr-d'||t.id==='pr-drum'){prepRead();t.blur();VIEWS.prep11.update();}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#prep11-b'))return;
+  if(t.id==='pr-drum'){prepRead();const f=PR.f;const pb=$('pr-batch');if(pb)pb.placeholder=(f.drum||'?')+'-'+ddmmyy(f.d);return;}
+  if(t.tagName==='SELECT'||t.id==='pr-d'){prepRead();t.blur();VIEWS.prep11.update();}});
 
 /* ================= Прослеживание партии по складу: FIFO по каждому складу и товару ================= */
 const BF={ver:-1,alloc:null,pools:null};
