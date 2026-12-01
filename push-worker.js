@@ -97,6 +97,9 @@ async function verifyCode(env,me,code){
 }
 const lower=s=>String(s||'').trim().toLowerCase();
 
+/* права отправителя: уведомление о заказах/закупках/общем чате может послать только тот, у кого есть доступ к этому разделу */
+function lvOf(acc,email,sec,def){const e=lower(email);if(lower(acc.owner)===e||(acc.editors||[]).map(lower).includes(e))return 'edit';if((acc.viewers||[]).map(lower).includes(e))return 'view';
+  const k=Object.keys(acc.perms||{}).find(x=>lower(x)===e);if(!k)return 'none';const v=(acc.perms[k]||{})[sec];return v===true?'edit':v||def;}
 async function notify(tok,me,q){
   let targets=[];let title=String(q.title||'Склад').slice(0,80),body=String(q.body||'').slice(0,200),go='';
   if(q.kind==='msg'){
@@ -105,6 +108,7 @@ async function notify(tok,me,q){
     if(q.chat==='all'||q.chat==='tasks'){
       /* только тем, у кого этот чат открыт в «Доступе» (по умолчанию открыт) */
       const acc=await getDoc(tok,'access/main');if(!acc)return 0;const ck=q.chat==='all'?'chatall':'chattask';
+      if(lvOf(acc,me.email,ck,'edit')!=='edit')return 0;
       const okc=e=>{e=lower(e);if(lower(acc.owner)===e||(acc.editors||[]).map(lower).includes(e)||(acc.viewers||[]).map(lower).includes(e))return true;
         const k=Object.keys(acc.perms||{}).find(x=>lower(x)===e);if(!k)return false;const v=(acc.perms[k]||{})[ck];return v!=='none';};
       targets=(await listCol(tok,'push')).filter(d=>okc(d.email));title=q.chat==='tasks'?'Чат «Задачи»':'Общий чат';body=(name?name+': ':'')+body;}
@@ -114,12 +118,14 @@ async function notify(tok,me,q){
   }else if(q.kind==='order'){
     go='orders';
     const acc=await getDoc(tok,'access/main');if(!acc)return 0;
+    if(!['orders','porders','porders9','sorders','returns'].some(x=>lvOf(acc,me.email,x,'none')==='edit')&&lvOf(acc,me.email,'chatord','edit')!=='edit')return 0;
     const ok=e=>{e=lower(e);if(lower(acc.owner)===e||(acc.editors||[]).map(lower).includes(e)||(acc.viewers||[]).map(lower).includes(e))return true;
       const k=Object.keys(acc.perms||{}).find(x=>lower(x)===e);if(!k)return false;const p=acc.perms[k]||{};return ['orders','porders','porders9','sorders'].some(s=>p[s]&&p[s]!=='none');};
     targets=(await listCol(tok,'push')).filter(d=>ok(d.email));
   }else if(q.kind==='buy'){
     go='buy';
     const acc=await getDoc(tok,'access/main');if(!acc)return 0;
+    if(!['buy','mstock','mops','prep11','pack11'].some(x=>lvOf(acc,me.email,x,'none')==='edit'))return 0;
     const ok=e=>{e=lower(e);if(lower(acc.owner)===e||(acc.editors||[]).map(lower).includes(e))return true;
       const k=Object.keys(acc.perms||{}).find(x=>lower(x)===e);if(!k)return false;const p=acc.perms[k]||{};return ['buy','mstock'].some(s=>p[s]&&p[s]!=='none');};
     targets=(await listCol(tok,'push')).filter(d=>ok(d.email));

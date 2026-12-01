@@ -191,6 +191,8 @@ function openSwitch(pick){
     try{if(navigator.serviceWorker&&window.PushManager&&me){const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
       if(sub){const ref=fs.doc('push/'+me.uid);const s0=await ref.get();if(s0.exists){const subs=(s0.data().subs||[]).filter(x=>x.endpoint!==sub.endpoint);await ref.set({subs},{merge:true});}}}}catch(x){}
     await devOff(me&&me.uid);
+    /* то, что прежний аккаунт записал, должно уйти на сервер до смены (потом копия данных на устройстве стирается) */
+    try{await Promise.race([fs.waitForPendingWrites(),new Promise(r=>setTimeout(r,8000))]);}catch(x){}
     /* 3) войти; программа перезагрузится уже под новым аккаунтом */
     btn.textContent='Вход…';
     try{await auth.signInWithEmailAndPassword(em,pw);}catch(x){btn.disabled=false;btn.textContent='Войти';err(aerr(x));}};
@@ -288,11 +290,27 @@ function askName(u,isGoogle){
   });
 }
 let started=false;
+function cacheUid(){try{return localStorage.getItem('sa.cuid')||'';}catch(e){return '';}}
+function setCacheUid(v){try{v?localStorage.setItem('sa.cuid',v):localStorage.removeItem('sa.cuid');}catch(e){}}
+let wipeDead=false;
+async function wipeCache(flush){
+  try{if(sessionStorage.getItem('sa.nowipe'))return false;}catch(e){}
+  if(flush){/* сначала отправить то, что ещё не ушло на сервер; без связи копию не стираем, чтобы не потерять записи */
+    if(!navigator.onLine)return false;
+    try{await Promise.race([fs.waitForPendingWrites(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),8000))]);}catch(e){return false;}}
+  try{await fs.terminate();wipeDead=true;await fs.clearPersistence();return true;}
+  catch(e){try{sessionStorage.setItem('sa.nowipe','1');}catch(_){}return false;}}
 auth.getRedirectResult().catch(()=>{});
 const domReady=new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',r):r());
 auth.onAuthStateChanged(async u=>{
   await domReady;
-  if(!u){if(started){location.reload();return;}if(window.__justCreated){window.__justCreated=false;showLogin('');const e=$('ag-err');if(e){e.textContent='Аккаунт создан. Войдите по имени пользователя и паролю.';e.hidden=false;e.style.color='var(--accent,#2b6)';}return;}showLogin();return;}
+  /* общий телефон: копия данных прежнего аккаунта на устройстве стирается при выходе и при входе другого аккаунта */
+  {const cu=cacheUid();
+    if(!u&&cu){const ok=await wipeCache(true);if(ok)setCacheUid('');if(ok||wipeDead){if(window.__justCreated)try{sessionStorage.setItem('sa.justc','1');}catch(e){}location.reload();return;}}
+    else if(u&&cu&&cu!==u.uid&&!pendingName){/* (не во время создания аккаунта: перезагрузка сорвала бы запись имени) */const ok=await wipeCache(false);setCacheUid(u.uid);if(ok||wipeDead){location.reload();return;}}
+    else if(u&&!cu)setCacheUid(u.uid);}
+  if(!u){if(started){location.reload();return;}let jc=false;try{jc=!!sessionStorage.getItem('sa.justc');sessionStorage.removeItem('sa.justc');}catch(e){}
+    if(window.__justCreated||jc){window.__justCreated=false;showLogin('');const e=$('ag-err');if(e){e.textContent='Аккаунт создан. Войдите по имени пользователя и паролю.';e.hidden=false;e.style.color='var(--accent,#2b6)';}return;}showLogin();return;}
   if(started&&me&&u.uid!==me.uid){location.reload();return;}
   me=u;const email=lower(u.email);
   const isGoogle=(u.providerData||[]).some(p=>p.providerId==='google.com');

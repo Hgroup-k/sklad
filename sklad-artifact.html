@@ -3841,6 +3841,8 @@ function ordCard(o,x){const cur=S.orders.find(z=>z.id===o.id);const st=cur?(cur.
 const VEXT=/\.(mp4|mov|m4v|webm|3gp|mkv|avi)$/i;
 function isVidFile(m){return m.kind==='file'&&(/^video\//.test(m.mime||'')||VEXT.test(m.name||''));}
 const IMGSZ={};
+/* картинка из сообщения: только настоящая картинка (data:image или https), никаких javascript: и т.п. */
+function safeImg(u){u=String(u||'');return /^(data:image\/|https:\/\/|blob:)/i.test(u)?u:'';}
 function msgHtml(m,prev){
   const mine=m.uid===S.me;const day=String(m.at||'').slice(0,10);const pday=prev?String(prev.at||'').slice(0,10):'';
   let h=day!==pday?'<div class="cday">'+fmtDate(day)+'</div>':'';
@@ -3850,7 +3852,7 @@ function msgHtml(m,prev){
     return h+'<div class="cmsg'+(mine?' mine':'')+(same?' same':'')+'" id="cm-'+esc(m.id)+'">'+(!mine&&!same?'<div class="cwho">'+esc(S.names[m.uid]||'…')+'</div>':'')+'<div class="cdeleted">🗑 '+esc(who)+'</div><div class="ctime">'+hhmm(m.at)+' <button type="button" class="link cmbtn" data-cmenu="'+esc(m.id)+'" title="Действия">⋯</button></div>'+(CH.menu===m.id?menuHtml(m):'')+'</div>';}
   if(isVidFile(m))body=videoHtml(m);
   else if(m.kind==='file')body='<button type="button" class="cfile" data-cfile="'+esc(m.id)+'">📄 <span><b>'+esc(m.name||'файл')+'</b><br><small class="muted">'+fsize(m.size)+' · скачать</small></span></button>';
-  else if(m.kind==='img')body='<img src="'+esc(m.data)+'" alt="фото" class="cimg" data-cimg data-mk="'+esc(m.id)+'"'+(IMGSZ[m.id]?' width="'+IMGSZ[m.id][0]+'" height="'+IMGSZ[m.id][1]+'"':'')+'>';
+  else if(m.kind==='img')body='<img src="'+esc(safeImg(m.data))+'" alt="фото" class="cimg" data-cimg data-mk="'+esc(m.id)+'"'+(IMGSZ[m.id]?' width="'+IMGSZ[m.id][0]+'" height="'+IMGSZ[m.id][1]+'"':'')+'>';
   else if(m.kind==='voice')body='<div class="vrow"><audio controls preload="metadata" src="'+esc(voiceSrc(m))+'" data-vid="'+esc(m.id)+'"></audio><button type="button" class="vspeed" data-vspeed="'+esc(m.id)+'" title="Скорость">'+(VSPEED[m.id]||1)+'×</button>'+'<button type="button" class="vspeed" data-vtr="'+esc(m.id)+'" title="Текст голосового">Aa</button>'+(sttGet(m)?'<button type="button" class="vspeed" data-cact="tr" data-mid="'+esc(m.id)+'" title="Перевести текст">🌐</button>':'')+'</div>'+(VBAD.has(m.id)?'<div class="vtr muted">Это голосовое записано на компьютере в старом формате, iPhone его не проигрывает. Нажмите «Aa», чтобы прочитать текст.</div>':'')+(VTR.has(m.id)?'<div class="vtr">'+vtrText(m)+'</div>':'');
   else if(m.kind==='video')body=videoHtml(m);
   if(m.fw)body='<div class="cfw">↪ Переслано'+(m.fw.name?' от '+esc(m.fw.name):'')+'</div>'+body;
@@ -4303,7 +4305,7 @@ async function downloadFile(m){toast('Скачиваем…');try{const parts=aw
   const a=document.createElement('a');a.href=url;a.download=m.name||'файл';a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url);},60000);}
   catch(x){toast(x&&x.code==='not-found'?'Файл удалён':dbErr(x));}}
 /* просмотр фото внутри программы: ✕, клик мимо фото, Esc, смахивание вниз, «назад» на телефоне */
-function openPhoto(src,nd){closePhoto(true);const v=document.createElement('div');v.id='pview';
+function openPhoto(src,nd){src=safeImg(src);if(!src)return;closePhoto(true);const v=document.createElement('div');v.id='pview';
   v.innerHTML='<img src="'+src.replace(/"/g,'&quot;')+'" alt="фото"><div class="pv-bar"><a class="pv-btn" download="foto.jpg" href="'+src.replace(/"/g,'&quot;')+'" title="Скачать">⬇</a>'+(!nd&&CH.sel&&canWrite(CH.sel)?'<button type="button" class="pv-btn" data-pv-draw title="Нарисовать на фото и отправить">✏️</button>':'')+'<button type="button" class="pv-btn" data-pv-x title="Закрыть">✕</button></div>';v._src=src;
   document.body.appendChild(v);document.body.style.overflow='hidden';
   navPush('photo',()=>{const x=document.getElementById('pview');if(x){x.remove();document.body.style.overflow='';}});
