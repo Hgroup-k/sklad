@@ -36,6 +36,7 @@ button{cursor:pointer}
 #sync{font-size:12px;color:var(--muted)}
 nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
 nav.tabs::-webkit-scrollbar{display:none}
+.sxw{position:relative;flex-basis:100%;min-width:0;display:flex}.sxw>nav{flex:1 1 auto;min-width:0}.sxa{position:absolute;top:0;bottom:0;width:40px;border:0;padding:0;z-index:3;display:flex;align-items:center;font-size:22px;font-weight:700;line-height:1;color:var(--fg);cursor:pointer}.sxa[hidden]{display:none}.sxa.l{left:0;justify-content:flex-start;padding-left:2px;background:linear-gradient(90deg,var(--surface) 55%,transparent)}.sxa.r{right:0;justify-content:flex-end;padding-right:2px;background:linear-gradient(270deg,var(--surface) 55%,transparent)}.sxw.g .sxa{bottom:6px}.sxa span{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--sunk);border:1px solid var(--line)}.sxa:hover span{background:var(--accent);color:var(--surface);border-color:var(--accent)}
 .tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px 10px;color:var(--muted);white-space:nowrap;font-weight:500}
 nav.groups{display:flex;gap:6px;flex-basis:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
 nav.groups:empty{display:none}
@@ -444,9 +445,9 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 <header class="top"><div class="wrap">
   <div class="mbar"><button type="button" class="mbtn" id="m-menu" aria-label="Меню"><span></span><span></span><span></span></button><span class="mtitle"><span id="m-title"></span><small id="sync"></small></span><button type="button" class="mbtn mchat" id="m-chat" aria-label="Сообщения"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2zm2 4v2h12V8H6zm0 4v2h8v-2H6z"/></svg><b class="cbadge" id="m-unread" hidden></b></button></div>
   <div class="brand"><h1>Общий учёт</h1><button type="button" class="ghost" id="install-app" hidden style="font-size:12px;padding:4px 10px;margin-left:4px">Установить как программу</button></div>
-  <nav class="groups" id="groups" aria-label="Разделы"></nav>
+  <div class="sxw g"><nav class="groups" id="groups" aria-label="Разделы"></nav></div>
   <div id="nowbar" hidden></div>
-  <nav class="tabs" id="tabs" aria-label="Вкладки"></nav>
+  <div class="sxw t"><nav class="tabs" id="tabs" aria-label="Вкладки"></nav></div>
 </div></header>
 
 <main class="wrap">
@@ -663,6 +664,18 @@ function buildTabs(){
   $('tabs').innerHTML=ts.length>1?ts.map(([k,l])=>'<button type="button" class="tab" data-go="'+k+'">'+l+'</button>').join(''):'';$('tabs').hidden=ts.length<2;
   try{matBadge();}catch(e){}
 }
+/* ---- стрелки ‹ › у строк вкладок: показываются, только когда строка не помещается ---- */
+function sxInit(id){const n=$(id);if(!n||n.dataset.sx)return;n.dataset.sx=1;const w=n.parentNode;
+  const mk=(c,t,d)=>{const b=document.createElement('button');b.type='button';b.className='sxa '+c;b.hidden=true;b.setAttribute('aria-label',d<0?'Прокрутить влево':'Прокрутить вправо');b.innerHTML='<span>'+t+'</span>';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();n.scrollBy({left:d*Math.max(120,n.clientWidth*.7),behavior:'smooth'});});w.appendChild(b);return b;};
+  const L=mk('l','‹',-1),R=mk('r','›',1);
+  const upd=()=>{const m=n.scrollWidth-n.clientWidth;L.hidden=!(m>2&&n.scrollLeft>2);R.hidden=!(m>2&&n.scrollLeft<m-2);};
+  const show=()=>{const a=n.querySelector('[aria-current="true"],[aria-current="page"]');if(a&&n.scrollWidth>n.clientWidth){const x=a.offsetLeft-n.offsetLeft,pad=44;if(x<n.scrollLeft+pad)n.scrollLeft=Math.max(0,x-pad);else if(x+a.offsetWidth>n.scrollLeft+n.clientWidth-pad)n.scrollLeft=x+a.offsetWidth-n.clientWidth+pad;}upd();};
+  n.addEventListener('scroll',upd,{passive:true});
+  n.addEventListener('wheel',e=>{const m=n.scrollWidth-n.clientWidth;if(m<=2||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const d=e.deltaMode===1?e.deltaY*30:e.deltaY;if((d<0&&n.scrollLeft<=0)||(d>0&&n.scrollLeft>=m-1))return;e.preventDefault();n.scrollLeft+=d;},{passive:false});
+  try{new ResizeObserver(upd).observe(n);}catch(e){window.addEventListener('resize',upd);}
+  new MutationObserver(()=>requestAnimationFrame(show)).observe(n,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','hidden']});
+  window.addEventListener('load',upd);setTimeout(upd,500);upd();}
+sxInit('groups');sxInit('tabs');
 /* ---- «Назад»: кнопка ← в карточках и формах + кнопка «назад» браузера/телефона ---- */
 const NAV={stack:[],skip:0,n:0};
 function navPush(tag,close){const top=NAV.stack[NAV.stack.length-1];if(top&&top.tag===tag){top.close=close;return;}NAV.stack.push({tag,close});try{history.pushState({nav:NAV.stack.length},'',location.href);}catch(e){}}
