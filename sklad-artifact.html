@@ -2957,6 +2957,10 @@ const QF_DEFS=[
   {ru:'Состав',en:'Composition',items:[QT('ox','Оксид (цвет, марка)','Oxide (color, grade)'),QN('oxq','Оксида','Oxide','г'),QT('fr','Мраморная крошка (фракция)','Marble chips (fraction)'),QN('frq','Мраморной крошки','Marble chips','кг'),QT('pos','Какая посыпка получилась','Dusting mix name')]},
   {ru:'Проверка',en:'Check',items:[QY('k1','Технология соблюдена','Technology followed'),QY('k2','Цвет соответствует образцу','Color matches the sample'),QY('k3','Окрас равномерный, без пятен','Even coloring, no spots')]},
   {ru:'Отклонение',en:'Deviation',items:QDEV('x')}]},
+ {k:'F03-1E',code:'KDK-QMS-F14',g:'Сырьё и смесь',dep:'II',ru:'Приготовление оксидов',en:'Oxide pigment preparation',auto:'oxp',batch:true,secs:[
+  {ru:'Состав (сколько взяли)',en:'Composition',items:[QT('ox','Оксид (цвет, марка)','Oxide (color, grade)'),QN('oxq','Оксида','Oxide','кг'),QN('w','Вода','Water','л'),QM('r_more','Другие материалы','Other materials'),QN('vol','Получилось','Quantity prepared'),QT('how','Как готовили (время перемешивания и т.п.)','How it was prepared',true)]},
+  {ru:'Проверка',en:'Check',items:[QY('k1','Рецепт соблюдён','Formulation followed'),QY('k2','Цвет соответствует эталону (пробный выкрас)','Color matches the reference (test)'),QY('k3','Однородный, без комков и осадка','Homogeneous, no lumps or sediment'),QY('k4','Тара чистая, промаркирована (цвет, партия, дата)','Container clean, labeled (color, batch, date)')]},
+  {ru:'Отклонение',en:'Deviation',items:QDEV('x')}]},
  {k:'F03-1C',code:'KDK-QMS-F05',g:'Производство',dep:'III',ru:'Подготовка и смазка форм',en:'Mold preparation and lubrication',auto:'grease',secs:[
   {ru:'Чем и как смазывали',en:'Lubrication',items:[QT('agent','Чем смазывали (название состава)','Release agent used'),QT('lubb','Партия смазочного состава','Release agent batch'),QP('apply','Как наносили','Application method',QAPPLY),QN('layers','Сколько слоёв','Layers','шт.'),QN('wait','Выдержка после смазки','Waiting time after lubrication','мин'),QT('pos','Посыпка (цвет)','Dusting mix (color)'),QT('dustb','Партия посыпки','Dusting mix batch')]},
   {ru:'Проверка',en:'Check',items:[QY('k1','Формы чистые','Molds clean'),QY('k2','Рельеф форм без повреждений','Mold relief undamaged'),QY('k3','Смазочный состав нанесён равномерно','Release agent applied evenly'),QY('k4','Посыпка нанесена по технологии (для серий с посыпкой)','Dusting applied per technology'),QY('k5','Формы готовы к заливке','Molds ready for pouring')]},
@@ -3027,14 +3031,15 @@ function qcAuto(def,d,batch){const T=(head,rows)=>rows.length?'<div class="tbl-w
     h=L.length?'<label class="fld"><span>Заполнить по приходу материала</span><select id="qc-pin"><option value="">— выберите приход —</option>'+L.map(o=>{const m=matById(o.mid)||{};return opt(o.id,fmtDate(o.d)+' · '+(m.n||'?')+' · '+fmt(o.q)+' '+(m.u||'')+(o.party?' · партия '+o.party:''),'');}).join('')+'</select></label>':'<p class="muted" style="margin:0">Приходов материалов пока нет (раздел «Материалы»).</p>';
     const D=L.filter(o=>o.d===d);if(D.length===1)Object.assign(pre,qcInPre(D[0]));else if(D.length>1)opts=D.map(o=>['in:'+o.id,((matById(o.mid)||{}).n||'?')+' · '+fmt(o.q)+' '+((matById(o.mid)||{}).u||'')]);
     return {h,pre,opts,optLab:'Какой приход проверяете?'};}
-  if(def.auto==='lubp'||def.auto==='dustp'||def.auto==='mix'){/* одна запись за день — заполняем по ней; несколько — человек выбирает партию */const kind=def.auto==='lubp'?'lub':def.auto==='dustp'?'dust':'mix';const L0=PR.list.filter(x=>x.kind===kind&&x.d===d);const L=L0.filter(x=>!batch||x.batch===batch);
+  if(def.auto==='lubp'||def.auto==='dustp'||def.auto==='mix'||def.auto==='oxp'){/* одна запись за день — заполняем по ней; несколько — человек выбирает партию */const kind={lubp:'lub',dustp:'dust',oxp:'ox'}[def.auto]||'mix';const L0=PR.list.filter(x=>x.kind===kind&&x.d===d);const L=L0.filter(x=>!batch||x.batch===batch);
     if(!batch&&L0.length>1)opts=L0.map(x=>[x.batch,x.batch+(x.color?' · '+x.color:'')+(x.who?' · '+x.who:'')]);
     const T2=L.length?'<div class="tbl-wrap"><table><thead><tr><th>Партия</th><th>Из чего</th><th>Получилось</th><th>Кто</th></tr></thead><tbody>'+L.map(x=>'<tr><td><b>'+esc(x.batch)+'</b>'+(x.color?'<br><small>'+esc(x.color)+'</small>':'')+'</td><td>'+(x.lines||[]).map(l=>esc((matById(l.mid)||{}).n||'?')+' '+fmt(l.q)+' '+esc((matById(l.mid)||{}).u||'')).join(', ')+'</td><td>'+(x.out?fmt(x.out)+' '+esc(x.u||''):'—')+'</td><td>'+esc(x.who||'')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted" style="margin:0">За '+fmtDate(d)+' в «Приготовлении» ('+(PREP_K[kind]||[''])[0].toLowerCase()+') записей нет.</p>';
     if(L.length===1){const x=L[0];if(!batch)pre._batch=x.batch;const by=re=>{const l=(x.lines||[]).find(l=>re.test((matById(l.mid)||{}).n||''));return l?String(l.q).replace('.',','):undefined;};const nm=re=>{const l=(x.lines||[]).find(l=>re.test((matById(l.mid)||{}).n||''));return l?(matById(l.mid)||{}).n:undefined;};
-      const M=kind==='lub'?{w:by(/вод/i),soap:by(/мыл/i),oil:by(/масл/i),oilm:nm(/масл/i),vol:x.out?String(x.out).replace('.',','):undefined}:kind==='dust'?{ox:nm(/оксид|пигмент/i),oxq:by(/оксид|пигмент/i),fr:nm(/крошк/i),frq:by(/крошк/i),pos:x.batch}:
+      const M=kind==='ox'?{ox:x.color||nm(/оксид|пигмент/i),oxq:by(/оксид|пигмент/i),w:by(/вод/i),vol:x.out?String(x.out).replace('.',','):undefined,r_more:(()=>{const o=(x.lines||[]).filter(l=>!/оксид|пигмент|вод/i.test((matById(l.mid)||{}).n||'')).map(l=>{const m=matById(l.mid)||{};return {n:m.n||'?',q:String(l.q).replace('.',','),u:m.u||''};});return o.length?o:undefined;})()}:kind==='lub'?{w:by(/вод/i),soap:by(/мыл/i),oil:by(/масл/i),oilm:nm(/масл/i),vol:x.out?String(x.out).replace('.',','):undefined}:kind==='dust'?{ox:nm(/оксид|пигмент/i),oxq:by(/оксид|пигмент/i),fr:nm(/крошк/i),frq:by(/крошк/i),pos:x.batch}:
         {color:x.color||undefined,r_more:(()=>{const R=[/цемент/i,/песок/i,/мук/i,/акрил/i,/вод/i,/загуст/i,/оксид|пигмент/i];const used=new Set(R.map(re=>(x.lines||[]).find(l=>re.test((matById(l.mid)||{}).n||''))).filter(Boolean));const o=(x.lines||[]).filter(l=>!used.has(l)).map(l=>{const m=matById(l.mid)||{};return {n:m.n||'?',q:String(l.q).replace('.',','),u:m.u||''};});return o.length?o:undefined;})(),r_cem:by(/цемент/i),r_sand:by(/песок/i),r_marb:by(/мук/i),r_acr:by(/акрил/i),r_wat:by(/вод/i),r_thk:by(/загуст/i),r_pig:by(/оксид|пигмент/i),r_pigc:nm(/оксид|пигмент/i),vats:x.out?String(x.out).replace('.',','):undefined};
       for(const k in M)if(M[k]!=null)pre[k]=M[k];}
-    if(L.length&&kind==='mix')pre.what=L.map(x=>'Смесь'+(x.color?' «'+x.color+'»':'')+(x.out?' — '+fmt(x.out)+' '+(x.u||'чан')+'.':'')+', партия '+x.batch).join('\n');
+    if(L.length&&kind==='ox')pre.what=L.map(x=>'Оксид'+(x.color?' «'+x.color+'»':'')+(x.out?' — '+fmt(x.out)+' '+(x.u||'кг'):'')+', партия '+x.batch).join('\n');
+    else if(L.length&&kind==='mix')pre.what=L.map(x=>'Смесь'+(x.color?' «'+x.color+'»':'')+(x.out?' — '+fmt(x.out)+' '+(x.u||'чан')+'.':'')+', партия '+x.batch).join('\n');
     else if(L.length)pre.what=L.map(x=>(PREP_K[kind]||[''])[0]+' партия '+x.batch+(x.out?': получилось '+fmt(x.out)+' '+(x.u||''):'')+'; из: '+(x.lines||[]).map(l=>((matById(l.mid)||{}).n||'?')+' '+fmt(l.q)+' '+((matById(l.mid)||{}).u||'')).join(', ')).join('\n');
     if(kind!=='mix')return {h:T2,pre,opts};
     const cs=qcOps(d,o=>o.op==='cast');const parts=[...new Set(cs.map(o=>o.batch).filter(Boolean))];
@@ -3078,6 +3083,7 @@ function qcWhatCfg(k){
   if(k==='F03-2'||k==='F03-3A')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'холст.',ql:'Сколько холстов',names:true};
   if(k==='F02')return {lab:'Смесь',opts:mixList().map(c=>[c,esc(c)]),u:'чан',ql:'Сколько',pre:'Смесь '};
   if(k==='F03-1B')return {lab:'Посыпка',opts:posList().filter(p=>p!==NOPOS).map(p=>[p,esc(p)]),u:'кг',ql:'Сколько'};
+  if(k==='F03-1E')return {lab:'Оксид',opts:[...new Set(PR.list.filter(x=>x.kind==='ox'&&x.color).map(x=>x.color))].map(c=>[c,esc(c)]),u:'кг',ql:'Сколько',pre:'Оксид '};
   if(k==='F03-1A')return {lab:'Что',opts:[['Смазочный состав','Смазочный состав']],u:'л',ql:'Сколько'};
   return null;}
 function qcWhatPickC(C){
@@ -3238,7 +3244,7 @@ async function qcSave(){qcRead();const F=QC.form;const er=$('qc-err');const def=
   try{if(F.id)await db.doc('qc/'+F.id).update(x);else{const r=await db.collection('qc').add({...x,by:S.me||'',name:myName(),at:now});F.id=r.id;}
     toast('Форма сохранена');
     if(F.f!=='F04'&&qcHasNo(F)&&!RO('qc')){askBar('В форме есть «Нет». Оформить карточку несоответствия?',()=>{const bad=[];for(const s of qcSecs(def,F.v))for(const it of s.items)if(it.t==='yn'&&F.v[it.id]==='n')bad.push(it.ru+(F.v[it.id+'_n']?' ('+F.v[it.id+'_n']+')':''));
-      const st={'F01':'Входной контроль сырья','F02':'Подготовка смеси','F03-1A':'Подготовка формы / смазка','F03-1B':'Подготовка формы / смазка','F03-1C':'Подготовка формы / смазка','F03-1D':'Подготовка мембраны','F03-2':'Формование','F03-3A':'Сушка','F03-3B':'Резка','F03-4':'Финальный контроль'}[F.f]||'';
+      const st={'F01':'Входной контроль сырья','F02':'Подготовка смеси','F03-1A':'Подготовка формы / смазка','F03-1B':'Подготовка формы / смазка','F03-1E':'Подготовка смеси','F03-1C':'Подготовка формы / смазка','F03-1D':'Подготовка мембраны','F03-2':'Формование','F03-3A':'Сушка','F03-3B':'Резка','F03-4':'Финальный контроль'}[F.f]||'';
       QC.form={f:'F04',d:F.d,batch:F.batch,no:qcNextNo('F04'),who:myName(),v:{dept:def.dep,stage:st,x_dt:bad.join('; '),x_dq:F.v.x_dq||'',desc:'Из формы «'+def.ru+'» от '+fmtDate(F.d)+'. Не выполнено: '+bad.join('; ')}};$('qc-b').innerHTML='';VIEWS.qc.update();window.scrollTo(0,0);return;});}
     QC.form=null;VIEWS.qc.update();}catch(e){er.textContent=dbErr(e);er.hidden=false;}}
 document.addEventListener('click',async e=>{const t=e.target;let b;
@@ -3692,13 +3698,14 @@ function dlvTask(o){if(!o||o.recv!=='Доставка')return;
 
 /* ================= Приготовление: смесь, колеровка посыпки, смазочный состав — с партией и списанием материалов ================= */
 /* preps/{id} = {d,kind,batch,out,u,color(цвет смеси),lines:[{mid,q}],wh,who,by,at}; списание — matops type 'out' с полем prep */
-const PREP_K={mix:['Смесь','чан'],dust:['Колеровка посыпки','кг'],lub:['Смазочный состав','л']};
+const PREP_K={mix:['Смесь','чан'],dust:['Колеровка посыпки','кг'],lub:['Смазочный состав','л'],ox:['Приготовление оксидов','кг']};
+const PREP_QC={mix:'F02',dust:'F03-1B',lub:'F03-1A',ox:'F03-1E'};
 const PR={list:[],sub:false,f:null};
 function subscribePreps(){if(PR.sub||!db||!(tabOk('prep11')||tabOk('qc')||tabOk('cast11')))return;PR.sub=true;
   db.collection('preps').onSnapshot(s=>{PR.list=s.docs.map(d=>({id:d.id,...d.data()}));if(['prep11','qc','cast11','grease11'].includes(S.view))render();},()=>{});}
 function prepAutoBatch(kind,d){const n=PR.list.filter(x=>x.kind===kind&&x.d===d).length+1;
   if(kind==='mix'){const drum=ls.get('p.drum','');return (drum||'?')+'-'+ddmmyy(d)+(n>1?'/'+n:'');}
-  return (kind==='dust'?'П':'С')+'-'+ddmmyy(d)+'-'+n;}
+  return ({dust:'П',ox:'О'}[kind]||'С')+'-'+ddmmyy(d)+'-'+n;}
 function prepForm(){if(PR.f)return PR.f;const kind='mix';return PR.f=prepNew(kind);}
 function prepNew(kind,d){d=d||todayStr();let rec=[];try{rec=JSON.parse(ls.get('prep.rec.'+kind,'[]'))||[];}catch(e){}
   const whs=matWhs();return {kind,d,batch:'',out:'',lines:rec.length?rec.map(x=>({mid:x.mid,q:''})):[{mid:'',q:''}],wh:ls.get('prep.wh','')||whs.find(w=>/11/.test(w))||whs[0],who:ls.get('p.who',''),drum:ls.get('p.drum','')};}
@@ -3708,40 +3715,43 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
   const ro=RO('prep11');const f=prepForm();const L=matList();const K=PREP_K[f.kind];
   const bal=matBal();const msel=(i,v)=>'<select data-pl="'+i+'" data-k="mid"><option value="">— материал —</option>'+L.map(x=>opt(x.id,x.n+(x.u?' ('+x.u+')':''),v)).join('')+'</select>';
   const auto=f.kind==='mix'?((f.drum||'?')+'-'+ddmmyy(f.d)):prepAutoBatch(f.kind,f.d);
-  let h='<div class="input-grid"><div class="panel"><div class="panel-head"><h2>Приготовление</h2>'+(tabOk('qc')&&!RO('qc')?'<button type="button" class="ghost" data-qc-go="'+(f.kind==='mix'?'F02':f.kind==='dust'?'F03-1B':'F03-1A')+'" style="font-size:13px">📋 Форма качества</button>':'')+'</div>'+
+  let h='<div class="input-grid"><div class="panel"><div class="panel-head"><h2>Приготовление</h2>'+(tabOk('qc')&&!RO('qc')?'<button type="button" class="ghost" data-qc-go="'+PREP_QC[f.kind]+'" style="font-size:13px">📋 Форма качества</button>':'')+'</div>'+
     '<p class="muted" style="margin:0 0 12px;font-size:13px">Запишите, что приготовили и из чего. Материалы спишутся со склада материалов, а у приготовленного будет номер партии — по нему партия прослеживается до выдачи клиенту.</p>';
   if(ro)h+='<p class="muted">Только просмотр.</p>';
   else{h+='<div class="chips ops" style="margin-bottom:10px">'+Object.entries(PREP_K).map(([k,v])=>'<button type="button" class="chip" data-prk="'+k+'" aria-pressed="'+(f.kind===k)+'">'+v[0]+'</button>').join('')+'</div>'+
     (f.kind==='mix'?(()=>{const st=f.color?mixStones(f.color):[];return '<div class="fld" style="margin-bottom:10px"><span>Цвет смеси</span><div class="chips" data-prc>'+(f.own?mixList():oc(mixList(),f.color)).map(c=>'<button type="button" class="chip" data-v="'+esc(c)+'" aria-pressed="'+(!f.own&&f.color===c)+'">'+esc(c)+'</button>').join('')+'<button type="button" class="chip" data-v="__own" aria-pressed="'+!!f.own+'">✍️ Другой / эксклюзив</button></div>'+
       (f.own?'<input type="text" id="pr-color" value="'+esc(f.color||'')+'" placeholder="впишите цвет, например «Эксклюзив терракота»" style="max-width:360px;margin-top:6px">':'')+
       (f.own?'':f.color?'<small class="muted">'+(st.length?'Подходит для: <b>'+esc(st.join(', '))+'</b>':'Для этой смеси камни ещё не отмечены — отметьте в «Справочнике» → «Производство 11» → «Какой камень делают из какой смеси».')+'</small>':'<small class="muted">Список цветов и какие камни к ним подходят — в «Справочнике» → «Производство 11».</small>')+'</div>';})():'')+
+    (f.kind==='ox'?'<div class="filters"><label class="fld"><span>Цвет / марка оксида</span><input type="text" id="pr-color" value="'+esc(f.color||'')+'" list="pr-oxl" placeholder="например, жёлтый 920" style="max-width:260px"><datalist id="pr-oxl">'+[...new Set(PR.list.filter(x=>x.kind==='ox'&&x.color).map(x=>x.color))].map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></label>'+
+      '<label class="fld"><span>Единица</span><select id="pr-u" data-noman>'+['кг','л'].map(u=>opt(u,u,f.u||'кг')).join('')+'</select></label></div>':'')+
     '<div class="filters"><label class="fld"><span>Дата</span><input type="date" id="pr-d" value="'+esc(f.d)+'" max="'+todayStr()+'"></label>'+
     (f.kind==='mix'?'<label class="fld"><span>Бочка акрила №</span><input type="text" id="pr-drum" value="'+esc(f.drum||'')+'" style="max-width:110px" list="pr-drl"><datalist id="pr-drl">'+[...new Set((MT.ops||[]).filter(o=>o.type==='in'&&o.party).map(o=>o.party))].slice(-10).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist></label>':'')+
     '<label class="fld"><span>Номер партии</span><input type="text" id="pr-batch" value="'+esc(f.batch||'')+'" placeholder="'+esc(auto)+'" style="max-width:170px"></label>'+
-    '<label class="fld"><span>Получилось, '+K[1]+(f.kind==='mix'?'ов':'')+'</span><input type="text" inputmode="decimal" id="pr-out" value="'+esc(f.out||'')+'" style="max-width:110px"></label>'+
+    '<label class="fld"><span>Получилось, '+(f.kind==='ox'?(f.u||'кг'):K[1])+(f.kind==='mix'?'ов':'')+'</span><input type="text" inputmode="decimal" id="pr-out" value="'+esc(f.out||'')+'" style="max-width:110px"></label>'+
     '<label class="fld"><span>Списать со склада</span><select id="pr-wh">'+matWhs().map(w=>opt(w,w,f.wh)).join('')+'</select></label>'+
     '<label class="fld"><span>Кто делал</span><input type="text" id="pr-who" value="'+esc(f.who||'')+'" list="p-who-list"></label></div>'+
     '<div class="fld"><span>Из чего (сколько ушло)</span>'+f.lines.map((l,i)=>{const m=matById(l.mid);const have=m?r2((bal[m.id]||{})[f.wh]||0):null;return '<div class="prline">'+msel(i,l.mid)+'<input type="text" inputmode="decimal" data-pl="'+i+'" data-k="q" value="'+esc(l.q)+'" placeholder="0" style="max-width:100px"> <span class="muted">'+esc(m?m.u||'':'')+(have!=null?' · есть '+fmt(have):'')+'</span> <button type="button" class="link" data-prdel="'+i+'">✕</button></div>';}).join('')+
     '<button type="button" class="link" data-pradd>+ ещё материал</button></div>'+
     (L.length?'':'<p class="muted">Сначала добавьте материалы в разделе «Материалы» → «Остатки».</p>')+
     '<p class="err" id="pr-err" hidden></p><div class="actions"><button type="button" class="primary" data-prsave>Записать</button>'+
-    (PR.last&&tabOk('qc')&&!RO('qc')&&PR.list.some(x=>x.id===PR.last.id)?'<button type="button" class="ghost" data-qc-go="'+{mix:'F02',dust:'F03-1B',lub:'F03-1A'}[PR.last.kind]+'" data-qd="'+esc(PR.last.d)+'" data-qb="'+esc(PR.last.batch)+'">📋 Заполнить форму качества на партию '+esc(PR.last.batch)+'</button>':'')+'</div>';}
+    (PR.last&&tabOk('qc')&&!RO('qc')&&PR.list.some(x=>x.id===PR.last.id)?'<button type="button" class="ghost" data-qc-go="'+PREP_QC[PR.last.kind]+'" data-qd="'+esc(PR.last.d)+'" data-qb="'+esc(PR.last.batch)+'">📋 Заполнить форму качества на партию '+esc(PR.last.batch)+'</button>':'')+'</div>';}
   h+='</div><div class="panel"><div class="panel-head"><h2>Последние</h2></div>';
   const R=[...PR.list].sort((a,b)=>String(b.d+b.at).localeCompare(String(a.d+a.at))).slice(0,40);const qcOk=tabOk('qc')&&!RO('qc');
-  h+=R.length?'<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Что</th><th>Партия</th><th>Из чего</th><th>Кто</th><th></th></tr></thead><tbody>'+R.map(x=>'<tr><td>'+fmtDate(x.d)+'</td><td>'+esc((PREP_K[x.kind]||[x.kind])[0])+(x.color?' · <b>'+esc(x.color)+'</b>':'')+(x.out?'<br><small class="muted">'+fmt(x.out)+' '+esc(x.u||'')+'</small>':'')+'</td><td><b>'+esc(x.batch)+'</b></td><td class="wrap"><small>'+(x.lines||[]).map(l=>{const m=matById(l.mid)||{};return esc(m.n||'?')+' '+fmt(l.q)+' '+esc(m.u||'');}).join(', ')+'</small></td><td class="muted">'+esc(x.who||'')+'</td><td style="white-space:nowrap">'+(qcOk?'<button type="button" class="link" title="Форма качества для этой партии" data-qc-go="'+{mix:'F02',dust:'F03-1B',lub:'F03-1A'}[x.kind]+'" data-qd="'+esc(x.d)+'" data-qb="'+esc(x.batch)+'">📋</button> ':'')+(ro?'':'<button type="button" class="link" data-prrm="'+esc(x.id)+'">✕</button>')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Записей пока нет.</p>';
+  h+=R.length?'<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Что</th><th>Партия</th><th>Из чего</th><th>Кто</th><th></th></tr></thead><tbody>'+R.map(x=>'<tr><td>'+fmtDate(x.d)+'</td><td>'+esc((PREP_K[x.kind]||[x.kind])[0])+(x.color?' · <b>'+esc(x.color)+'</b>':'')+(x.out?'<br><small class="muted">'+fmt(x.out)+' '+esc(x.u||'')+'</small>':'')+'</td><td><b>'+esc(x.batch)+'</b></td><td class="wrap"><small>'+(x.lines||[]).map(l=>{const m=matById(l.mid)||{};return esc(m.n||'?')+' '+fmt(l.q)+' '+esc(m.u||'');}).join(', ')+'</small></td><td class="muted">'+esc(x.who||'')+'</td><td style="white-space:nowrap">'+(qcOk?'<button type="button" class="link" title="Форма качества для этой партии" data-qc-go="'+PREP_QC[x.kind]+'" data-qd="'+esc(x.d)+'" data-qb="'+esc(x.batch)+'">📋</button> ':'')+(ro?'':'<button type="button" class="link" data-prrm="'+esc(x.id)+'">✕</button>')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Записей пока нет.</p>';
   el.innerHTML=h+'</div></div>'+whoList();}};
 function prepRead(){const f=PR.f;if(!f)return;const g=id=>{const e=$(id);return e?e.value.trim():null;};
-  for(const [id,k] of [['pr-color','color'],['pr-d','d'],['pr-batch','batch'],['pr-out','out'],['pr-wh','wh'],['pr-who','who'],['pr-drum','drum']]){const v=g(id);if(v!=null)f[k]=v;}
+  for(const [id,k] of [['pr-u','u'],['pr-color','color'],['pr-d','d'],['pr-batch','batch'],['pr-out','out'],['pr-wh','wh'],['pr-who','who'],['pr-drum','drum']]){const v=g(id);if(v!=null)f[k]=v;}
   document.querySelectorAll('#prep11-b [data-pl]').forEach(e=>{const l=f.lines[Number(e.dataset.pl)];if(l)l[e.dataset.k]=e.value.trim();});}
 async function prepSave(){prepRead();const f=PR.f;const er=$('pr-err');const fail=t=>{er.textContent=t;er.hidden=false;};
   const lines=f.lines.filter(l=>l.mid&&parseQ(l.q)>0).map(l=>({mid:l.mid,q:r2(parseQ(l.q))}));
   if(!lines.length)return fail('Впишите, из каких материалов и сколько ушло.');if(!f.who)return fail('Впишите, кто делал.');
   const batch=f.batch||(f.kind==='mix'?(f.drum||'?')+'-'+ddmmyy(f.d):prepAutoBatch(f.kind,f.d));
   if(f.kind==='mix'&&!f.batch&&!f.drum)return fail('Впишите номер бочки акрила или номер партии.');
+  if(f.kind==='ox'&&!f.color)return fail('Впишите цвет или марку оксида.');
   if(f.kind==='mix'&&!f.color)return fail(f.own?'Впишите цвет смеси.':'Выберите цвет смеси.');
   const now=new Date().toISOString();const K=PREP_K[f.kind];
-  try{const r=await db.collection('preps').add({d:f.d,kind:f.kind,batch,out:r2(parseQ(f.out)||0),u:K[1],...(f.kind==='mix'&&f.color?{color:f.color}:{}),lines,wh:f.wh,who:f.who,by:S.me||'',at:now});
-    for(const l of lines)await db.collection('matops').add({d:f.d,type:'out',mid:l.mid,q:l.q,wh:f.wh,note:K[0]+(f.kind==='mix'&&f.color?' '+f.color.toLowerCase():'')+', партия '+batch,prep:r.id,batch,by:S.me||'',name:myName(),at:now});
+  try{const r=await db.collection('preps').add({d:f.d,kind:f.kind,batch,out:r2(parseQ(f.out)||0),u:f.kind==='ox'?(f.u||'кг'):K[1],...((f.kind==='mix'||f.kind==='ox')&&f.color?{color:f.color}:{}),lines,wh:f.wh,who:f.who,by:S.me||'',at:now});
+    for(const l of lines)await db.collection('matops').add({d:f.d,type:'out',mid:l.mid,q:l.q,wh:f.wh,note:K[0]+((f.kind==='mix'||f.kind==='ox')&&f.color?' '+f.color.toLowerCase():'')+', партия '+batch,prep:r.id,batch,by:S.me||'',name:myName(),at:now});
     ls.set('prep.rec.'+f.kind,JSON.stringify(lines.map(l=>({mid:l.mid}))));ls.set('prep.wh',f.wh);ls.set('p.who',f.who);if(f.drum)ls.set('p.drum',f.drum);
     const b1=matBal();const low=matLow(b1).filter(z=>lines.some(l=>l.mid===z.id));if(low.length)toast('Записано. ⚠️ Пора закупить: '+low.map(z=>z.n).join(', '));else toast('Записано: '+K[0].toLowerCase()+', партия '+batch);
     PR.f={...prepNew(f.kind,f.d)};PR.last={id:r.id,kind:f.kind,d:f.d,batch};VIEWS.prep11.update();}catch(e){fail(dbErr(e));}}
