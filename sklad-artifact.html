@@ -3071,7 +3071,21 @@ const QC_REPEAT=['temp','vib','die','ht','how','apply','layers','wait','mixt','o
 /* разделы, которые нужны только когда что-то не так: свёрнуты, пока пустые */
 const QC_FOLD=['Отклонение','Отклонения и проблемы за смену','Несоответствие'];
 /* выбор изделия или материала с количеством — добавляется строкой в «Какие изделия или материалы и сколько» */
-function qcWhatPick(){const g=[];
+/* в формах этапов — кнопками то, что на этом этапе бывает (формы, виды, смеси), без размеров */
+function qcWhatCfg(k){
+  if(k==='F03-1C')return {lab:'Форма',opts:formsList().map(f=>[f.n,esc(f.n)+' <span class="muted">'+esc((f.p||[]).join(', '))+'</span>']),lab2:'Посыпка',opts2:posList(),u:'шт.',ql:'Сколько форм'};
+  if(k==='F03-2'||k==='F03-3A')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'холст.',ql:'Сколько холстов',names:true};
+  if(k==='F02')return {lab:'Смесь',opts:mixList().map(c=>[c,esc(c)]),u:'чан',ql:'Сколько',pre:'Смесь '};
+  if(k==='F03-1B')return {lab:'Посыпка',opts:posList().filter(p=>p!==NOPOS).map(p=>[p,esc(p)]),u:'кг',ql:'Сколько'};
+  if(k==='F03-1A')return {lab:'Что',opts:[['Смазочный состав','Смазочный состав']],u:'л',ql:'Сколько'};
+  return null;}
+function qcWhatPickC(C){
+  return '<div class="qw-pick" style="margin-bottom:6px"><div class="fld"><span>'+C.lab+'</span><div class="chips'+(C.names?' names':'')+'" data-qwc="1">'+C.opts.map(o=>'<button type="button" class="chip" data-v="'+esc(o[0])+'">'+o[1]+'</button>').join('')+'</div>'+
+    '<input type="text" id="qw-own" placeholder="или впишите вручную" style="max-width:320px;margin-top:6px"></div>'+
+    (C.opts2?'<div class="fld"><span>'+C.lab2+'</span><div class="chips" data-qwc="2">'+C.opts2.map(o=>'<button type="button" class="chip" data-v="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div></div>':'')+
+    '<div class="filters" style="align-items:flex-end"><label class="fld" style="max-width:130px"><span>'+C.ql+'</span><input type="text" inputmode="decimal" id="qw-q"></label>'+
+    '<label class="fld" style="max-width:90px"><span>Ед.</span><input type="text" id="qw-u" value="'+esc(C.u)+'"></label><button type="button" class="ghost" data-qw-add>＋ Добавить</button></div></div>';}
+function qcWhatPick(){const C=QC.form&&qcWhatCfg(QC.form.f);if(C)return qcWhatPickC(C);const g=[];
   for(const c of cats()){const k=cat(c);if((k.names||[]).length)g.push('<optgroup label="'+esc(c)+'">'+k.names.map(n=>'<option value="'+esc('p|'+c+'|'+n)+'">'+esc(n)+'</option>').join('')+'</optgroup>');}
   g.push('<optgroup label="Смесь">'+oc(mixList(),'').map(c=>'<option value="'+esc('m|чан|Смесь «'+c+'»')+'">'+esc(c)+'</option>').join('')+'</optgroup>');
   const L=matList();if(L.length)g.push('<optgroup label="Материалы">'+L.map(m=>'<option value="'+esc('m|'+(m.u||'')+'|'+m.n)+'">'+esc(m.n)+'</option>').join('')+'</optgroup>');
@@ -3083,7 +3097,13 @@ function qcWhatPick(){const g=[];
 function qcWhatSel(){const v=($('qw-n')||{}).value||'';const p=v.split('|');
   if(p[0]==='p'){const k=cat(p[1]);$('qw-s').innerHTML='<option value="">—</option>'+(k.sizes||[]).filter(Boolean).map(x=>'<option>'+esc(x)+'</option>').join('');if(!$('qw-u').value)$('qw-u').value=unit(p[1]);}
   else{$('qw-s').innerHTML='<option value="">—</option>';if(p[0]==='m'&&p[1]&&!$('qw-u').value)$('qw-u').value=p[1];}}
-function qcWhatAdd(){const sel=$('qw-n');const v=sel.value;if(!v){toast('Выберите изделие или материал');return;}
+function qcWhatAdd(){const C=QC.form&&qcWhatCfg(QC.form.f);
+  if(C){const own=$('qw-own').value.trim();const b1=document.querySelector('#qc-b [data-qwc="1"] .chip[aria-pressed="true"]');const b2=document.querySelector('#qc-b [data-qwc="2"] .chip[aria-pressed="true"]');
+    const n=own||(b1&&b1.dataset.v);if(!n){toast('Выберите: '+C.lab.toLowerCase());return;}
+    const q=$('qw-q').value.trim(),u=$('qw-u').value.trim();const line=(C.pre&&!own?C.pre+'«'+n+'»':n)+(b2?' ('+b2.dataset.v+')':'')+(q?' — '+q+(u?' '+u:''):'');
+    const ta=document.querySelector('#qc-b [data-qf="what"]');if(!ta)return;ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+line;QC.form.v.what=ta.value.trim();
+    document.querySelectorAll('#qc-b [data-qwc] .chip').forEach(c=>c.setAttribute('aria-pressed','false'));$('qw-own').value='';$('qw-q').value='';toast('Добавлено: '+line);return;}
+  const sel=$('qw-n');const v=sel.value;if(!v){toast('Выберите изделие или материал');return;}
   const p=v.split('|');const name=p.length>=3?p.slice(2).join('|'):(sel.selectedOptions[0]?sel.selectedOptions[0].textContent:v);
   const s=$('qw-s').value;const q=$('qw-q').value.trim();const u=$('qw-u').value.trim();
   const line=name+(s?' '+s:'')+(q?' — '+q+(u?' '+u:''):'');
@@ -3225,6 +3245,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(!t.closest('#qc-b'))return;
   if(t.closest('[data-qw-add]')){qcWhatAdd();return;}
   if(t.closest('[data-qw-show]')){QC.form._wp=true;qcRedraw();return;}
+  if((b=t.closest('[data-qwc] .chip'))){const on=b.getAttribute('aria-pressed')!=='true';b.parentElement.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',String(on));if(on&&b.parentElement.dataset.qwc==='1'){const o=$('qw-own');if(o)o.value='';}return;}
   if((b=t.closest('[data-qm-add]'))){qcRead();const k=b.dataset.qmAdd;QC.form.v[k]=[...(QC.form.v[k]||[]),{n:'',q:'',u:''}];qcRedraw(true);const ins=document.querySelectorAll('#qc-b [data-qm="'+k+'"] [data-qmk="n"]');if(ins.length)ins[ins.length-1].focus();return;}
   if((b=t.closest('[data-qm-del]'))){qcRead();const [k,i]=b.dataset.qmDel.split('|');QC.form.v[k].splice(Number(i),1);qcRedraw(true);return;}
   if((b=t.closest('[data-qck]'))&&QC.form){const id=b.dataset.qck;const v=QC.form.v;
