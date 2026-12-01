@@ -575,10 +575,10 @@ const GROUPS={prod:'Произведено',in:'Прочий приход',ship:
 const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 const START_Y=2026, START_M=1;
 const TABS=[['home','Главная','home'],['help','Инструкция','home'],['tasks','Задачи','tasks'],['orders','Заказы','office'],['returns','Возвраты','office'],['clients','Клиенты и долги','office'],
-  ['porders','Заказы в работе','p11'],['plan11','План','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['dry11','Сушка','p11'],['demold11','Распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],
-  ['porders9','Заказы в работе','p9'],['plan9','План','p9'],['cast9','Заливка','p9'],['dry9','Сушка','p9'],['demold9','Распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],
-  ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['plan','План','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['qc','Формы качества','qc'],['labels','Этикетки','lab'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['reps','Все отчёты','rep'],['mrep','Офис за месяц','rep'],['mrep11','Пр.11 за месяц','rep'],['mrep9','Пр.9 за месяц','rep'],['mrepS','Склад за месяц','rep'],['mrepM','Материалы за месяц','rep'],['sbrep','С/Б за месяц','rep'],['report','Сводка склада','rep'],['period','Склад за период','rep'],['sizes','По размерам','rep'],['months','По месяцам','rep'],['chat','Сообщения','chat']];
-const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['qc','Качество'],['lab','Этикетки'],['rep','Отчёты'],['ref','Справочник']];
+  ['porders','Заказы в работе','p11'],['plan11','План','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['demold11','Сушка и распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],['qc','Качество','p11'],
+  ['porders9','Заказы в работе','p9'],['plan9','План','p9'],['cast9','Заливка','p9'],['demold9','Сушка и распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],
+  ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['labels','Этикетки','store'],['plan','План','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['reps','Все за месяц','rep'],['sbrep','С/Б за месяц','rep'],['period','Склад за период','rep'],['mrep','Офис за месяц','rep'],['mrep11','Пр.11 за месяц','rep'],['mrep9','Пр.9 за месяц','rep'],['mrepS','Склад за месяц','rep'],['mrepM','Материалы за месяц','rep'],['report','Сводка склада','rep'],['sizes','По размерам','rep'],['months','По месяцам','rep'],['chat','Сообщения','chat']];
+const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['rep','Отчёты'],['ref','Справочник']];
 const REPORT_TABS=new Set(['sbrep','mrep','mrep11','mrep9','mrepS','mrepM','reps','log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
 window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
@@ -619,7 +619,7 @@ const S={
     plan:{mode:'all',c:'',only:false,noRes:false}
   }
 };
-const form={op:ls.get('op','prod'),c:ls.get('c',''),n:'',s:'',q:'',wh:WH_OUT.includes(ls.get('wh',''))?ls.get('wh',''):WH_OUT[0],to:'',sort:'',st:'',tost:'',sb:ls.get('sb',''),amo:'',note:'',d:todayStr()};
+const form={op:ls.get('op','ship'),c:ls.get('c',''),n:'',s:'',q:'',wh:WH_OUT.includes(ls.get('wh',''))?ls.get('wh',''):WH_OUT[0],to:'',sort:'',st:'',tost:'',sb:ls.get('sb',''),amo:'',note:'',d:todayStr()};
 let db=null,user=null,dl=null;
 
 const SECS=Object.fromEntries(TABS.filter(([k])=>!REPORT_TABS.has(k)&&k!=='chat'&&k!=='home').map(([k,l,g])=>[k,(g==='p11'?'Пр.11 · ':g==='p9'?'Пр.9 · ':g==='mat'?'Материалы · ':g==='store'&&k==='sorders'?'Склад · ':'')+l]));
@@ -657,12 +657,17 @@ function passing(o,f,keyFn){
 }
 
 /* ---------- tabs & routing ---------- */
+const REP_MORE=new Set(['mrep','mrep11','mrep9','mrepS','mrepM','report','sizes','months']);
+document.addEventListener('click',e=>{if(e.target.closest('[data-repmore]')){S.repMore=true;buildTabs();go(S.view);}});
 function buildTabs(){
   const cur=(TABS.find(t=>t[0]===S.view)||TABS[0])[2];
   const gs=TGROUPS.filter(([g])=>TABS.some(t=>t[2]===g&&tabOk(t[0])));
   $('groups').innerHTML=gs.length>1?gs.map(([g,l])=>'<button type="button" class="grp" data-grp="'+g+'" aria-current="'+(g===cur)+'">'+l+'</button>').join(''):'';
-  const ts=TABS.filter(([k,,g])=>g===cur&&tabOk(k)&&!(k==='plan'&&tabOk('plan11')&&tabOk('plan9')&&S.view!=='plan'));
-  $('tabs').innerHTML=ts.length>1?ts.map(([k,l])=>'<button type="button" class="tab" data-go="'+k+'">'+l+'</button>').join(''):'';$('tabs').hidden=ts.length<2;
+  let ts=TABS.filter(([k,,g])=>g===cur&&tabOk(k)&&!(k==='plan'&&tabOk('plan11')&&tabOk('plan9')&&S.view!=='plan'));
+  /* отчёты: главные вкладки сразу, остальные — по кнопке «Ещё» */
+  let more='';
+  if(cur==='rep'&&!S.repMore&&!REP_MORE.has(S.view)&&ts.some(([k])=>!REP_MORE.has(k))){const n=ts.filter(([k])=>REP_MORE.has(k)).length;ts=ts.filter(([k])=>!REP_MORE.has(k));if(n)more='<button type="button" class="tab" data-repmore>Ещё отчёты ('+n+') ▸</button>';}
+  $('tabs').innerHTML=ts.length+(more?1:0)>1?ts.map(([k,l])=>'<button type="button" class="tab" data-go="'+k+'">'+l+'</button>').join('')+more:'';$('tabs').hidden=ts.length+(more?1:0)<2;
   try{matBadge();}catch(e){}
 }
 /* ---- стрелки ‹ › у строк вкладок: показываются, только когда строка не помещается ---- */
@@ -683,7 +688,7 @@ function navPush(tag,close){const top=NAV.stack[NAV.stack.length-1];if(top&&top.
 function navDone(tag){const i=NAV.stack.map(x=>x.tag).lastIndexOf(tag);if(i<0)return;const n=NAV.stack.length-i;NAV.stack.length=i;NAV.skip++;try{history.go(-n);}catch(e){NAV.skip=0;}}
 window.addEventListener('popstate',()=>{if(NAV.skip>0){NAV.skip--;return;}const x=NAV.stack.pop();if(x)try{x.close();}catch(e){}});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-navback]'))return;if(NAV.stack.length)history.back();else go('home');});
-function go(v){const prevV=S.view;
+function go(v){const prevV=S.view;if(v==='dry11')v='demold11';else if(v==='dry9')v='demold9';
   if(!TABS.some(t=>t[0]===v&&tabOk(t[0]))){const f=TABS.find(t=>tabOk(t[0]));v=f?f[0]:'input';}
   const regroup=(TABS.find(t=>t[0]===v)||[])[2]!==(TABS.find(t=>t[0]===S.view)||[])[2];
   S.view=v;if(regroup||!$('tabs').children.length)buildTabs();
@@ -731,7 +736,11 @@ function chipRow(el,values,cur,labels,disabled){
 }
 function renderForm(){
   const ro=RO('input');
-  $('f-op').innerHTML=OPS.map((o,i)=>'<button type="button" class="chip'+(i>2?' minor':'')+'" data-v="'+o.k+'" aria-pressed="'+(o.k===form.op)+'"'+(ro?' disabled':'')+'>'+o.btn+'</button>').join('');
+  /* «Произвели» и «Возврат» обычно записываются в «Производстве» (по шагам) и в «Офис → Возвраты». Здесь — только для исправлений, у владельца и полных редакторов */
+  {const fix=S.isOwner||(S.can&&S.can.full);const FIXK=['prod','ret'];if(!fix&&!S.edit&&FIXK.includes(form.op))form.op='ship';
+   const chip=o=>'<button type="button" class="chip'+(o.k!=='ship'&&o.k!=='scrap'?' minor':'')+'" data-v="'+o.k+'" aria-pressed="'+(o.k===form.op)+'"'+(ro?' disabled':'')+'>'+o.btn+'</button>';
+   const main=OPS.filter(o=>!FIXK.includes(o.k)),extra=OPS.filter(o=>FIXK.includes(o.k)&&(fix||o.k===form.op));
+   $('f-op').innerHTML=main.map(chip).join('')+(extra.length?'<span class="muted fixlab" style="grid-column:1/-1;font-size:12px;margin-top:4px">Только для исправлений (обычно это делается в «Производстве» и «Офис → Возвраты»):</span>'+extra.map(chip).join(''):'');}
   const cs=cats();
   if(form.c&&!cs.includes(form.c))form.c='';
   chipRow($('f-c'),cs,form.c,null,ro);
@@ -1328,12 +1337,29 @@ document.addEventListener('click',async e=>{
   if(await savePlan(cur))toast('Строка убрана из плана');
 });
 
+/* Справочник → ⚙️ Настройки: всё, что раньше настраивалось в разных местах */
+function setHtml(){const L=S.lists||{};const dry=L.dry||{},cap=L.cap||{};const ro=RO('catalog');const dis=ro?' disabled':'';
+  const row=(p,name,cu)=>{const c=cap[p]||{};const u=c.u||cu;return '<div class="panel cat-card"><h3>'+name+'</h3><div class="row2">'+
+    '<label class="fld"><span>Сколько дней сохнет до распалубки</span><input type="text" inputmode="numeric" id="set-dry-'+p+'" value="'+(dry[p]?dry[p]:'')+'"'+dis+'></label>'+
+    '<label class="fld"><span>Успеваем сделать за день, '+esc(u)+'</span><input type="text" inputmode="decimal" id="set-cap-'+p+'" data-u="'+esc(u)+'" value="'+(c.q?String(c.q).replace('.',','):'')+'"'+dis+'></label></div>'+
+    '<p class="muted" style="font-size:12px;margin:6px 0 0">Дни сушки — для напоминания «Пора снимать». «За день» — для «Загрузки на неделю» в «Заказах в работе».</p></div>';};
+  return '<h2 class="refh" id="ref-set">⚙️ Настройки</h2><p class="muted" style="margin:0 0 8px">Все настройки программы в одном месте.</p><div class="cat-grid">'+row('p11','Производство 11','м²')+row('p9','Производство 9','шт.')+
+    '<div class="panel cat-card"><h3>🚚 Водитель</h3><p class="muted" style="margin:0 0 8px">Кому сами уходят задачи на закупку и доставку. Сейчас: <b>'+(TK.driver?esc(drvName()):'не выбран')+'</b>.</p>'+(tabOk('tasks')?'<button type="button" class="ghost" data-set-drv>Выбрать водителя</button>':'')+'</div>'+
+    '<div class="panel cat-card"><h3>📏 Мощность и сроки</h3><p class="muted" style="margin:0">Срок заказа по умолчанию: 10 рабочих дней. Права сотрудников — в меню ☰ → «Доступ».</p></div>'+
+    '</div>'+(ro?'':'<div class="actions" style="margin-top:8px"><button type="button" class="primary" data-set-save>Сохранить настройки</button></div>');}
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-set-drv]')){go('tasks');setTimeout(()=>{const b=document.querySelector('[data-drv]');if(b)b.click();},300);return;}
+  if(!e.target.closest('[data-set-save]'))return;
+  const L=S.lists||{};const dry={...(L.dry||{})},cap={...(L.cap||{})};
+  for(const p of ['p11','p9']){const dv=String(($('set-dry-'+p)||{}).value||'').trim();const n=dv===''?0:Math.round(parseQ(dv));if(!(n>=0)){toast('Дни сушки: впишите число');return;}dry[p]=n;
+    const ci=$('set-cap-'+p);const cv=String((ci||{}).value||'').trim();const q=cv===''?0:parseQ(cv);if(!(q>=0)){toast('«За день»: впишите число');return;}cap[p]={u:(ci&&ci.dataset.u)||(cap[p]||{}).u||'м²',q:r2(q)};}
+  await saveLists({dry,cap});});
 /* Справочники */
 VIEWS.catalog={
   controls(){
     if(!S.catalog){$('catalog-b').innerHTML='<div class="panel empty">Справочники ещё не загружены.</div>';return;}
     const ro=RO('catalog')?' disabled':'';
-    let h='<nav class="refnav">'+[['ref-gen','Общее'],['ref-emp','Сотрудники'],['ref-off','Офис'],['ref-p11','Производство 11'],['ref-p9','Производство 9'],['ref-st','Склад']].map(([a,l])=>'<a href="#" data-ref="'+a+'">'+l+'</a>').join('')+'</nav>'+
+    let h='<nav class="refnav">'+[['ref-gen','Общее'],['ref-emp','Сотрудники'],['ref-off','Офис'],['ref-p11','Производство 11'],['ref-p9','Производство 9'],['ref-st','Склад'],['ref-set','⚙️ Настройки']].map(([a,l])=>'<a href="#" data-ref="'+a+'">'+l+'</a>').join('')+'</nav>'+
       '<h2 class="refh" id="ref-gen">Общее: товары и размеры</h2><div class="bar"><p class="muted" style="margin:0">Одна строка = одно наименование или один размер. Что поменяете здесь, сразу поменяется во всех вкладках. Удаление из списка не трогает уже сделанные записи.</p>'+(RO('catalog')?'':'<button type="button" class="primary" id="cat-save">Сохранить товары</button>')+'</div><div class="cat-grid">';
     for(const c of cats()){
       const k=cat(c);
@@ -1350,7 +1376,7 @@ VIEWS.catalog={
         listPanel('pos','Посыпки','По одной посыпке в строке.',posList())+
         listPanel('mixes','Цвета смеси','По одному цвету в строке. Например «Бежевая (для R-03)». Их выбирают в «Приготовлении» → «Смесь».',mixList())+'</div>'+posMapPanel()+mapPanel('mixMap')+
       '<h2 class="refh" id="ref-p9">Производство 9</h2><div class="cat-grid">'+listPanel('w9','Рабочие','По одному имени в строке.',workersOf('w9'))+'</div>'+
-      '<h2 class="refh" id="ref-st">Склад</h2>'+backupPanel());wireStaff();wireLists();
+      '<h2 class="refh" id="ref-st">Склад</h2>'+backupPanel()+setHtml());wireStaff();wireLists();
     const sv=$('cat-save');
     if(sv)sv.onclick=async()=>{
       const next={order:cats(),cats:{}};
@@ -1641,7 +1667,7 @@ VIEWS.orders={
     const byDue=(a,b)=>(isNow(b)?1:0)-(isNow(a)?1:0)||rk(a)-rk(b)||(b.urgent?1:0)-(a.urgent?1:0)||(a.due||'9').localeCompare(b.due||'9')||(parseInt(a.no,10)||0)-(parseInt(b.no,10)||0);
     const byNew=(a,b)=>(b.d||'').localeCompare(a.d||'')||(parseInt(b.no,10)||0)-(parseInt(a.no,10)||0);
     const row=o=>{const [st,cls]=orderStatus(o);const n=(o.items||[]).length;const g=orderGroup(o);const ds=dueState(o);
-      return '<button type="button" class="rec'+(OV.sel===o.id?' sel':'')+(o.urgent&&g!=='done'&&g!=='cancel'?' urg':'')+(isNow(o)?' nowr':'')+(ds?' due-'+ds.k:'')+'" data-order="'+esc(o.id)+'"><span class="d">№'+esc(o.no)+'</span><span class="t"><div>'+(isNow(o)?NOWB.trim()+' ':'')+(o.urgent?URG.trim()+' ':'')+esc(o.obj||'без объекта')+'</div><small>'+fmtDate(o.d).slice(0,5)+(o.due?' · до '+fmtDate(o.due).slice(0,5):'')+' · '+n+' поз.'+(o.recv?' · '+esc(o.recv.toLowerCase()):'')+'</small>'+(isPartial(o)?'<small class="partl">📦 выдано частично, осталось: '+esc(leftText(o)).slice(0,90)+'</small>':'')+'</span><span class="bdg"><span class="badge '+cls+'">'+esc(st)+'</span>'+dueBadge(o)+(tabOk('orders')&&debtOf(o)>0&&g!=='new'?'<span class="badge late" title="долг клиента">долг '+fmt(debtOf(o))+'</span>':'')+'</span></button>';};
+      return '<button type="button" class="rec'+(OV.sel===o.id?' sel':'')+(o.urgent&&g!=='done'&&g!=='cancel'?' urg':'')+(isNow(o)?' nowr':'')+(ds?' due-'+ds.k:'')+'" data-order="'+esc(o.id)+'"><span class="d">№'+esc(o.no)+'</span><span class="t"><div>'+(isNow(o)?NOWB.trim()+' ':'')+(o.urgent?URG.trim()+' ':'')+esc(o.obj||'без объекта')+'</div><small>'+fmtDate(o.d).slice(0,5)+(o.due?' · до '+fmtDate(o.due).slice(0,5):'')+' · '+n+' поз.'+(o.recv?' · '+esc(o.recv.toLowerCase()):'')+'</small>'+(isPartial(o)?'<small class="partl">📦 выдано частично, осталось: '+esc(leftText(o)).slice(0,90)+'</small>':'')+(g==='ready'&&!S.pending.size&&orderShort(o).length?'<small class="partl" style="color:var(--danger)">⚠️ отмечен готовым, но на складе нет: '+esc(shortTxt(orderShort(o)))+'</small>':'')+'</span><span class="bdg"><span class="badge '+cls+'">'+esc(st)+'</span>'+dueBadge(o)+(tabOk('orders')&&debtOf(o)>0&&g!=='new'?'<span class="badge late" title="долг клиента">долг '+fmt(debtOf(o))+'</span>':'')+'</span></button>';};
     let html='';
     for(const [g,title] of SEC){const part=list.filter(o=>orderGroup(o)===g).sort(g==='new'||g==='work'||g==='ready'?byDue:byNew);if(!part.length)continue;
       const nl=part.filter(o=>(dueState(o)||{}).k==='late').length,nh=part.filter(o=>(dueState(o)||{}).k==='hot').length;
@@ -1677,14 +1703,14 @@ function renderOrderEditor(){navPush('omode',()=>{if(OV.sel&&curOrder())openOrde
     (pre?'<p class="prebox">🤔 <b>Предзаказ.</b> Клиент выбрал товар, но ещё думает. Метраж, оплату, выдачу и накладную можно не указывать. Предзаказ <b>не идёт</b> в производство, на склад и водителю. Когда клиент решит, откройте его и нажмите «✅ Клиент решил: оформить заказ».</p>':
     fld('Срочность',chipsHtml('urgent',['Срочный заказ'],d.urgent?'Срочный заказ':''))+
     fld('Когда выдать',chipsHtml('now',['⚡ Выдать сейчас'],d.now?'⚡ Выдать сейчас':'')))+
-    fld('Название объекта',inp('obj',d.obj))+
-    '<div class="row2">'+fld('Клиент <i class="opt">для карточки клиента и долгов</i>',inp('cli',d.cli,' list="cli-list"')+'<datalist id="cli-list">'+cliAll().map(c=>'<option value="'+esc(c.n)+'">').join('')+'</datalist>')+fld('Сумма заказа, лей <i class="opt">если известна</i>',inp('total',d.total!=null&&d.total!==''?String(d.total).replace('.',','):'',' inputmode="decimal"'))+'</div>'+
+    '<div class="row2">'+fld('Клиент <i class="opt">кто заказал и платит</i>',inp('cli',d.cli,' list="cli-list"')+'<datalist id="cli-list">'+cliAll().map(c=>'<option value="'+esc(c.n)+'">').join('')+'</datalist>')+fld('Сумма заказа, лей <i class="opt">если известна</i>',inp('total',d.total!=null&&d.total!==''?String(d.total).replace('.',','):'',' inputmode="decimal"'))+'</div>'+
+    fld('Объект <i class="opt">куда или для чего; можно пусто</i>',inp('obj',d.obj))+
     fld('Оформил',chipsHtml('by',staff(),d.by))+
     '<div class="row2">'+fld('Оплата',chipsHtml('pay',PAY,d.pay))+fld('Способ выдачи',chipsHtml('recv',RECV,d.recv))+'</div>'+
     (d.recv==='Доставка'?fld('Адрес доставки',inp('addr',d.addr)):'')+
     fld('Как выдавать',chipsHtml('whole',WHOLE,d.whole))+
     fld('Накладная',chipsHtml('inv',INV,d.inv))+
-    fld('Название фирмы'+(isFact(d.inv)?'':' <i class="opt">если нужно</i>'),inp('firm',d.firm))+
+    (d.firm||(d.inv&&d.inv!=='Накладная не нужна')?fld('Фирма для накладной'+(isFact(d.inv)?'':' <i class="opt">если нужно</i>'),inp('firm',d.firm)):'')+
     fld('Примечание',inp('note',d.note))+
     '<h3 style="margin-top:6px">Товар</h3>'+'<div id="o-items">'+itemRowsHtml(d,i=>{const it=d.items[i];return !!it&&it._oi!=null&&issuedIdx.has(it._oi);})+'</div>'+
     '<p class="err" id="o-err" hidden></p>'+
@@ -1698,7 +1724,9 @@ function renderOrderEditor(){navPush('omode',()=>{if(OV.sel&&curOrder())openOrde
     if(k==='d'&&!d.d)d.d=todayStr();
     renderOrderEditor();});
   f.addEventListener('change',e=>{if(!(e.target.dataset&&e.target.dataset.in==='cli')||d.id)return;readHead(f,d);const lc=v=>String(v||'').trim().toLowerCase();const c=lc(d.cli);if(!c)return;
-    const prev=allOrd().filter(o=>!o.pre&&lc(o.cli)===c).sort((a,b)=>String(b.d||'').localeCompare(String(a.d||'')))[0];if(!prev)return;
+    const prev=allOrd().filter(o=>!o.pre&&lc(o.cli)===c).sort((a,b)=>String(b.d||'').localeCompare(String(a.d||'')))[0];
+    const cc=CL.list.find(x=>lc(x.n)===c);if(cc&&cc.firm&&!d.firm){d.firm=cc.firm;if(!prev){renderOrderEditor();return;}}
+    if(!prev)return;
     let ch=0;for(const k of ['pay','recv','inv','firm','addr','whole'])if(!d[k]&&prev[k]){d[k]=prev[k];ch++;}
     if(ch){renderOrderEditor();toast('Оплата, выдача и накладная — как в прошлом заказе клиента №'+prev.no+'. Можно поменять.');}});
   bindItems($('o-items'),d,()=>{readHead(f,d);renderOrderEditor();},oErr);
@@ -1711,6 +1739,7 @@ let oSaving=false;
 async function saveOrder(ev){
   ev.preventDefault();if(oSaving||RO('orders'))return;
   const d=OV.draft;readHead($('o-form'),d);
+  if(!String(d.obj||'').trim()&&String(d.cli||'').trim())d.obj=String(d.cli).trim();
   const pe=pendingPick(d);if(pe){oErr(pe);return;}
   const items=d.items;
   const E=[];
@@ -1721,7 +1750,7 @@ async function saveOrder(ev){
   if(!d.due||d.due<d.d)E.push('Срок «выдать до» не может быть раньше даты заказа.');
   if(d.pre){if(!d.obj&&!d.cli)E.push('Впишите клиента или название объекта.');if(!d.by)E.push('Выберите, кто оформил.');if(!items.length)E.push('Добавьте хотя бы один товар, который выбрал клиент.');}
   else{
-    if(!d.obj)E.push('Впишите название объекта.');
+    if(!d.obj&&!d.cli)E.push('Впишите клиента.');
     if(!d.by)E.push('Выберите, кто оформил.');
     if(!d.pay)E.push('Выберите оплату.');
     if(!d.recv)E.push('Выберите способ выдачи.');
@@ -1808,12 +1837,14 @@ function renderOrderDetail(){
     '<div class="actions" style="margin-top:14px">'+
       (o.pre?(!ro&&!o.cancel?'<button type="button" class="primary" id="o-conv">✅ Клиент решил: оформить заказ</button>':'')+(!ro?'<button type="button" class="ghost" id="o-edit">Изменить</button>':'')+(chatLv('orders')!=='none'?'<button type="button" class="ghost" data-ask-o="'+esc(o.id)+'">💬 Спросить по заказу</button>':'')+(!ro?'<button type="button" class="ghost del" id="o-del">'+(o.cancel?'Удалить':'Клиент отказался')+'</button>':'')+(!ro&&o.cancel?'<button type="button" class="ghost" id="o-uncancel">Вернуть</button>':''):
       (()=>{const act=!ro&&!o.cancel&&left;const isNew=act&&o.stage!=='work'&&!o.ready,isWork=act&&o.stage==='work'&&!o.ready;
+        /* «Готов» ставит производство. Офис может отметить сам, только если всё уже есть на складе */
+        const okStock=act&&!o.ready&&!orderShort(o).length;
         const main=(isNew?'<button type="button" class="primary" id="o-work">Дать в работу</button>':'')+
-          (act?'<button type="button" class="'+(isWork?'primary':'ghost')+'" id="o-ready">'+(o.ready?'Снять «готов»':'Отметить: готов')+'</button>':'')+
+          (okStock?'<button type="button" class="'+(isWork?'primary':'ghost')+'" id="o-ready" title="Всё есть на складе">Отметить: готов</button>':'')+
           (!ro&&left&&!o.cancel?'<button type="button" class="'+(o.ready?'primary':'ghost')+'" id="o-issue">Выдать</button>':'')+
           '<button type="button" class="ghost" data-print="nar">Печать нарядов</button>'+
           (!ro?'<button type="button" class="ghost" id="o-edit">Изменить</button>':'');
-        const more=(act&&o.stage==='work'&&!o.ready?'<button type="button" class="ghost" id="o-unwork">Вернуть в новые</button>':'')+
+        const more=(act&&o.ready?'<button type="button" class="ghost" id="o-ready">Снять «готов»</button>':'')+(act&&o.stage==='work'&&!o.ready?'<button type="button" class="ghost" id="o-unwork">Вернуть в новые</button>':'')+
           (chatLv('orders')!=='none'?'<button type="button" class="ghost" data-ask-o="'+esc(o.id)+'">💬 Спросить по заказу</button>':'')+
           (act?'<button type="button" class="'+'ghost'+'" id="o-now">'+(o.now?'Снять «Выдать сейчас»':'⚡ Выдать сейчас (клиент ждёт)')+'</button>':'')+
           (act?'<button type="button" class="ghost" id="o-urg">'+(o.urgent?'Снять «срочно»':'Пометить срочным')+'</button>':'')+
@@ -2561,6 +2592,9 @@ VIEWS.grout={controls(){},update(){
 VIEWS.cast9=castView('cast9',{title:'Заливка карнизов',cats:['Карниз'],to:W9.dry,size:'',qtyLabel:'Залили',toQ:p=>p,cols:pcsCols,
   hint:'Выберите вид карниза и впишите, сколько штук залили. Всё залитое уходит в сушку.',note:()=>''});
 VIEWS.dry9=dryView('dry9',W9.dry,false);
+/* «Сушка» теперь внизу вкладки «Сушка и распалубка» */
+for(const [d,k] of [['dry11','demold11'],['dry9','demold9']]){const V=VIEWS[k];if(!V)continue;const u=V.update;
+  V.update=function(){const r=u.apply(this,arguments);const box=$(d+'-b'),sec=$('v-'+k);if(box&&sec){if(box.parentNode!==sec){sec.appendChild(box);box.style.marginTop='16px';}try{VIEWS[d].update();}catch(e){}}return r;};}
 function step9(k,from,to,title,verb,hint,listStep){const isPack=to===W9.fin;
   return stepView(k,{title,from,pickLabel:'Что '+verb,empty:'Здесь пока пусто.',qfn:r=>fmt(r.q)+' шт.',btn:'Записать',listTitle:'Последние',hint,moveFin:isPack?W9.fin:'',
     fields:(f,r)=>'<div class="row2">'+numIn(k+'-q','Годных',f.q,'шт.')+numIn(k+'-brak','Брак',f.brak,'шт.')+'</div>'+(isPack?packToHtml(k,f,r,W9.fin):''),
@@ -2577,6 +2611,9 @@ VIEWS.pack9=step9('pack9',W9.snd,W9.fin,'Упаковка карнизов','у�
 /* --- Заказы для производства: взять в работу, собрать или произвести, готово --- */
 const FINISHED=()=>[...STORE,W11.fin,W9.fin];
 function availFinished(it){return FINISHED().reduce((a,w)=>a+balanceOf({c:it.c,n:it.n,s:it.s||'',wh:w}),0);}
+/* чего не хватает на складах готовой продукции (склады 1/2 и склады производств), чтобы выдать остаток заказа */
+function orderShort(o,p){return (o.items||[]).map((it,i)=>({it,rest:r2((Number(it.q)||0)-issuedQ(o,i))})).filter(x=>x.rest>1e-9&&(!p||prodOf(x.it.c)===p)&&availFinished(x.it)<x.rest-1e-9).map(x=>x.it);}
+function shortTxt(L){return L.slice(0,4).map(it=>it.n+(it.s?' '+it.s:'')).join(', ')+(L.length>4?' и ещё '+(L.length-4):'');}
 /* строки заказа делятся по производствам: карнизы — Пр.9, всё остальное (плитка, клинкер, затирки, колер) — Пр.11 */
 const prodOf=c=>c==='Карниз'?'p9':'p11';
 const PNAME={p11:'Производство 11',p9:'Производство 9'};
@@ -2599,14 +2636,17 @@ function weekLoad(p,list){const need=[];const uc={};
   else{for(const x of need){const q=x.m[u]||0;if(!(q>0))continue;let k=D.findIndex(z=>x.o.due&&z.d>=x.o.due);if(!x.o.due)continue;if(x.o.due<D[0].d)k=0;if(k<0)continue;D[k].q=r2(D[k].q+q);D[k].ords.push(x.o);}}
   return {u,U,cap,D,late,need,over:cap>0?r2(Math.max(0,over)):0};}
 function weekHtml(p,list,ro){const W=weekLoad(p,list);if(!W.need.length)return '';const mx=Math.max(W.cap,...W.D.map(x=>x.q),1);
-  let h='<div class="panel wk"><div class="panel-head"><h3>📅 Загрузка на неделю</h3></div>'+
+  /* свёрнуто в одну строку; раскрывается по нажатию (запоминается на устройстве) */
+  const tot=r2(W.D.reduce((a,x)=>a+x.q,0));const sum=(W.late.length?'<b style="color:var(--danger)">не успеваем: '+W.late.length+'</b> · ':'')+'всего '+fmt(tot)+' '+esc(W.u)+(W.cap?'':' · укажите, сколько успеваете за день');
+  let h='<details class="panel wk" data-wk="'+p+'"'+(ls.get('wkOpen'+p,false)?' open':'')+'><summary style="cursor:pointer;list-style:revert"><b>📅 Загрузка на неделю</b> <span class="muted" style="font-size:13px">'+sum+'</span></summary><div style="margin-top:10px">'+
     (W.cap?'<p class="muted" style="margin:0 0 8px;font-size:13px">Заказы по очереди (сначала «выдать сейчас», срочные, потом по сроку), '+fmt(W.cap)+' '+esc(W.u)+' в день.</p>':'<p class="muted" style="margin:0 0 8px;font-size:13px">Показано, сколько нужно сделать к каждому дню (по срокам заказов). Укажите, сколько успеваете за день, — программа разложит заказы по дням и покажет, что не успевает.</p>');
   h+=W.D.map(x=>{const pc=Math.round(x.q/mx*100),cp=W.cap?Math.round(W.cap/mx*100):0;const full=W.cap&&x.q>=W.cap-1e-9;
     return '<div class="wk-row"><span class="wk-d">'+DOW[new Date(x.d+'T12:00:00').getDay()]+' '+fmtDate(x.d).slice(0,5)+'</span><span class="wk-bar"><i style="width:'+pc+'%"'+(full?' class="full"':'')+'></i>'+(cp?'<b style="left:'+cp+'%"></b>':'')+'</span><span class="wk-q">'+(x.q?fmt(x.q)+' '+esc(W.u):'—')+'</span><small class="wk-o">'+[...new Set(x.ords.map(o=>'№'+o.no))].join(', ')+'</small></div>';}).join('');
   if(W.late.length)h+='<p class="warn" style="margin:8px 0 0">⚠️ Не успеваем к сроку: '+W.late.map(x=>'№'+esc(x.o.no)+' (срок '+fmtDate(x.o.due).slice(0,5)+(x.fin?', будет готов '+fmtDate(x.fin).slice(0,5):', не помещается в неделю')+')').join('; ')+'</p>';
   if(W.U.length>1)h+='<p class="muted" style="margin:6px 0 0;font-size:12px">График считается в '+esc(W.u)+'; позиции в '+esc(W.U.slice(1).join(', '))+' в нём не учтены.</p>';
   if(!ro)h+='<div class="filters" style="margin-top:8px"><label class="fld"><span>Успеваем за день, '+esc(W.u)+'</span><input type="text" inputmode="decimal" id="wk-cap-'+p+'" value="'+(W.cap?String(W.cap).replace('.',','):'')+'" style="max-width:110px"></label><label class="fld"><span>&nbsp;</span><button type="button" class="ghost" data-wk-cap="'+p+'" data-u="'+esc(W.u)+'">Сохранить</button></label></div>';
-  return h+'</div>';}
+  return h+'</div></details>';}
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.wk)ls.set('wkOpen'+d.dataset.wk,d.open);},true);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-dryn]');if(!b)return;const p=b.dataset.dryn;const v=Math.round(parseQ(($('dryn-'+p)||{}).value||'0')||0);if(!(v>=0)){toast('Впишите число дней');return;}
   const dry={...((S.lists&&S.lists.dry)||{}),[p]:v};if(await saveLists({dry})){VIEWS[p==='p9'?'dry9':'dry11'].update();}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-wk-cap]');if(!b)return;const p=b.dataset.wkCap;const v=parseQ(($('wk-cap-'+p)||{}).value||'');if(!(v>=0)){toast('Впишите число');return;}
@@ -2648,7 +2688,7 @@ async function setProd(id,p,what){
 }
 document.addEventListener('click',async e=>{
   const w=e.target.closest('[data-pwork]');if(w){await setProd(w.dataset.pwork,w.dataset.p||'p11','work');return;}
-  const r=e.target.closest('[data-pready]');if(r){await setProd(r.dataset.pready,r.dataset.p||'p11','ready');return;}
+  const r=e.target.closest('[data-pready]');if(r){{const o=S.orders.find(x=>x.id===r.dataset.pready);const sh=o?orderShort(o,r.dataset.p||'p11'):[];if(sh.length&&!sure('На складе не хватает: '+shortTxt(sh)+'. Всё равно отметить «готов»?'))return;}await setProd(r.dataset.pready,r.dataset.p||'p11','ready');return;}
   const u=e.target.closest('[data-punwork]');if(u){if(!u.classList.contains('confirm')){u.classList.add('confirm');u.textContent='Точно вернуть?';return;}await setProd(u.dataset.punwork,u.dataset.p||'p11','unwork');return;}
   const pr=e.target.closest('[data-print-o]');if(pr){const o=S.orders.find(x=>x.id===pr.dataset.printO);if(!o)return;const pages=orderPages(o,'prod',0,pr.dataset.p);if(pages.length)doPrint(pages,'Наряд в производство — заказ №'+o.no);}
 });
@@ -3389,7 +3429,7 @@ const CL={list:[],sub:false,sel:null,form:null,q:'',f:'all'};
 function subscribeClients(){if(CL.sub||!db||!(tabOk('clients')||tabOk('orders')))return;CL.sub=true;
   db.collection('clients').onSnapshot(s=>{CL.list=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.n).localeCompare(String(b.n),'ru'));if(S.view==='clients')VIEWS.clients.update();},()=>{});}
 const cliKey=s=>String(s||'').trim().toLowerCase();
-function orderCli(o){return o.cli||o.firm||o.obj||'';}
+function orderCli(o){return o.cli||o.obj||o.firm||'';}
 function paidSum(o){return r2((o.pays||[]).reduce((a,p)=>a+(Number(p.sum)||0),0));}
 function payState(o){const t=Number(o.total)||0,p=paidSum(o);if(o.cancel)return null;if(!t&&!p)return null;if(t&&p>=t-0.005)return ['оплачен','ok'];if(p>0)return ['оплачен частично','part'];return ['долг','late'];}
 function debtOf(o){if(o.cancel||o.pre)return 0;const t=Number(o.total)||0;return t?Math.max(0,r2(t-paidSum(o))):0;}
@@ -4621,7 +4661,7 @@ window.SKLAD_ME_CHANGED=()=>{const d=document.getElementById('mdrawer');if(d&&!d
 /* перерисовка меню без «прыжка»: без анимации и с той же прокруткой */
 function mdRedraw(d){const n=d.querySelector('.md');const y=n?n.scrollTop:0;d.innerHTML=drawerHtml();const n2=d.querySelector('.md');if(n2)n2.scrollTop=y;}
 /* ---------- Главная: плитки разделов с короткой сводкой ---------- */
-const HOME_INFO={rep:'все отчёты за месяц в одном месте',qc:'формы контроля качества по этапам, партии',mat:'сырьё и расходники, приход, закупки',tasks:'поручения сотрудникам: кому, что и к какому сроку',chat:'общий чат, «Заказы», группы и личные',office:'заказы и возвраты',p11:'камень: смазка, заливка, резка, упаковка, затирки',p9:'карнизы: заливка, шкурение, упаковка',store:'остатки, приход, журнал, план',ref:'товары, размеры, списки'};
+const HOME_INFO={rep:'все отчёты за месяц в одном месте',qc:'формы контроля качества по этапам, партии',mat:'сырьё и расходники, приход, закупки',tasks:'поручения сотрудникам: кому, что и к какому сроку',chat:'общий чат, «Заказы», группы и личные',office:'заказы, возвраты, клиенты и долги',p11:'камень: смазка, заливка, резка, упаковка, затирки, качество',p9:'карнизы: заливка, шкурение, упаковка',store:'остатки, приход, журнал, этикетки',ref:'товары, размеры, списки, настройки'};
 const HOME_ICO={rep:'📊',qc:'🔎',mat:'🧱',tasks:'✅',chat:'💬',office:'📋',p11:'🏭',p9:'🏗️',store:'📦',ref:'📚'};
 function homeLine(g){
   if(g==='tasks'){const m=tkMineOpen();const nw=m.filter(x=>x.st==='new').length;const late=m.filter(x=>x.due&&x.due<todayStr()).length;
@@ -5392,7 +5432,9 @@ const HELP=[
   'Начали — нажмите '+HBX('В работе')+', сделали — '+HBX('Готово','p')+'. Можно оставить комментарий.',
   'Новая задача: '+HBX('+ Новая задача','p')+' → кому, что сделать, срок → '+HBX('Поставить задачу','p')+'.']},
  {k:'orders',ico:'📋',t:'Заказы',ok:()=>tabOk('orders'),s:[
-  HBX('Офис')+' → '+HBX('Заказы')+' → '+HBX('Новый заказ','p')+'. Заполните клиента, объект, срок, затем добавьте позиции: категория → вид → размер → количество.',
+  HBX('Офис')+' → '+HBX('Заказы')+' → '+HBX('Новый заказ','p')+'. Впишите '+HBX('Клиент')+' (кто заказал и платит — программа подскажет из списка), '+HBX('Объект')+' (куда, можно пусто), срок, затем добавьте позиции: категория → вид → размер → количество.',
+  'Фирма для накладной появляется, когда выбрана накладная. Если фирма записана в карточке клиента — подставится сама.',
+  HBX('Готов')+' отмечает производство в '+HBX('Заказы в работе')+'. Офис может отметить сам, только если всё уже есть на складе. Если заказ «готов», а товара на складе нет, в списке будет ⚠️.',
   'Клиент ещё думает — отметьте «Предзаказ». Метраж и оплата не обязательны, в производство не уходит. Решил — '+HBX('✅ Клиент решил: оформить заказ','p')+'.',
   'Оплаты — в карточке заказа, блок '+HBX('💰 Оплата')+': сумма заказа и каждая оплата. Долг считается сам.',
   'Выдача: '+HBX('Выдать','p')+' → «Весь заказ» или «Частично». При частичной можно '+HBX('📷 Сканировать коробку')+'. Можно сразу сфотографировать выдачу.',
@@ -5403,12 +5445,14 @@ const HELP=[
   'Возврат принимает склад: '+HBX('Возвраты')+' → «Ждут приёмки».']},
  {k:'prod',ico:'🏭',t:'Производство',ok:()=>tabOk('porders')||tabOk('porders9')||tabOk('cast11')||tabOk('cast9'),s:[
   HBX('Заказы в работе')+' — что нужно сделать и сколько осталось.',
-  'Этапы по порядку: '+HBX('Смазка форм')+' → '+HBX('Заливка')+' → '+HBX('Сушка')+' → '+HBX('Распалубка')+' → '+HBX('Резка')+' → '+HBX('Упаковка')+'.',
+  'Этапы по порядку: '+HBX('Смазка форм')+' → '+HBX('Заливка')+' → '+HBX('Сушка и распалубка')+' (вверху — что снимаете, внизу — что сейчас сохнет) → '+HBX('Резка')+' → '+HBX('Упаковка')+'.',
+  HBX('📅 Загрузка на неделю')+' свёрнута в одну строку: нажмите, чтобы раскрыть.',
   'На каждом этапе: выберите изделие, впишите количество и '+HBX('Кто делал')+' (нажмите на своё имя) → '+HBX('Записать','p')+'. По этим записям считается выработка.',
   'Приготовление смеси/смазки/посыпки — '+HBX('Приготовление')+': из чего и сколько, получится номер партии.',
   'При упаковке программа сама пишет, сколько коробок, и списывает коробки со склада материалов.']},
  {k:'store',ico:'📦',t:'Склад',ok:()=>tabOk('input')||tabOk('stock'),s:[
-  HBX('Ввод и перемещения')+': что пришло, отгрузили, переместили. Кнопка 📷 — отсканировать код с коробки.',
+  HBX('Ввод и перемещения')+': отгрузили, списали, переучёт, перемещение. Кнопка 📷 — отсканировать код с коробки. Производство записывается в '+HBX('Производстве')+' по шагам, возврат — в '+HBX('Офис → Возвраты')+'.',
+  HBX('Склад')+' → '+HBX('Этикетки')+': наклейки на коробки (штрихкод), QR для образцов и внутренние QR склада. Выберите товары → сколько наклеек → печать на A4 (12 на листе).',
   HBX('Остатки')+' — сколько чего есть на каждом складе. '+HBX('Журнал')+' — все записи.',
   'Ошиблись — найдите запись в '+HBX('Журнал')+' и исправьте или удалите её.']},
  {k:'mat',ico:'🧪',t:'Материалы',ok:()=>tabOk('mops')||tabOk('mstock')||tabOk('buy'),s:[
@@ -5416,10 +5460,22 @@ const HELP=[
   'Нет нужного материала в списке — выберите внизу списка '+HBX('✍️ Найти или вписать своё…')+' и впишите название.',
   HBX('Остатки')+' → ✏️ у материала: минимальный запас и цена. Когда остаток меньше минимума — материал сам попадает в '+HBX('Закупки')+' и в напоминания.']},
  {k:'qc',ico:'✔️',t:'Формы качества',ok:()=>tabOk('qc'),s:[
-  HBX('Качество')+' → выберите форму. Данные из программы (что сделали за день) подставятся сами.',
+  HBX('Производство 11')+' → '+HBX('Качество')+' (или кнопка '+HBX('📋 Форма качества')+' на любом этапе) → выберите форму. Данные из программы (что сделали за день) подставятся сами.',
   'Отвечайте '+HBX('Да')+' / '+HBX('Нет')+'. Если «Нет» — после сохранения программа предложит оформить карточку несоответствия.',
   'Во «Входном контроле» выберите материал — пункты проверки подберутся под этот вид сырья.',
   HBX('🖨 Печать')+' — распечатать заполненную форму, '+HBX('Пустой бланк')+' — для заполнения ручкой.']},
+ {k:'clients',ico:'👥',t:'Клиенты и долги',ok:()=>tabOk('clients'),s:[
+  HBX('Офис')+' → '+HBX('Клиенты и долги')+': все клиенты, сколько заказов, сумма и долг. Фильтры: '+HBX('🤔 Думают')+', '+HBX('Должники')+'.',
+  'Нажмите на клиента: телефон, фирма, адрес, его заказы и оплаты. Оттуда же '+HBX('+ Заказ')+' или '+HBX('+ Предзаказ')+'.']},
+ {k:'reps',ico:'📊',t:'Отчёты',ok:()=>tabOk('reps')||tabOk('sbrep')||tabOk('period'),s:[
+  HBX('Все за месяц')+' — главное по всем разделам за выбранный месяц, можно напечатать.',
+  HBX('С/Б за месяц')+' — продано и произведено по Б и по С. Включается датой после переучёта.',
+  HBX('Склад за период')+' — движение по складу между двумя датами.',
+  'Остальные отчёты (по разделам, сводка, по размерам, по месяцам) — по кнопке '+HBX('Ещё отчёты ▸')+'.']},
+ {k:'ref',ico:'📚',t:'Справочник и настройки',ok:()=>tabOk('catalog'),s:[
+  HBX('Справочник')+': товары и размеры, сотрудники, формы, посыпки, цвета смеси, склады, резервные копии.',
+  HBX('⚙️ Настройки')+' (внизу Справочника): дни сушки, сколько успеваем за день, водитель — всё в одном месте.',
+  'Права сотрудников — меню '+HBX('☰')+' → '+HBX('Доступ')+' (только у владельца): выберите готовую роль или настройте по вкладкам.']},
  {k:'lists',ico:'🔽',t:'Списки и ручной ввод',ok:()=>true,s:[
   'В любом выпадающем списке последний пункт — '+HBX('✍️ Найти или вписать своё…')+'. Начните писать: программа найдёт нужное, а если такого нет — добавит новое.',
   'В полях с подсказками (поставщик, тара, единица) программа помнит всё, что вписывали раньше.']}

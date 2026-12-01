@@ -482,9 +482,9 @@ const PRESET={view:k=>'view',edit:k=>'edit',orders:k=>k==='orders'?'edit':'view'
 const G_OF='Офис',G_P11='Производство 11',G_P9='Производство 9',G_ST='Склад',G_MAT='Материалы',G_QC='Качество',G_LAB='Этикетки',G_REP='Отчёты',G_REF='Справочник';
 const ROLES=[
   ['office','Офис (заказы, клиенты, возвраты)',(k,g)=>g===G_OF?'edit':['sorders','stock','porders','porders9','plan','labels','catalog','report','mrep'].includes(k)?'view':isChat(k)?'edit':'none'],
-  ['m11','Мастер Производства 11',(k,g)=>g===G_P11||g===G_QC||g===G_LAB?'edit':['mops','buy'].includes(k)?'edit':['mstock','catalog','stock','plan','mrep11'].includes(k)?'view':isChat(k)?'edit':'none'],
+  ['m11','Мастер Производства 11',(k,g)=>g===G_P11||g===G_QC||g===G_LAB||k==='qc'||k==='labels'?'edit':['mops','buy'].includes(k)?'edit':['mstock','catalog','stock','plan','mrep11'].includes(k)?'view':isChat(k)?'edit':'none'],
   ['w11','Рабочий Производства 11 (только этапы)',(k,g)=>['grease11','cast11','demold11','cut11','pack11','grout','prep11'].includes(k)?'edit':['porders','plan11','dry11','wh11','qc'].includes(k)?'view':k==='chatall'?'edit':'none'],
-  ['m9','Мастер Производства 9',(k,g)=>g===G_P9||g===G_QC||g===G_LAB?'edit':['mops','buy'].includes(k)?'edit':['mstock','catalog','stock','plan','mrep9'].includes(k)?'view':isChat(k)?'edit':'none'],
+  ['m9','Мастер Производства 9',(k,g)=>g===G_P9||g===G_QC||g===G_LAB||k==='qc'||k==='labels'?'edit':['mops','buy'].includes(k)?'edit':['mstock','catalog','stock','plan','mrep9'].includes(k)?'view':isChat(k)?'edit':'none'],
   ['w9','Рабочий Производства 9 (только этапы)',(k,g)=>['cast9','demold9','sand9','pack9'].includes(k)?'edit':['porders9','plan9','dry9','wh9'].includes(k)?'view':k==='chatall'?'edit':'none'],
   ['store','Кладовщик',(k,g)=>g===G_ST||g===G_MAT||g===G_LAB?'edit':k==='returns'?'edit':['orders','catalog','porders','porders9','wh11','wh9','mrepS','mrepM','report','period','sizes','months'].includes(k)?'view':isChat(k)?'edit':'none'],
   ['acc','Бухгалтер (всё смотрит, ведёт оплаты)',(k,g)=>k==='clients'?'edit':isChat(k)?'edit':/^Администратор/.test(g)?'none':'view'],
