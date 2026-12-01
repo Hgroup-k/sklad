@@ -40,11 +40,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='01.12 14:11';</script>
-<script src="firebase-config.js?v=687c6e69"></script>
-<script src="shim.js?v=687c6e69"></script>
+<script>window.SKLAD_VERSION='01.12 14:28';</script>
+<script src="firebase-config.js?v=af8cc291"></script>
+<script src="shim.js?v=af8cc291"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='687c6e69',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='af8cc291',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -3225,15 +3225,21 @@ function qcTrace(q){const casts=allOps().filter(o=>o.op==='cast'&&String(o.batch
     (casts.length?'<p style="margin:4px 0">Заливки: '+casts.map(o=>fmtDate(o.d)+' '+esc(o.n)+' '+fmt(o.pcs||0)+' шт.'+(o.who?' ('+esc(o.who)+')':'')).join('; ')+'</p>':'')+
     (W.where.length?'<p style="margin:4px 0">Где сейчас: '+esc(W.where.join('; '))+'</p>':'')+
     (W.given.length?'<p style="margin:4px 0">Выдано клиентам: '+esc(W.given.join('; '))+'</p>':'')+'</div>';}
-function qcOpen(k,x,init){navPush('qc',()=>{QC.form=null;const el=$('qc-b');if(el)el.innerHTML='';VIEWS.qc.update();});const def=QFD(k);
+/* форма открывается поверх раздела, откуда её открыли; «Назад», «Закрыть» и «Сохранить» возвращают туда */
+function qcOpen(k,x,init){const def=QFD(k);if(S.view!=='qc'){QC.from=S.view;go('qc');}else if(!QC.form)QC.from='';
+  navPush('qc',()=>{QC.form=null;const el=$('qc-b');if(el)el.innerHTML='';if(QC.from){const f=QC.from;QC.from='';go(f);}else VIEWS.qc.update();});
   if(x)QC.form={...JSON.parse(JSON.stringify(x)),v:{...(x.v||{})}};
   else{const F={f:k,d:(init&&init.d)||todayStr(),batch:(init&&init.batch)||'',v:{},who:myName(),no:def.num?qcNextNo(k):'',_rp:{}};
     /* то, что обычно не меняется, — как в прошлой такой же форме */
     const last=QC.list.filter(z=>z.f===k).sort((a,b)=>String(b.d+b.at).localeCompare(String(a.d+a.at)))[0];
     if(last&&last.v){const ids=new Set(def.secs.flatMap(sc=>sc.items.map(it=>it.id)));for(const id of QC_REPEAT){const val=last.v[id];if(ids.has(id)&&val!=null&&val!==''){F.v[id]=val;F._rp[id]=1;}}}
-    QC.form=F;}const el=$('qc-b');if(el)el.innerHTML='';if(S.view!=='qc')go('qc');else VIEWS.qc.update();window.scrollTo(0,0);}
+    QC.form=F;}const el=$('qc-b');if(el)el.innerHTML='';VIEWS.qc.update();window.scrollTo(0,0);}
+function qcBack(){const top=NAV.stack[NAV.stack.length-1];if(top&&top.tag==='qc'){history.back();return;}QC.form=null;const el=$('qc-b');if(el)el.innerHTML='';if(QC.from){const f=QC.from;QC.from='';go(f);}else VIEWS.qc.update();}
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.lo==null||!t.closest('#qc-b'))return;const sm=t.parentElement.querySelector('.qlim');if(sm){const it={lo:t.dataset.lo===''?null:Number(t.dataset.lo),hi:t.dataset.hi===''?null:Number(t.dataset.hi)};sm.textContent=qcLimTxt(it,t.value);sm.classList.toggle('bad',/вне/.test(sm.textContent));}});
 /* при смене дня или партии убираем то, что программа подставила раньше, — подставится заново */
+/* нажали кнопку внизу формы сразу после ввода партии — не перерисовываем форму, иначе нажатие потеряется */
+document.addEventListener('pointerdown',e=>{QC.press=!!(e.target.closest&&e.target.closest('#qc-b .actions button'));},true);
+document.addEventListener('click',()=>{setTimeout(()=>{QC.press=false;},0);},true);
 function qcClearAuto(F){for(const k of Object.keys(F._au||{}))delete F.v[k];F._au={};}
 function qcRedraw(noRead){if(!noRead)qcRead();const y=window.scrollY;const el=$('qc-b');if(!el)return;el.innerHTML='';VIEWS.qc.update();window.scrollTo(0,y);}
 function qcRead(){const F=QC.form;const el=$('qc-b');if(!F||!el)return;
@@ -3294,7 +3300,7 @@ async function qcSave(){qcRead();const F=QC.form;const er=$('qc-err');const def=
     if(F.f!=='F04'&&qcHasNo(F)&&!RO('qc')){askBar('В форме есть «Нет». Оформить карточку несоответствия?',()=>{const bad=[];for(const s of qcSecs(def,F.v))for(const it of s.items)if(it.t==='yn'&&F.v[it.id]==='n')bad.push(it.ru+(F.v[it.id+'_n']?' ('+F.v[it.id+'_n']+')':''));
       const st={'F01':'Входной контроль сырья','F02':'Подготовка смеси','F03-1A':'Подготовка формы / смазка','F03-1B':'Подготовка формы / смазка','F03-1E':'Подготовка смеси','F03-1C':'Подготовка формы / смазка','F03-1D':'Подготовка мембраны','F03-2':'Формование','F03-3A':'Сушка','F03-3B':'Резка','F03-4':'Финальный контроль'}[F.f]||'';
       QC.form={f:'F04',d:F.d,batch:F.batch,no:qcNextNo('F04'),who:myName(),v:{dept:def.dep,stage:st,x_dt:bad.join('; '),x_dq:F.v.x_dq||'',desc:'Из формы «'+def.ru+'» от '+fmtDate(F.d)+'. Не выполнено: '+bad.join('; ')}};$('qc-b').innerHTML='';VIEWS.qc.update();window.scrollTo(0,0);return;});}
-    QC.form=null;VIEWS.qc.update();}catch(e){er.textContent=dbErr(e);er.hidden=false;}}
+    if(F.f!=='F04'&&qcHasNo(F)&&!RO('qc')){QC.form=null;VIEWS.qc.update();}else qcBack();}catch(e){er.textContent=dbErr(e);er.hidden=false;}}
 document.addEventListener('click',async e=>{const t=e.target;let b;
   if((b=t.closest('[data-qc-go]'))){qcOpen(b.dataset.qcGo,null,b.dataset.qd?{d:b.dataset.qd,batch:b.dataset.qb||''}:null);return;}
   if(!t.closest('#qc-b'))return;
@@ -3326,7 +3332,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(t.closest('[data-qc-save]')){await qcSave();return;}
   if(t.closest('[data-qc-print]')){qcRead();const F=QC.form;toast('Готовим печать с переводом…');await qcTrans(F);const P={...F,_A:await qcAutoBi(F)};doPrint([qcPrintHtml(P)],QFD(F.f).ru);return;}
   if(t.closest('[data-qc-blank]')){doPrint([qcPrintHtml(QC.form,true)],QFD(QC.form.f).ru+' — пустой бланк');return;}
-  if(t.closest('[data-qc-x]')){QC.form=null;VIEWS.qc.update();navDone('qc');return;}
+  if(t.closest('[data-qc-x]')){qcBack();return;}
   if(t.closest('[data-qc-del]')){if(!sure('Удалить эту форму?'))return;try{await db.doc('qc/'+QC.form.id).delete();QC.form=null;VIEWS.qc.update();}catch(x){toast(dbErr(x));}return;}
 });
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#qc-b'))return;
@@ -3334,6 +3340,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closes
   if(t.id==='qw-n'){qcWhatSel();return;}
   if(t.dataset&&t.dataset.qf==='mat'){const F=QC.form;if(!F)return;qcRead();const nm=t.value.trim();const m=matList().find(z=>z.n.toLowerCase()===nm.toLowerCase());
     if(m&&m.u&&!F.v.unit)F.v.unit=m.u;const k=qcKindOf(nm);if(k&&QKIND[k].n!==F.v.kind){F.v.kind=QKIND[k].n;qcRedraw();}else if(m&&m.u){const u=document.querySelector('#qc-b [data-qf="unit"]');if(u&&!u.value)u.value=m.u;}return;}
+  if((t.id==='qc-d'||t.id==='qc-batch')&&QC.press){qcRead();return;}
   if(t.id==='qc-d'||t.id==='qc-batch'){qcRead();const F=QC.form;qcClearAuto(F);if(t.id==='qc-d'&&F._ab)F.batch='';if(t.id==='qc-batch')F._ab=false;$('qc-b').innerHTML='';VIEWS.qc.update();return;}
   if(t.id==='qc-ff'){QC.ff=t.value;VIEWS.qc.update();return;}
   if(t.id==='qc-pin'){const o=(MT.ops||[]).find(z=>z.id===t.value);if(!o)return;qcRead();const m=matById(o.mid)||{};Object.assign(QC.form.v,{mat:m.n||'',qty:String(o.q).replace('.',','),unit:m.u||'',party:o.party||'',sup:o.note||QC.form.v.sup||'',kind:(QKIND[qcKindOf(m.n)]||{}).n||QC.form.v.kind||''});QC.form.d=o.d;$('qc-b').innerHTML='';VIEWS.qc.update();return;}
