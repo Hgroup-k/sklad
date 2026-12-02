@@ -3934,17 +3934,25 @@ function videoHtml(m){const src=voiceSrc(m);
     (VTR.has(m.id)?'<div class="vtr">'+vinfoHtml(m)+'</div>':'')+'</div>';}
 /* текст и описание видео: речь — через расшифровку на сервере, картинка — через ИИ-описание кадров */
 const VINFO={};
-function vinfoGet(id){if(VINFO[id])return VINFO[id];try{const v=localStorage.getItem('sklad-vinfo-'+id);if(v)return VINFO[id]=JSON.parse(v);}catch(_){}return null;}
+function vinfoGet(id){if(VINFO[id])return VINFO[id];try{const v=localStorage.getItem('sklad-vinfo2-'+id);if(v)return VINFO[id]=JSON.parse(v);}catch(_){}return null;}
 function vinfoHtml(m){const r=vinfoGet(m.id)||{};if(r.s==='load')return '<span class="muted">Смотрим видео и слушаем звук… Длинное видео разбираем по кускам, это может занять несколько минут.</span>';
   if(r.s==='err')return '<span class="muted">'+esc(r.e||'Не удалось разобрать видео')+'</span>';
-  return '<b>🗣 Говорят:</b> '+(r.sp?esc(r.sp):'<span class="muted">речи нет</span>')+'<br><b>👁 Происходит:</b> '+(r.ds?esc(r.ds).replace(/\n/g,'<br>'):r.de?'<span class="muted">'+(/not found|vis:fail|404/.test(r.de)?'Описание видео ещё не включено на сервере: обновите воркер в Cloudflare (файл worker-dlya-cloudflare.js).':'Описание не получилось ('+esc(r.de.slice(0,120))+').')+' <button type="button" class="link" data-vinfo-re="'+esc(m.id)+'">Ещё раз</button></span>':'<span class="muted">—</span>');}
-async function wcallApp(path,body){const c=pushCfg();if(!c||!c.url)throw 'noserver';const tok=await idToken();const r=await fetch(c.url+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!j.ok)throw (j.error||'fail');return j;}
+  return '<b>🗣 Говорят:</b> '+(r.sp?esc(r.sp):r.se?'<span class="muted">'+esc(r.se)+' <button type="button" class="link" data-vinfo-re="'+esc(m.id)+'">Ещё раз</button></span>':'<span class="muted">речи нет</span>')+'<br><b>👁 Происходит:</b> '+(r.ds?esc(r.ds).replace(/\n/g,'<br>'):r.de?'<span class="muted">'+(/not found|vis:fail|404/.test(r.de)?'Описание видео ещё не включено на сервере: обновите воркер в Cloudflare (файл worker-dlya-cloudflare.js).':'Описание не получилось ('+esc(r.de.slice(0,120))+').')+' <button type="button" class="link" data-vinfo-re="'+esc(m.id)+'">Ещё раз</button></span>':'<span class="muted">—</span>');}
+let WLAST='';
+async function wcallApp(path,body){const c=pushCfg();if(!c||!c.url)throw 'noserver';const tok=await idToken();if(!tok)throw 'no_auth';let r;try{r=await fetch(c.url+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify(body)});}catch(e){WLAST='сеть: '+String(e&&e.message||e);throw 'net';}
+  const j=await r.json().catch(()=>({}));if(!j.ok){WLAST=String(j.detail||('ответ сервера '+r.status));throw (j.error||(r.status===413?'too_big':'fail'));}return j;}
+/* понятная причина, почему не расшифровалось (чтобы было видно на экране, а не только «попробуйте ещё раз») */
+function sttWhy(e){e=String(e||'');return e==='no_ai'?'Расшифровка ещё не включена на сервере (Cloudflare).':e==='noserver'?'Сервер уведомлений не настроен.':
+  e==='no_access'?'Сервер не пустил: почта этого аккаунта не подтверждена. Нужно обновить сервер (Cloudflare) или подтвердить почту.':
+  e==='no_auth'?'Вход устарел. Закройте и снова откройте программу.':e==='net'?'Нет связи с сервером. Проверьте интернет.':
+  e==='too_big'?'Файл слишком большой для расшифровки.':e==='decode'?'Этот телефон не смог прочитать звук из файла.':
+  'Не удалось расшифровать'+(WLAST?' ('+WLAST.slice(0,140)+')':'')+'. Попробуйте ещё раз.';}
 async function videoBlob(m){const src=voiceSrc(m)||m.data;if(!src){const ps=await getParts(CH.sel,m);return new Blob(ps,{type:m.mime||'video/mp4'});}return (await fetch(src)).blob();}
 /* Whisper на тишине и шуме «придумывает» фразы — такие ответы считаем «речи нет» */
 const STT_FAKE=/^(hello|hi|thank you|thanks|thanks for watching|thank you for watching|you|bye|okay|ok|so|music|субтитры.*|продолжение следует|спасибо за просмотр|редактор субтитров.*|корректор.*|и всё|всем пока|пока|ну|мм+|а+|ага|\[.*\]|\(.*\))[.!…\s]*$/i;
 function sttClean(t){t=String(t||'').trim();return STT_FAKE.test(t)?'':t;}
 /* звук из видео или голосового: без ограничения длины — режем на куски по 2 минуты и расшифровываем по очереди */
-async function speechText(blob,onPart){const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();let buf;try{const ab=await blob.arrayBuffer();buf=await new Promise((ok,no)=>{const p=ac.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no);});}finally{try{ac.close();}catch(_){}}
+async function speechText(blob,onPart){const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();let buf;try{const ab=await blob.arrayBuffer();buf=await new Promise((ok,no)=>{const p=ac.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no);});}catch(e){throw 'decode';}finally{try{ac.close();}catch(_){}}
   const SR=16000,SEG=120;const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;await loadLame();
   const parts=[];const nSeg=Math.max(1,Math.ceil(buf.duration/SEG));
   for(let k=0;k<nSeg;k++){const t0=k*SEG,len=Math.min(SEG,buf.duration-t0);if(len<0.3)break;
@@ -3956,7 +3964,11 @@ async function speechText(blob,onPart){const AC=window.AudioContext||window.webk
     const j=await wcallApp('/stt',{audio:await fileToData(new Blob(ch,{type:'audio/mpeg'}))});const t=sttClean(j.text);
     if(t){parts.push((nSeg>1?'['+Math.floor(t0/60)+':'+String(t0%60).padStart(2,'0')+'] ':'')+t);if(onPart)onPart(parts.join('\n'),k+1,nSeg);}}
   return parts.join('\n');}
-async function videoSpeech(blob){try{return await speechText(blob);}catch(e){if(e==='no_ai'||e==='noserver')throw e;return '';}}
+async function videoSpeech(blob){try{return {t:await speechText(blob)};}
+  catch(e){if(e==='no_ai'||e==='noserver')throw e;
+    /* телефон не смог достать звук из видео — отправляем сам файл, сервер достанет звук сам (до ~9 МБ) */
+    if(e==='decode'&&blob.size<=9e6){try{const j=await wcallApp('/stt',{audio:await fileToData(blob)});return {t:sttClean(j.text)};}catch(e2){return {t:'',e:String(e2)};}}
+    return {t:'',e:String(e)};}}
 /* кадры: для длинного видео — несколько картинок 2×2 (по куску на ~1,5 минуты, до 6 кусков) */
 async function videoFrameSets(blob){const url=URL.createObjectURL(blob);try{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
   await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=no;setTimeout(no,15000);});const dur=isFinite(v.duration)&&v.duration>0?v.duration:1;
@@ -3975,9 +3987,9 @@ async function videoDescribe(blob){const sets=await videoFrameSets(blob);const r
 async function videoInfo(m){VINFO[m.id]={s:'load'};VIEWS.chat.update();
   try{const blob=await videoBlob(m);let sp='',ds='';
     const [a,b]=await Promise.allSettled([videoSpeech(blob),videoDescribe(blob)]);
-    if(a.status==='fulfilled')sp=a.value;else if(a.reason==='no_ai'||a.reason==='noserver')throw a.reason;
+    let spErr='';if(a.status==='fulfilled'){sp=a.value.t;spErr=a.value.e||'';}else if(a.reason==='no_ai'||a.reason==='noserver')throw a.reason;else spErr=String(a.reason||'');
     let dsErr='';if(b.status==='fulfilled')ds=b.value;else dsErr=String(b.reason||'');
-    const r={sp,ds,...(dsErr?{de:dsErr}:{})};VINFO[m.id]=r;try{if(!r.de)localStorage.setItem('sklad-vinfo-'+m.id,JSON.stringify(r));}catch(_){}}
+    const r={sp,ds,...(dsErr?{de:dsErr}:{}),...(spErr&&!sp?{se:sttWhy(spErr)}:{})};VINFO[m.id]=r;try{if(!r.de&&!r.se)localStorage.setItem('sklad-vinfo2-'+m.id,JSON.stringify(r));}catch(_){}}
   catch(e){VINFO[m.id]={s:'err',e:e==='no_ai'?'Расшифровка не включена на сервере (Cloudflare).':e==='noserver'?'Сервер не настроен.':'Не удалось разобрать видео. Попробуйте ещё раз.'};}
   VIEWS.chat.update();}
 function fsize(n){n=Number(n)||0;return n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' МБ':Math.max(1,Math.round(n/1024))+' КБ';}
@@ -3999,16 +4011,15 @@ async function voiceData(m){if(m.data)return m.data;const ps=await getParts(CH.s
 function sttGet(m){if(m.tr)return m.tr;if(STT[m.id]&&STT[m.id].t!=null)return STT[m.id].t;try{const v=localStorage.getItem('sklad-stt-'+m.id);if(v!=null){STT[m.id]={t:v};return v;}}catch(_){}return null;}
 function vtrText(m){const t=sttGet(m);if(t!=null)return t?esc(t):'<span class="muted">в голосовом нет слов</span>';const r=STT[m.id]||{};
   if(r.s==='load')return '<span class="muted">расшифровываем…</span>';
-  if(r.s==='err')return '<span class="muted">'+esc(r.e==='no_ai'?'Расшифровка ещё не включена на сервере (Cloudflare).':r.e==='noserver'?'Сервер уведомлений не настроен.':'Не удалось расшифровать. Попробуйте ещё раз.')+'</span>';
+  if(r.s==='err')return '<span class="muted">'+esc(r.w||sttWhy(r.e))+'</span>';
   return '';}
 async function sttRun(m){const c=pushCfg();if(!c||!c.url){STT[m.id]={s:'err',e:'noserver'};VIEWS.chat.update();return;}
   STT[m.id]={s:'load'};VIEWS.chat.update();
   try{let text=null;
-    try{const blob=m.data?await (await fetch(voiceSrc(m)||m.data)).blob():new Blob(await getParts(CH.sel,m),{type:m.mime||'audio/webm'});text=await speechText(blob);}catch(e){if(e==='no_ai'||e==='noserver')throw e;text=null;}
-    if(text==null){const tok=await idToken();const r=await fetch(c.url+'/stt',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({audio:await voiceData(m)})});
-      const j=await r.json().catch(()=>({}));if(!j.ok)throw j.error||'fail';text=sttClean(j.text);}
+    try{const blob=m.data?await (await fetch(voiceSrc(m)||m.data)).blob():new Blob(await getParts(CH.sel,m),{type:m.mime||'audio/webm'});text=await speechText(blob);}catch(e){if(e==='no_ai'||e==='noserver'||e==='no_access'||e==='no_auth')throw e;text=null;}
+    if(text==null){const j=await wcallApp('/stt',{audio:await voiceData(m)});text=sttClean(j.text);}
     STT[m.id]={t:text||''};try{localStorage.setItem('sklad-stt-'+m.id,text||'');}catch(_){}}
-  catch(e){STT[m.id]={s:'err',e:String(e)};try{console.warn('stt',e);}catch(_){}}
+  catch(e){STT[m.id]={s:'err',e:String(e),w:sttWhy(e)};try{console.warn('stt',e,WLAST);}catch(_){}}
   VIEWS.chat.update();}
 /* перевод прямо в чате */
 const TRX={};const TRL=[['ru','RU'],['ro','RO'],['uk','UA'],['en','EN']];
@@ -4452,7 +4463,7 @@ document.addEventListener('click',async e=>{
   if((b=t.closest('[data-vspeed]'))){const id=b.dataset.vspeed;const n={1:1.5,1.5:2,2:1}[VSPEED[id]||1];VSPEED[id]=n;b.textContent=n+'×';const a=document.querySelector('audio[data-vid="'+id+'"]');if(a)a.playbackRate=n;return;}
   if((b=t.closest('[data-trx-x]'))){delete TRX[b.dataset.trxX];VIEWS.chat.update();return;}
   if((b=t.closest('[data-trx-l]'))){const id=b.dataset.trx,r=TRX[id];if(r){try{localStorage.setItem('sklad-trl',b.dataset.trxL);}catch(_){}TRX[id]={s:'load',tl:b.dataset.trxL,txt:r.txt,auto:1};translateMsg2(id,r.txt,b.dataset.trxL);}return;}
-  if((b=t.closest('[data-vinfo-re]'))){const id=b.dataset.vinfoRe;delete VINFO[id];try{localStorage.removeItem('sklad-vinfo-'+id);}catch(_){}const m=CH.msgs.find(x=>x.id===id);if(m)videoInfo(m);return;}
+  if((b=t.closest('[data-vinfo-re]'))){const id=b.dataset.vinfoRe;delete VINFO[id];try{localStorage.removeItem('sklad-vinfo2-'+id);}catch(_){}const m=CH.msgs.find(x=>x.id===id);if(m)videoInfo(m);return;}
   if((b=t.closest('[data-vinfo]'))){const id=b.dataset.vinfo;if(VTR.has(id)){VTR.delete(id);VIEWS.chat.update();return;}VTR.add(id);const m=CH.msgs.find(x=>x.id===id);const r=vinfoGet(id);if(m&&(!r||r.s==='err'))videoInfo(m);else VIEWS.chat.update();return;}
   if((b=t.closest('[data-vtr]'))){const id=b.dataset.vtr;if(VTR.has(id)){VTR.delete(id);VIEWS.chat.update();return;}VTR.add(id);
     const m=CH.msgs.find(x=>x.id===id);if(m&&sttGet(m)==null&&(!STT[id]||STT[id].s!=='load'))sttRun(m);else VIEWS.chat.update();return;}
