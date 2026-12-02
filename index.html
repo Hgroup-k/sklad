@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='02.12 08:45';</script>
-<script src="firebase-config.js?v=6613d503"></script>
-<script src="shim.js?v=6613d503"></script>
+<script>window.SKLAD_VERSION='02.12 08:52';</script>
+<script src="firebase-config.js?v=73796f81"></script>
+<script src="shim.js?v=73796f81"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='6613d503',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='73796f81',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -625,12 +625,14 @@ const GROUPS={prod:'Произведено',in:'Прочий приход',ship:
 const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 const START_Y=2026, START_M=1;
 const TABS=[['home','Главная','home'],['help','Инструкция','home'],['tasks','Задачи','tasks'],['orders','Заказы','office'],['returns','Возвраты','office'],['clients','Клиенты и долги','office'],
-  ['porders','Заказы в работе','p11'],['plan11','План','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['demold11','Сушка и распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],['qc','Качество','p11'],
-  ['porders9','Заказы в работе','p9'],['plan9','План','p9'],['cast9','Заливка','p9'],['demold9','Сушка и распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],
+  ['porders','Заказы в работе','p11'],['plan11','План','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['demold11','Сушка и распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],['labels11','Этикетки','p11'],['qc','Качество','p11'],
+  ['porders9','Заказы в работе','p9'],['plan9','План','p9'],['cast9','Заливка','p9'],['demold9','Сушка и распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],['labels9','Этикетки','p9'],
   ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['labels','Этикетки','store'],['plan','План','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['reps','Все за месяц','rep'],['sbrep','С/Б за месяц','rep'],['period','Склад за период','rep'],['mrep','Офис за месяц','rep'],['mrep11','Пр.11 за месяц','rep'],['mrep9','Пр.9 за месяц','rep'],['mrepS','Склад за месяц','rep'],['mrepM','Материалы за месяц','rep'],['report','Сводка склада','rep'],['sizes','По размерам','rep'],['months','По месяцам','rep'],['chat','Сообщения','chat']];
 const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['rep','Отчёты'],['ref','Справочник']];
 const REPORT_TABS=new Set(['sbrep','mrep','mrep11','mrep9','mrepS','mrepM','reps','log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
-window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
+/* «Этикетки» в производствах — та же вкладка, что в «Складе»; видна тем, у кого есть этикетки или производство */
+const TAB_ALIAS={labels11:'labels',labels9:'labels'};
+window.SKLAD_TABS=TABS.filter(t=>!TAB_ALIAS[t[0]]&&t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
 window.SKLAD_TABS.unshift({k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'kick',l:'Выкидывать из программы (выход на всех устройствах)',g:'Администратор (особые права)',ed:true},{k:'backup',l:'Резервная копия: сохранять вручную',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true},{k:'chattask',l:'Чат «Задачи»',g:'Сообщения',ed:true,chat:true});
 
@@ -677,7 +679,7 @@ const TABKEYS=TABS.map(t=>t[0]);
 function RO(sec){return S.readOnly||(!S.can.full&&!S.can[sec]);}
 /* старые права по разделам (stock = все складские вкладки) переводятся в права по вкладкам */
 const OLD_SEC={input:'stock',journal:'stock',stock:'stock',period:'stock',sizes:'stock',months:'stock',orders:'orders',returns:'returns',plan:'plan',catalog:'catalog'};
-function tabOk(k){return k==='chat'||k==='home'||k==='help'||k==='tasks'||S.see[k]!==false;}
+function tabOk(k){if(k==='labels11')return tabOk('labels')||['porders','plan11','cut11','pack11','wh11'].some(tabOk);if(k==='labels9')return tabOk('labels')||['porders9','plan9','pack9','wh9'].some(tabOk);return k==='chat'||k==='home'||k==='help'||k==='tasks'||S.see[k]!==false;}
 function opsReadable(){return TABKEYS.some(k=>k!=='catalog'&&k!=='chat'&&k!=='home'&&S.see[k]!==false);}
 /* ---------- catalog accessors ---------- */
 function cats(){return S.catalog?(S.catalog.order||Object.keys(S.catalog.cats||{})):[];}
@@ -743,7 +745,7 @@ function go(v){const prevV=S.view;if(v==='dry11')v='demold11';else if(v==='dry9'
   const regroup=(TABS.find(t=>t[0]===v)||[])[2]!==(TABS.find(t=>t[0]===S.view)||[])[2];
   S.view=v;if(regroup||!$('tabs').children.length)buildTabs();
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v?'page':'false'));
-  document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+  document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+(TAB_ALIAS[v]||v));
   if(location.hash.slice(1)!==v){NAV.stack=[];try{if(NAV.n++&&prevV!==v)history.pushState(null,'','#'+v);else history.replaceState(null,'','#'+v);}catch(e){location.hash=v;}}
   if(VIEWS[v]&&VIEWS[v].controls)VIEWS[v].controls();
   try{mTitle();}catch(e){}
@@ -5190,7 +5192,7 @@ function render(){
      $('ro').hidden=true;
      $('ro').textContent=S.readOnly?'Режим просмотра: вносить записи и изменения могут только те, кому владелец дал права. Остатки и отчёты обновляются сами.':'Вам можно вносить изменения во вкладках: '+ok.join(', ')+'. Остальные открытые вам вкладки только для просмотра.';}
     renderRecent();updateHint();
-    const v=VIEWS[S.view];if(v){const box=$('v-'+S.view);const sc=box?[...box.querySelectorAll('.tbl-wrap')].map(w=>[w.scrollLeft,w.scrollTop]):[];const y=window.scrollY;
+    const v=VIEWS[S.view];if(v){const box=$('v-'+(TAB_ALIAS[S.view]||S.view));const sc=box?[...box.querySelectorAll('.tbl-wrap')].map(w=>[w.scrollLeft,w.scrollTop]):[];const y=window.scrollY;
       v.update();
       if(box){box.querySelectorAll('.tbl-wrap').forEach((w,i)=>{if(sc[i]){w.scrollLeft=sc[i][0];w.scrollTop=sc[i][1];}});enhanceTables(box);}if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);hbarSync();}
     setSync();
@@ -5566,7 +5568,7 @@ const HELP=[
   'В любом выпадающем списке последний пункт — '+HBX('✍️ Найти или вписать своё…')+'. Начните писать: программа найдёт нужное, а если такого нет — добавит новое.',
   'В полях с подсказками (поставщик, тара, единица) программа помнит всё, что вписывали раньше.']}
 ];
-VIEWS.labels={controls(){if(S.can&&S.can.full)subscribeMats();},update(){const el=$('labels-b');if(!el)return;if(!el.querySelector('#lb-box'))el.innerHTML=labelsPanel();else lbRedraw();}};
+VIEWS.labels11=VIEWS.labels9=VIEWS.labels={controls(){if(S.can&&S.can.full)subscribeMats();},update(){const el=$('labels-b');if(!el)return;if(!el.querySelector('#lb-box'))el.innerHTML=labelsPanel();else lbRedraw();}};
 VIEWS.help={controls(){},update(){const el=$('help-b');if(!el)return;const L=HELP.filter(x=>{try{return x.ok();}catch(e){return false;}});
   el.innerHTML='<div class="panel"><div class="panel-head"><h2>❓ Инструкция</h2></div><p class="muted" style="margin:0 0 10px">Коротко, как работать в программе. Нажмите на раздел, чтобы открыть.</p><div class="hlp-toc">'+L.map(x=>'<button type="button" class="chip" data-hlp-go="'+x.k+'">'+x.ico+' '+esc(x.t)+'</button>').join('')+'</div>'+
     L.map(x=>'<details class="hlp" id="hlp-'+x.k+'"'+(x.k==='start'?' open':'')+'><summary>'+x.ico+' '+esc(x.t)+'</summary><ol>'+x.s.map(t=>'<li>'+t+'</li>').join('')+'</ol></details>').join('')+
