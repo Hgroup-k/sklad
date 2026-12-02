@@ -5267,11 +5267,22 @@ async function init(){
       }}catch(e){S.readOnly=true;renderForm();}
   }else{S.readOnly=true;renderForm();}
   setupDesktop();
+  if(S.isOwner)setTimeout(rulesCheck,4000);
   subscribe();
   render();
   /* отдельная версия: убрать экран «Загрузка…» только теперь, когда недоступные разделы уже спрятаны */
   try{if(window.SKLAD_APP_READY)window.SKLAD_APP_READY();}catch(e){}
 }
+
+/* --- проверка, что в Firebase вставлены свежие правила базы (только для владельца) --- */
+const RULES_V='v20261202';const RULES_TEXT='__RULES_TEXT__';
+async function rulesCheck(){if(!rawdb||RULES_TEXT==='__RULES'+'_TEXT__')return;
+  try{await rawdb.doc('rulesv/'+RULES_V).get();const b=document.getElementById('rulesbar');if(b)b.remove();}
+  catch(e){if(!/permission/i.test(String(e&&e.code||e&&e.message||'')))return;
+    let d=document.getElementById('rulesbar');if(!d){d=document.createElement('div');d.id='rulesbar';d.className='askbar';d.setAttribute('data-noman','');document.body.appendChild(d);}
+    d.innerHTML='<span>⚠️ В Firebase стоят <b>старые правила базы</b>, поэтому у сотрудников бывает ошибка «Нет прав на запись». Нажмите «Скопировать правила», затем Firebase → Firestore Database → Rules: выделите всё, вставьте и нажмите <b>Publish</b>.</span><button type="button" class="primary" data-rules-copy>Скопировать правила</button><a class="ghost" href="https://console.firebase.google.com/project/sklad-01/firestore/rules" target="_blank" rel="noopener" style="padding:6px 10px;border-radius:8px;text-decoration:none">Открыть Firebase</a><button type="button" class="ghost" data-rules-x>Позже</button>';}}
+document.addEventListener('click',async e=>{if(e.target.closest('[data-rules-x]')){const d=document.getElementById('rulesbar');if(d)d.remove();return;}
+  if(e.target.closest('[data-rules-copy]')){try{await navigator.clipboard.writeText(RULES_TEXT);toast('Правила скопированы. Теперь вставьте их в Firebase и нажмите Publish.');}catch(_){const t=document.createElement('textarea');t.value=RULES_TEXT;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Правила скопированы');}catch(__){toast('Не удалось скопировать');}t.remove();}}});
 
 /* --- Везде: в выпадающем списке можно найти нужное или вписать своё --- */
 const MAN='__man';

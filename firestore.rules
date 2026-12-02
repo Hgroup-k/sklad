@@ -182,6 +182,10 @@ service cloud.firestore {
       allow read: if canView('plan');
       allow write: if canEdit('plan');
     }
+    // метка версии правил: программа проверяет её и подсказывает владельцу, если в Firebase стоят старые правила
+    match /rulesv/v20261202 {
+      allow get: if true;
+    }
     match /config/opsv {
       allow read: if opsView();
       allow write: if opsEdit() || prodEdit() || canEdit('orders') || canEdit('returns');
