@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='02.12 08:52';</script>
-<script src="firebase-config.js?v=73796f81"></script>
-<script src="shim.js?v=73796f81"></script>
+<script>window.SKLAD_VERSION='02.12 09:19';</script>
+<script src="firebase-config.js?v=ecfbce66"></script>
+<script src="shim.js?v=ecfbce66"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='73796f81',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='ecfbce66',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -634,7 +634,7 @@ const REPORT_TABS=new Set(['sbrep','mrep','mrep11','mrep9','mrepS','mrepM','reps
 const TAB_ALIAS={labels11:'labels',labels9:'labels'};
 window.SKLAD_TABS=TABS.filter(t=>!TAB_ALIAS[t[0]]&&t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
-window.SKLAD_TABS.unshift({k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'kick',l:'Выкидывать из программы (выход на всех устройствах)',g:'Администратор (особые права)',ed:true},{k:'backup',l:'Резервная копия: сохранять вручную',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true},{k:'chattask',l:'Чат «Задачи»',g:'Сообщения',ed:true,chat:true});
+window.SKLAD_TABS.unshift({k:'tkadd',l:'Ставить задачи (свои: поставить, изменить, удалить)',g:'Задачи',ed:true},{k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'kick',l:'Выкидывать из программы (выход на всех устройствах)',g:'Администратор (особые права)',ed:true},{k:'backup',l:'Резервная копия: сохранять вручную',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true},{k:'chattask',l:'Чат «Задачи»',g:'Сообщения',ed:true,chat:true});
 
 /* ---------- helpers ---------- */
 const $=id=>document.getElementById(id);
@@ -4576,6 +4576,9 @@ const TK={list:[],f:'mine',form:null,open:new Set(),unsub:null};
 const TST=[['new','Новая'],['work','В работе'],['done','Готово']];
 function tkAll(){return !!rawdb&&(S.can.full||S.see.tasks===true||tkEdit());}
 function tkEdit(){return !S.readOnly&&(S.can.full||S.can.tasks);}
+/* «Ставить задачи» (право tkadd в «Доступе»): ставить свои задачи, менять и удалять только поставленные собой */
+function tkAdd(){return tkEdit()||!!S.tkAdd;}
+function tkMineEd(x){return tkEdit()||(!!S.tkAdd&&x&&x.by===S.me);}
 function subscribeTasks(){
   if(!rawdb||!S.me||TK.unsub)return;
   const on=q=>{const l=[];q.forEach(d=>l.push({id:d.id,...d.data()}));TK.list=l;setTimeout(tkFixWrong,1500);resolveNames(l.flatMap(x=>[x.to,x.by,...(x.cm||[]).map(c=>c.uid)]).filter(Boolean));tkBadge();if(S.view==='tasks')VIEWS.tasks.update();if(S.view==='home')VIEWS.home.update();};
@@ -4609,7 +4612,7 @@ function tkCard(x){
       (can?'<div class="chips" style="margin:8px 0">'+TST.map(([k,l])=>'<button type="button" class="chip" data-tk-st="'+k+'" data-id="'+esc(x.id)+'" aria-pressed="'+(x.st===k)+'">'+l+'</button>').join('')+'</div>':'')+
       '<div class="tk-cm">'+(x.cm||[]).map(c=>'<div class="tk-c"><b>'+esc(S.names[c.uid]||'…')+'</b> <small class="muted">'+fmtDate(String(c.at).slice(0,10)).slice(0,5)+' '+hhmm(c.at)+'</small><div>'+esc(c.t).replace(/\n/g,'<br>')+'</div></div>').join('')+'</div>'+
       (can?'<form class="tk-cf" data-tk-cf="'+esc(x.id)+'"><input type="text" placeholder="Комментарий" maxlength="1000"><button type="submit" class="ghost">Добавить</button></form>':'')+
-      '<div class="actions" style="margin-top:8px"><button type="button" class="ghost" data-tk-pr="'+esc(x.id)+'">🖨 Печать</button>'+(tkEdit()?'<button type="button" class="ghost" data-tk-ed="'+esc(x.id)+'">Изменить</button><button type="button" class="ghost del" data-tk-del="'+esc(x.id)+'">Удалить</button>':'')+'</div>'+
+      '<div class="actions" style="margin-top:8px"><button type="button" class="ghost" data-tk-pr="'+esc(x.id)+'">🖨 Печать</button>'+(tkMineEd(x)?'<button type="button" class="ghost" data-tk-ed="'+esc(x.id)+'">Изменить</button><button type="button" class="ghost del" data-tk-del="'+esc(x.id)+'">Удалить</button>':'')+'</div>'+
     '</div>':'')+'</div>';
 }
 function tkFormHtml(){const f=TK.form;const ppl=CH.people||[];
@@ -4626,7 +4629,7 @@ VIEWS.tasks={controls(){if(!rawdb||!S.me)return;subscribeTasks();loadPeople().th
   const el=$('tasks-b');if(!el||!rawdb||!S.me)return;
   const ae=document.activeElement;if(ae&&el.contains(ae)&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){TK.dirty=true;return;}TK.dirty=false;
   const all=tkAll();const team=!all&&TK.list.some(x=>(x.watch||[]).includes(S.me));
-  const F=[['mine','Мои'],...(tkEdit()||TK.list.some(x=>x.by===S.me&&x.to!==S.me)?[['by','Поставил(а) я']]:[]),...(team?[['team','Моих сотрудников']]:[]),...(all?[['all','Все']]:[])];if(!F.some(x=>x[0]===TK.f))TK.f='mine';
+  const F=[['mine','Мои'],...(tkAdd()||TK.list.some(x=>x.by===S.me&&x.to!==S.me)?[['by','Поставил(а) я']]:[]),...(team?[['team','Моих сотрудников']]:[]),...(all?[['all','Все']]:[])];if(!F.some(x=>x[0]===TK.f))TK.f='mine';
   let L=TK.list.filter(x=>TK.f==='mine'?x.to===S.me:TK.f==='by'?x.by===S.me:TK.f==='team'?(x.watch||[]).includes(S.me):true);
   const whoOpts=TK.f==='mine'?[]:[...new Map(L.map(x=>[tkKey(x),tkName(x)])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'ru'));
   if(TK.who&&!whoOpts.some(o=>o[0]===TK.who))TK.who='';if(TK.who)L=L.filter(x=>tkKey(x)===TK.who);
@@ -4638,7 +4641,7 @@ VIEWS.tasks={controls(){if(!rawdb||!S.me)return;subscribeTasks();loadPeople().th
     '<div class="tk-top"><div class="chips">'+(F.length<2?'<b>Мои задачи</b>':'')+(F.length<2?[]:F).map(([k,l])=>'<button type="button" class="chip" data-tk-f="'+k+'" aria-pressed="'+(TK.f===k)+'">'+l+'</button>').join('')+'</div>'+
     (whoOpts.length>1?'<select id="tk-who" style="max-width:220px"><option value="">Все сотрудники</option>'+whoOpts.map(([k,n])=>'<option value="'+esc(k)+'"'+(TK.who===k?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>':'')+
     '<span style="flex:1"></span><button type="button" class="ghost" data-tk-prl>🖨 Печать списка</button>'+
-    (tkEdit()&&!TK.form?'<button type="button" class="ghost" data-drv>🚚 Водитель'+(TK.driver?': '+esc(drvName()):'')+'</button><button type="button" class="ghost" data-tk-sees>👥 Кто чьи задачи видит</button><button type="button" class="primary" data-tk-new>+ Новая задача</button>':'')+'</div>'+
+    (tkEdit()&&!TK.form?'<button type="button" class="ghost" data-drv>🚚 Водитель'+(TK.driver?': '+esc(drvName()):'')+'</button><button type="button" class="ghost" data-tk-sees>👥 Кто чьи задачи видит</button>':'')+(tkAdd()&&!TK.form?'<button type="button" class="primary" data-tk-new>+ Новая задача</button>':'')+'</div>'+
     (TK.drvForm?drvHtml():'')+(TK.seesForm?tkSeesHtml():'')+
     (L.length?L.map(tkCard).join(''):'<div class="panel empty">'+(TK.f==='mine'?'У вас нет открытых задач.':'Открытых задач нет.')+'</div>')+
     (done.length?'<details class="tk-done"'+(TK.showDone?' open':'')+'><summary>Готовые ('+done.length+')</summary>'+done.slice(0,60).map(tkCard).join('')+'</details>':'');
@@ -5304,7 +5307,7 @@ async function init(){
       if(!S.isOwner){try{const bs=user.sections?await user.sections():null;S.bkMan=!!(bs&&(bs.backup==='edit'||bs.backup===true));}catch(e){}}else S.bkMan=true;
       if(own!==true&&ed!==true){
         let secs=null;try{if(user.sections)secs=await user.sections();}catch(e){}
-        S.chatLv={all:(secs&&secs.chatall)||'edit',orders:(secs&&secs.chatord)||'edit',tasks:(secs&&secs.chattask)||'edit'};S.chatMod=!!(secs&&(secs.chatmod==='edit'||secs.chatmod===true));
+        S.tkAdd=!!(secs&&(secs.tkadd==='edit'||secs.tkadd===true));S.chatLv={all:(secs&&secs.chatall)||'edit',orders:(secs&&secs.chatord)||'edit',tasks:(secs&&secs.chattask)||'edit'};S.chatMod=!!(secs&&(secs.chatmod==='edit'||secs.chatmod===true));
         S.can={full:false};
         /* уровни по разделам: 'edit' | 'view' | 'none' (true = edit, для старых записей) */
         for(const k of TABKEYS){let l=secs?(k in secs?secs[k]:secs[OLD_SEC[k]]):'view';if(l===true)l='edit';

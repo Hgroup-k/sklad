@@ -87,14 +87,16 @@ service cloud.firestore {
     match /tasks/{id} {
       allow read: if signedIn() && (resource == null || canView('tasks') || resource.data.to == me() || resource.data.by == me()
         || me() in resource.data.get('watch', []));
-      allow create: if (canEdit('tasks') || (canEdit('mops') && request.resource.data.get('auto', '') == 'opyt')
+      allow create: if (canEdit('tasks') || canEdit('tkadd') || (canEdit('mops') && request.resource.data.get('auto', '') == 'opyt')
           || ((canEdit('mops') || canEdit('buy')) && request.resource.data.get('auto', '') == 'buy')
           || (canEdit('orders') && request.resource.data.get('auto', '') == 'dlv')
           || (anyAccess() && request.resource.data.get('auto', '') == 'chat'))
         && request.resource.data.by == me();
-      allow update: if canEdit('tasks') || (signedIn() && resource.data.to == me()
+      allow update: if canEdit('tasks')
+        || (canEdit('tkadd') && resource.data.by == me() && request.resource.data.by == me())
+        || (signedIn() && resource.data.to == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'cm', 'upd']));
-      allow delete: if canEdit('tasks');
+      allow delete: if canEdit('tasks') || (canEdit('tkadd') && resource.data.by == me());
     }
     match /reads/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
