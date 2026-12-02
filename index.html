@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='02.12 08:45';</script>
-<script src="firebase-config.js?v=6613d503"></script>
-<script src="shim.js?v=6613d503"></script>
+<script>window.SKLAD_VERSION='02.12 09:12';</script>
+<script src="firebase-config.js?v=e1ba6a31"></script>
+<script src="shim.js?v=e1ba6a31"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='6613d503',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='e1ba6a31',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -625,10 +625,10 @@ const GROUPS={prod:'Произведено',in:'Прочий приход',ship:
 const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 const START_Y=2026, START_M=1;
 const TABS=[['home','Главная','home'],['help','Инструкция','home'],['tasks','Задачи','tasks'],['orders','Заказы','office'],['returns','Возвраты','office'],['clients','Клиенты и долги','office'],
-  ['porders','Заказы в работе','p11'],['plan11','План','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['demold11','Сушка и распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],['qc','Качество','p11'],
+  ['porders','Заказы в работе','p11'],['plan11','План','p11'],['prep11','Приготовление','p11'],['grease11','Смазка форм','p11'],['cast11','Заливка','p11'],['demold11','Сушка и распалубка','p11'],['cut11','Резка','p11'],['pack11','Упаковка','p11'],['grout','Затирки и колер','p11'],['wh11','Склад','p11'],
   ['porders9','Заказы в работе','p9'],['plan9','План','p9'],['cast9','Заливка','p9'],['demold9','Сушка и распалубка','p9'],['sand9','Шкурение','p9'],['pack9','Упаковка','p9'],['wh9','Склад','p9'],
-  ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['labels','Этикетки','store'],['plan','План','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['reps','Все за месяц','rep'],['sbrep','С/Б за месяц','rep'],['period','Склад за период','rep'],['mrep','Офис за месяц','rep'],['mrep11','Пр.11 за месяц','rep'],['mrep9','Пр.9 за месяц','rep'],['mrepS','Склад за месяц','rep'],['mrepM','Материалы за месяц','rep'],['report','Сводка склада','rep'],['sizes','По размерам','rep'],['months','По месяцам','rep'],['chat','Сообщения','chat']];
-const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['rep','Отчёты'],['ref','Справочник']];
+  ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['labels','Этикетки','store'],['plan','План','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['qc','Формы качества','qc'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['reps','Все за месяц','rep'],['sbrep','С/Б за месяц','rep'],['period','Склад за период','rep'],['mrep','Офис за месяц','rep'],['mrep11','Пр.11 за месяц','rep'],['mrep9','Пр.9 за месяц','rep'],['mrepS','Склад за месяц','rep'],['mrepM','Материалы за месяц','rep'],['report','Сводка склада','rep'],['sizes','По размерам','rep'],['months','По месяцам','rep'],['chat','Сообщения','chat']];
+const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['qc','Качество'],['rep','Отчёты'],['ref','Справочник']];
 const REPORT_TABS=new Set(['sbrep','mrep','mrep11','mrep9','mrepS','mrepM','reps','log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
 window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
@@ -2875,16 +2875,18 @@ VIEWS.mops={controls(){subscribeMats();loadPeople().then(()=>{if(S.view==='mops'
       '<label class="fld"><span>Дата</span><input type="date" id="mo-d" value="'+esc(f.d)+'" max="'+todayStr()+'"></label>'+
       (f.type==='in'?'<label class="fld"><span>Цена за ед., лей <i class="opt">необязательно</i></span><input type="text" inputmode="decimal" id="mo-price" value="'+esc(f.price||'')+'" placeholder="'+esc(m&&m.price?String(m.price).replace('.',','):'')+'" style="max-width:120px"></label>':'')+
       (f.type==='in'||f.type==='make'?'<label class="fld"><span>Номер партии / бочки</span><input type="text" id="mo-party" value="'+esc(f.party||'')+'" placeholder="напр. 15" style="max-width:150px"></label>':'')+
+      (f.type==='in'?'<label class="fld"><span>Накладная № <i class="opt">необязательно</i></span><input type="text" id="mo-inv" value="'+esc(f.inv||'')+'" style="max-width:150px"></label>':'')+
       '<label class="fld" style="flex:1;min-width:180px"><span>'+(f.type==='in'?'Поставщик, примечание':'Примечание')+'</span><input type="text" id="mo-note" value="'+esc(f.note)+'" placeholder="'+(f.type==='in'?'поставщик…':'')+'"></label></div>'+
       (have!=null&&f.type!=='in'?'<p class="muted" style="margin:0 0 8px">Сейчас на «'+esc(f.wh)+'»: '+fmt(have)+' '+esc((m&&m.u)||'')+'</p>':'')+
       (showOpyt?'<div class="panel" style="background:var(--surface2,rgba(127,127,127,.08));margin:6px 0 10px;padding:10px 12px"><label class="check"><input type="checkbox" id="mo-opyt"'+(f.opyt?' checked':'')+'> 🧪 Поставить задачу «Сделать опыты»</label>'+(f.opyt?'<label class="fld" style="margin-top:6px"><span>Кому</span><select id="mo-who">'+ps.concat(f.who&&!ps.some(p=>p.v===f.who)?[{v:f.who,n:String(f.who).replace(/^n:/,'')}]:[]).map(p=>opt(p.v,p.n,f.who)).join('')+'</select></label>':'')+'</div>':'')+
       (L.length?'':'<p class="muted">Сначала добавьте материалы в разделе «Остатки» материалов (кнопка «＋ Материал»).</p>')+
-      '<p class="err" id="mo-err" hidden></p><button type="button" class="primary" data-mo-save>Записать</button></div>';}
+      '<p class="err" id="mo-err" hidden></p><div class="actions"><button type="button" class="primary" data-mo-save>Записать</button>'+
+      (MT.lastIn&&qcOkIn()&&MT.ops.some(o=>o.id===MT.lastIn)?'<button type="button" class="ghost" data-qc-in="'+esc(MT.lastIn)+'">📋 Заполнить форму качества на этот приход</button>':'')+'</div></div>';}
   else if(ro)$('mops-form').innerHTML='';
   const J=[...MT.ops].sort((a,b)=>String(b.d+b.at).localeCompare(String(a.d+a.at))).slice(0,300);
   const nm=id=>{const m=matById(id);return m?m.n:'(удалён)';};const un=id=>(matById(id)||{}).u||'';
   $('mops-j').innerHTML=J.length?'<div class="panel"><h3 style="margin-bottom:8px">Журнал материалов</h3><div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Что</th><th>Материал</th><th class="num">Кол-во</th><th>Склад</th><th>Кто, примечание</th><th></th></tr></thead><tbody>'+
-    J.map(o=>'<tr><td>'+fmtDate(o.d)+'</td><td>'+esc(MAT_T[o.type]||o.type)+'</td><td>'+esc(nm(o.mid))+(o.type==='make'&&o.src?'<br><small class="muted">из: '+esc(nm(o.src.mid))+' − '+fmt(o.src.q)+' '+esc(un(o.src.mid))+'</small>':'')+'</td><td class="num'+(o.type==='out'?' neg':'')+'">'+(o.type==='out'?'−':'')+fmt(o.q)+' <span class="muted">'+esc(un(o.mid))+'</span></td><td>'+esc(o.wh||'')+(o.type==='move'?' → '+esc(o.to||''):'')+'</td><td>'+esc(o.name||S.names[o.by]||'')+(o.party?'<br><small>партия '+esc(o.party)+'</small>':'')+(o.note?'<br><small class="muted">'+esc(o.note)+'</small>':'')+'</td><td>'+(ro?'':'<button type="button" class="link" data-mo-del="'+esc(o.id)+'" title="Удалить запись">✕</button>')+'</td></tr>').join('')+'</tbody></table></div></div>':
+    J.map(o=>'<tr><td>'+fmtDate(o.d)+'</td><td>'+esc(MAT_T[o.type]||o.type)+'</td><td>'+esc(nm(o.mid))+(o.type==='make'&&o.src?'<br><small class="muted">из: '+esc(nm(o.src.mid))+' − '+fmt(o.src.q)+' '+esc(un(o.src.mid))+'</small>':'')+'</td><td class="num'+(o.type==='out'?' neg':'')+'">'+(o.type==='out'?'−':'')+fmt(o.q)+' <span class="muted">'+esc(un(o.mid))+'</span></td><td>'+esc(o.wh||'')+(o.type==='move'?' → '+esc(o.to||''):'')+'</td><td>'+esc(o.name||S.names[o.by]||'')+(o.party?'<br><small>партия '+esc(o.party)+'</small>':'')+(o.note?'<br><small class="muted">'+esc(o.note)+'</small>':'')+'</td><td style="white-space:nowrap">'+(o.type==='in'&&qcOkIn()?'<button type="button" class="link" data-qc-in="'+esc(o.id)+'" title="Форма качества на этот приход">📋</button> ':'')+(ro?'':'<button type="button" class="link" data-mo-del="'+esc(o.id)+'" title="Удалить запись">✕</button>')+'</td></tr>').join('')+'</tbody></table></div></div>':
     '<div class="panel empty">'+(MT.loaded?'Записей пока нет.':'Загружаем…')+'</div>';
 }};
 async function mopsSave(){const f=mopsForm();const er=$('mo-err');const fail=t=>{er.textContent=t;er.hidden=false;};
@@ -2892,8 +2894,8 @@ async function mopsSave(){const f=mopsForm();const er=$('mo-err');const fail=t=>
   if(!f.wh)return fail('Выберите склад.');if(f.type==='move'&&(!f.to||f.to===f.wh))return fail('Выберите, куда переместить.');
   let src=null;if(f.type==='make'){const sm=matById(f.smid);const sq=parseQ(f.sq);if(!sm)return fail('Выберите, из чего сделали.');if(!(sq>0))return fail('Впишите, сколько ушло.');if(sm.id===m.id)return fail('Материал и сырьё должны быть разными.');src={mid:sm.id,q:r2(sq)};}
   const b0=matBal();const was=new Set(matLow(b0).map(x=>x.id));
-  const x={d:f.d||todayStr(),type:f.type,mid:m.id,q:r2(q),wh:f.wh,...(f.type==='move'?{to:f.to}:{}),...(src?{src}:{}),...((f.type==='in'||f.type==='make')&&(f.party||'').trim()?{party:f.party.trim()}:{}),...(f.type==='in'&&parseQ(f.price||'')>0?{price:r2(parseQ(f.price))}:{}),note:(f.note||'').trim(),by:S.me||'',name:myName(),at:new Date().toISOString()};
-  try{await db.collection('matops').add(x);}catch(e){return fail(dbErr(e));}
+  const x={d:f.d||todayStr(),type:f.type,mid:m.id,q:r2(q),wh:f.wh,...(f.type==='move'?{to:f.to}:{}),...(src?{src}:{}),...((f.type==='in'||f.type==='make')&&(f.party||'').trim()?{party:f.party.trim()}:{}),...(f.type==='in'&&parseQ(f.price||'')>0?{price:r2(parseQ(f.price))}:{}),...(f.type==='in'&&(f.inv||'').trim()?{inv:f.inv.trim()}:{}),note:(f.note||'').trim(),by:S.me||'',name:myName(),at:new Date().toISOString()};
+  try{const r=await db.collection('matops').add(x);if(f.type==='in')MT.lastIn=r.id;}catch(e){return fail(dbErr(e));}
   /* цена прихода становится ценой материала (для себестоимости) */
   if(x.price&&x.price!==m.price){try{await matSaveCfg({list:matList().map(z=>z.id===m.id?{...z,price:x.price}:z)});}catch(e){}}
   /* приход закрывает строку в «Закупках» */
@@ -2903,7 +2905,7 @@ async function mopsSave(){const f=mopsForm();const er=$('mo-err');const fail=t=>
   if(now.length){buySyncSoon();toast('⚠️ Пора закупить: '+now.map(z=>z.n).join(', '));pushSend({kind:'buy',title:'⚠️ Пора закупить',body:now.map(z=>z.n+' (осталось '+fmt(matTotal(b1,z.id))+' '+(z.u||'')+')').join(', ')});}
   else toast('Записано');
   if(m.test&&(f.type==='in'||f.type==='make')&&f.opyt){try{await opytTask(m,x,f.who);}catch(e){toast('Записано, но задачу поставить не удалось: '+dbErr(e));}}
-  MT.f={...f,q:'',sq:'',note:'',party:'',price:'',opyt:true};VIEWS.mops.update();}
+  MT.f={...f,q:'',sq:'',note:'',party:'',price:'',inv:'',opyt:true};VIEWS.mops.update();}
 async function opytTask(m,x,who){
   await loadPeople();const isN=String(who||'').indexOf('n:')===0;const to=isN?'':(who||'');const toName=isN?who.slice(2):((CH.people||[]).find(p=>p.uid===to)||{}).name||'';
   const now=new Date().toISOString();
@@ -2982,7 +2984,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
 });
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='mt-q'){MT.q=t.value;const p=t.selectionStart;t.blur();VIEWS.mstock.update();const i=$('mt-q');if(i){i.focus();try{i.setSelectionRange(p,p);}catch(_){}}return;}
-  const k={'mo-mid':'mid','mo-q':'q','mo-wh':'wh','mo-to':'to','mo-smid':'smid','mo-sq':'sq','mo-d':'d','mo-note':'note','mo-who':'who','mo-party':'party','mo-price':'price'}[t.id];
+  const k={'mo-mid':'mid','mo-q':'q','mo-wh':'wh','mo-to':'to','mo-smid':'smid','mo-sq':'sq','mo-d':'d','mo-note':'note','mo-who':'who','mo-party':'party','mo-price':'price','mo-inv':'inv'}[t.id];
   if(k){const f=mopsForm();f[k]=t.value;if(t.tagName==='SELECT'){t.blur();VIEWS.mops.update();}}
   if(t.id==='mo-opyt'){mopsForm().opyt=t.checked;t.blur();VIEWS.mops.update();}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='mt-wh'){MT.wh=t.value;t.blur();VIEWS.mstock.update();}
@@ -3161,7 +3163,8 @@ function qcAuto(def,d,batch){const T=(head,rows)=>rows.length?'<div class="tbl-w
     const g=L.reduce((a,o)=>a+(Number(o.q)||0),0),b=C.reduce((a,o)=>a+(Number(o.brak)||0),0);if(g)pre.good=String(r2(g)).replace('.',',');if(b)pre.bad=String(r2(b)).replace('.',',');return {h,pre};}
   if(def.auto==='claim'){h=tabOk('orders')?'<label class="fld"><span>Заполнить по заказу</span><select id="qc-pord"><option value="">— выберите заказ —</option>'+[...S.orders].sort((a,b)=>String(b.no).localeCompare(String(a.no),'ru',{numeric:true})).slice(0,200).map(o=>opt(o.id,'№'+o.no+' · '+(o.obj||'')+' · '+(o.firm||''),'')).join('')+'</select></label>':'';return {h,pre};}
   return {h:'',pre};}
-function qcInPre(o){const m=matById(o.mid)||{};return {mat:m.n||'',qty:String(o.q).replace('.',','),unit:m.u||'',sup:o.note||undefined,kind:(QKIND[qcKindOf(m.n)]||{}).n||undefined};}
+function qcOkIn(){return tabOk('qc')&&!RO('qc');}
+function qcInPre(o){const m=matById(o.mid)||{};return {inv:o.inv||undefined,mat:m.n||'',qty:String(o.q).replace('.',','),unit:m.u||'',sup:o.note||undefined,kind:(QKIND[qcKindOf(m.n)]||{}).n||undefined};}
 /* поля, которые обычно не меняются: подставляем из прошлой такой же формы */
 const QC_REPEAT=['temp','vib','die','ht','how','apply','layers','wait','mixt','oilm','dtime','hum','fmt','dept','pack','agent'];
 /* разделы, которые нужны только когда что-то не так: свёрнуты, пока пустые */
@@ -3238,7 +3241,7 @@ function qcFormHtml(){const F=QC.form,def=QFD(F.f);const ro=RO('qc');const A=qcA
     '<div class="filters"><label class="fld"><span>Дата</span><input type="date" id="qc-d" value="'+esc(F.d)+'" max="'+todayStr()+'"></label>'+
     (def.batch||def.k==='F02'?'<label class="fld"><span>Номер партии</span><input type="text" id="qc-batch" value="'+esc(F.batch||'')+'" placeholder="бочка-ДДММГГ, напр. '+esc((lastDrum||'15')+'-'+ddmmyy(F.d))+'"></label>':'')+
     (def.num?'<label class="fld"><span>Номер записи</span><input type="text" id="qc-no" value="'+esc(F.no||'')+'" style="max-width:100px"></label>':'')+'</div>'+
-    (A.opts&&A.opts.length>1&&!ro?'<div class="fld" style="margin-top:6px"><span><b>'+esc(A.optLab||'За этот день несколько партий. Какую проверяете?')+'</b></span><div class="chips" data-qcb>'+A.opts.map(o=>'<button type="button" class="chip" data-v="'+esc(o[0])+'">'+esc(o[1])+'</button>').join('')+'</div></div>':'')+
+    (A.opts&&A.opts.length>1&&!ro&&!(def.k==='F01'&&F.v.mat)?'<div class="fld" style="margin-top:6px"><span><b>'+esc(A.optLab||'За этот день несколько партий. Какую проверяете?')+'</b></span><div class="chips" data-qcb>'+A.opts.map(o=>'<button type="button" class="chip" data-v="'+esc(o[0])+'">'+esc(o[1])+'</button>').join('')+'</div></div>':'')+
     (A.h?'<div class="qauto"><b>Данные из программы</b>'+A.h+'</div>':'')+
     (anyYn&&!ro?'<div class="qallok"><button type="button" class="primary" data-qc-allok>✅ Всё проверено, всё в порядке</button><span class="muted" style="font-size:13px">Отметит все проверки. Потом снимите галочку или нажмите «Нет» там, где что-то не так.</span></div>':'')+
     secs.map((s,i)=>'<div class="qsec"><h3>'+(i+1)+'. '+esc(s.ru)+(s.yes?' <small class="muted" style="font-weight:400">(галочка = '+esc(s.yes.toLowerCase())+')</small>':'')+(okAll(s)&&!ro?'<button type="button" class="link" data-qsec-ok="'+i+'">✓ всё в порядке</button>':'')+'</h3>'+
@@ -3274,7 +3277,8 @@ function qcTrace(q){const casts=allOps().filter(o=>o.op==='cast'&&String(o.batch
 function qcOpen(k,x,init){const def=QFD(k);if(S.view!=='qc'){QC.from=S.view;go('qc');}else if(!QC.form)QC.from='';
   navPush('qc',()=>{QC.form=null;const el=$('qc-b');if(el)el.innerHTML='';if(QC.from){const f=QC.from;QC.from='';go(f);}else VIEWS.qc.update();});
   if(x)QC.form={...JSON.parse(JSON.stringify(x)),v:{...(x.v||{})}};
-  else{const F={f:k,d:(init&&init.d)||todayStr(),batch:(init&&init.batch)||'',v:{},who:myName(),no:def.num?qcNextNo(k):'',_rp:{}};
+  else{const F={f:k,d:(init&&init.d)||todayStr(),batch:(init&&init.batch)||'',v:{},who:myName(),no:def.num?qcNextNo(k):'',_rp:{},_au:{}};
+    if(init&&init.inOp)for(const [kk,y] of Object.entries(qcInPre(init.inOp)))if(y!=null&&y!==''){F.v[kk]=y;F._au[kk]=1;}
     /* то, что обычно не меняется, — как в прошлой такой же форме */
     const last=QC.list.filter(z=>z.f===k).sort((a,b)=>String(b.d+b.at).localeCompare(String(a.d+a.at)))[0];
     if(last&&last.v){const ids=new Set(def.secs.flatMap(sc=>sc.items.map(it=>it.id)));for(const id of QC_REPEAT){const val=last.v[id];if(ids.has(id)&&val!=null&&val!==''){F.v[id]=val;F._rp[id]=1;}}}
@@ -3347,6 +3351,7 @@ async function qcSave(){qcRead();const F=QC.form;const er=$('qc-err');const def=
       QC.form={f:'F04',d:F.d,batch:F.batch,no:qcNextNo('F04'),who:myName(),v:{dept:def.dep,stage:st,x_dt:bad.join('; '),x_dq:F.v.x_dq||'',desc:'Из формы «'+def.ru+'» от '+fmtDate(F.d)+'. Не выполнено: '+bad.join('; ')}};$('qc-b').innerHTML='';VIEWS.qc.update();window.scrollTo(0,0);return;});}
     if(F.f!=='F04'&&qcHasNo(F)&&!RO('qc')){QC.form=null;VIEWS.qc.update();}else qcBack();}catch(e){er.textContent=dbErr(e);er.hidden=false;}}
 document.addEventListener('click',async e=>{const t=e.target;let b;
+  if((b=t.closest('[data-qc-in]'))){const o=(MT.ops||[]).find(z=>z.id===b.dataset.qcIn);if(o)qcOpen('F01',null,{d:o.d,inOp:o});return;}
   if((b=t.closest('[data-qc-go]'))){qcOpen(b.dataset.qcGo,null,b.dataset.qd?{d:b.dataset.qd,batch:b.dataset.qb||''}:null);return;}
   if(!t.closest('#qc-b'))return;
   if(t.closest('[data-qw-add]')){qcWhatAdd();return;}
@@ -4745,7 +4750,7 @@ window.SKLAD_ME_CHANGED=()=>{const d=document.getElementById('mdrawer');if(d&&!d
 /* перерисовка меню без «прыжка»: без анимации и с той же прокруткой */
 function mdRedraw(d){const n=d.querySelector('.md');const y=n?n.scrollTop:0;d.innerHTML=drawerHtml();const n2=d.querySelector('.md');if(n2)n2.scrollTop=y;}
 /* ---------- Главная: плитки разделов с короткой сводкой ---------- */
-const HOME_INFO={rep:'все отчёты за месяц в одном месте',qc:'формы контроля качества по этапам, партии',mat:'сырьё и расходники, приход, закупки',tasks:'поручения сотрудникам: кому, что и к какому сроку',chat:'общий чат, «Заказы», группы и личные',office:'заказы, возвраты, клиенты и долги',p11:'камень: смазка, заливка, резка, упаковка, затирки, качество',p9:'карнизы: заливка, шкурение, упаковка',store:'остатки, приход, журнал, этикетки',ref:'товары, размеры, списки, настройки'};
+const HOME_INFO={rep:'все отчёты за месяц в одном месте',qc:'формы контроля качества по этапам, партии',mat:'сырьё и расходники, приход, закупки',tasks:'поручения сотрудникам: кому, что и к какому сроку',chat:'общий чат, «Заказы», группы и личные',office:'заказы, возвраты, клиенты и долги',p11:'камень: смазка, заливка, резка, упаковка, затирки',p9:'карнизы: заливка, шкурение, упаковка',store:'остатки, приход, журнал, этикетки',ref:'товары, размеры, списки, настройки'};
 const HOME_ICO={rep:'📊',qc:'🔎',mat:'🧱',tasks:'✅',chat:'💬',office:'📋',p11:'🏭',p9:'🏗️',store:'📦',ref:'📚'};
 function homeLine(g){
   if(g==='tasks'){const m=tkMineOpen();const nw=m.filter(x=>x.st==='new').length;const late=m.filter(x=>x.due&&x.due<todayStr()).length;
