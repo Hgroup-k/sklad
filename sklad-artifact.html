@@ -2823,7 +2823,7 @@ VIEWS.mops={controls(){subscribeMats();loadPeople().then(()=>{if(S.view==='mops'
       (f.type==='move'?'<label class="fld"><span>Куда</span><select id="mo-to"><option value="">—</option>'+whs.filter(w=>w!==f.wh).map(w=>opt(w,w,f.to)).join('')+'</select></label>':'')+
       (f.type==='make'?'<label class="fld"><span>Из чего сделали</span>'+msel('mo-smid',f.smid)+'</label><label class="fld"><span>Сколько ушло'+(matById(f.smid)&&matById(f.smid).u?', '+esc(matById(f.smid).u):'')+'</span><input type="text" inputmode="decimal" id="mo-sq" value="'+esc(f.sq)+'" style="max-width:130px"></label>':'')+
       '<label class="fld"><span>Дата</span><input type="date" id="mo-d" value="'+esc(f.d)+'" max="'+todayStr()+'"></label>'+
-      (f.type==='in'?'<label class="fld"><span>Цена за ед., лей <i class="opt">необязательно</i></span><input type="text" inputmode="decimal" id="mo-price" value="'+esc(f.price||'')+'" placeholder="'+esc(m&&m.price?String(m.price).replace('.',','):'')+'" style="max-width:120px"></label>':'')+
+      
       (f.type==='make'?'<label class="fld"><span>Номер партии / бочки</span><input type="text" id="mo-party" value="'+esc(f.party||'')+'" placeholder="напр. 15" style="max-width:150px"></label>':'')+
       (f.type==='in'?'<label class="fld"><span>Накладная № <i class="opt">необязательно</i></span><input type="text" id="mo-inv" value="'+esc(f.inv||'')+'" style="max-width:150px"></label>':'')+
       '<label class="fld" style="flex:1;min-width:180px"><span>'+(f.type==='in'?'Поставщик, примечание':'Примечание')+'</span><input type="text" id="mo-note" value="'+esc(f.note)+'" placeholder="'+(f.type==='in'?'поставщик…':'')+'"></label></div>'+

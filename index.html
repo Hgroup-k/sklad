@@ -42,10 +42,10 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>window.SKLAD_VERSION='02.12 09:15';</script>
-<script src="firebase-config.js?v=ef645473"></script>
-<script src="shim.js?v=ef645473"></script>
+<script src="firebase-config.js?v=840570f6"></script>
+<script src="shim.js?v=840570f6"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='ef645473',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='840570f6',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -2873,7 +2873,7 @@ VIEWS.mops={controls(){subscribeMats();loadPeople().then(()=>{if(S.view==='mops'
       (f.type==='move'?'<label class="fld"><span>Куда</span><select id="mo-to"><option value="">—</option>'+whs.filter(w=>w!==f.wh).map(w=>opt(w,w,f.to)).join('')+'</select></label>':'')+
       (f.type==='make'?'<label class="fld"><span>Из чего сделали</span>'+msel('mo-smid',f.smid)+'</label><label class="fld"><span>Сколько ушло'+(matById(f.smid)&&matById(f.smid).u?', '+esc(matById(f.smid).u):'')+'</span><input type="text" inputmode="decimal" id="mo-sq" value="'+esc(f.sq)+'" style="max-width:130px"></label>':'')+
       '<label class="fld"><span>Дата</span><input type="date" id="mo-d" value="'+esc(f.d)+'" max="'+todayStr()+'"></label>'+
-      (f.type==='in'?'<label class="fld"><span>Цена за ед., лей <i class="opt">необязательно</i></span><input type="text" inputmode="decimal" id="mo-price" value="'+esc(f.price||'')+'" placeholder="'+esc(m&&m.price?String(m.price).replace('.',','):'')+'" style="max-width:120px"></label>':'')+
+      
       (f.type==='make'?'<label class="fld"><span>Номер партии / бочки</span><input type="text" id="mo-party" value="'+esc(f.party||'')+'" placeholder="напр. 15" style="max-width:150px"></label>':'')+
       (f.type==='in'?'<label class="fld"><span>Накладная № <i class="opt">необязательно</i></span><input type="text" id="mo-inv" value="'+esc(f.inv||'')+'" style="max-width:150px"></label>':'')+
       '<label class="fld" style="flex:1;min-width:180px"><span>'+(f.type==='in'?'Поставщик, примечание':'Примечание')+'</span><input type="text" id="mo-note" value="'+esc(f.note)+'" placeholder="'+(f.type==='in'?'поставщик…':'')+'"></label></div>'+
