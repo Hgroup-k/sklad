@@ -1343,8 +1343,7 @@ document.addEventListener('click',async e=>{
 function setHtml(){const L=S.lists||{};const dry=L.dry||{},cap=L.cap||{};const ro=RO('catalog');const dis=ro?' disabled':'';
   const row=(p,name,cu)=>{const c=cap[p]||{};const u=c.u||cu;return '<div class="panel cat-card"><h3>'+name+'</h3><div class="row2">'+
     '<label class="fld"><span>Сколько дней сохнет до распалубки</span><input type="text" inputmode="numeric" id="set-dry-'+p+'" value="'+(dry[p]?dry[p]:'')+'"'+dis+'></label>'+
-    '<label class="fld"><span>Успеваем сделать за день, '+esc(u)+'</span><input type="text" inputmode="decimal" id="set-cap-'+p+'" data-u="'+esc(u)+'" value="'+(c.q?String(c.q).replace('.',','):'')+'"'+dis+'></label></div>'+
-    '<p class="muted" style="font-size:12px;margin:6px 0 0">Дни сушки — для напоминания «Пора снимать». «За день» — для «Загрузки на неделю» в «Заказах в работе».</p></div>';};
+    '</div><p class="muted" style="font-size:12px;margin:6px 0 0">Дни сушки — для напоминания «Пора снимать» на Главной.</p></div>';};
   return '<h2 class="refh" id="ref-set">⚙️ Настройки</h2><p class="muted" style="margin:0 0 8px">Все настройки программы в одном месте.</p><div class="cat-grid">'+row('p11','Производство 11','м²')+row('p9','Производство 9','шт.')+
     '<div class="panel cat-card"><h3>🚚 Водитель</h3><p class="muted" style="margin:0 0 8px">Кому сами уходят задачи на закупку и доставку. Сейчас: <b>'+(TK.driver?esc(drvName()):'не выбран')+'</b>.</p>'+(tabOk('tasks')?'<button type="button" class="ghost" data-set-drv>Выбрать водителя</button>':'')+'</div>'+
     '<div class="panel cat-card"><h3>📏 Мощность и сроки</h3><p class="muted" style="margin:0">Срок заказа по умолчанию: 10 рабочих дней. Права сотрудников — в меню ☰ → «Доступ».</p></div>'+
@@ -1354,7 +1353,7 @@ document.addEventListener('click',async e=>{
   if(!e.target.closest('[data-set-save]'))return;
   const L=S.lists||{};const dry={...(L.dry||{})},cap={...(L.cap||{})};
   for(const p of ['p11','p9']){const dv=String(($('set-dry-'+p)||{}).value||'').trim();const n=dv===''?0:Math.round(parseQ(dv));if(!(n>=0)){toast('Дни сушки: впишите число');return;}dry[p]=n;
-    const ci=$('set-cap-'+p);const cv=String((ci||{}).value||'').trim();const q=cv===''?0:parseQ(cv);if(!(q>=0)){toast('«За день»: впишите число');return;}cap[p]={u:(ci&&ci.dataset.u)||(cap[p]||{}).u||'м²',q:r2(q)};}
+}
   await saveLists({dry,cap});});
 /* Справочники */
 VIEWS.catalog={
@@ -2658,7 +2657,8 @@ function pordersView(p){return {controls(){},update(){
   const list=S.orders.filter(o=>{const g=orderGroup(o);if(g!=='new'&&g!=='work')return false;const ps=prodSt(o,p);return !ps.ready&&prodLines(o,p).some(l=>l.rest>1e-9);})
     .sort((a,b)=>(isNow(b)?1:0)-(isNow(a)?1:0)||(b.urgent?1:0)-(a.urgent?1:0)||(a.due||'9').localeCompare(b.due||'9'));
   resolveNames(list.map(o=>o.uid));
-  let h=list.length?weekHtml(p,list,ro):'';
+  /* «Загрузка на неделю» убрана по просьбе владельца (02.12.2026) */
+  let h='';
   const sbd=sbDebtHtml(p);
   if(!list.length)h='<div class="panel empty">'+(S.ordersLoaded?'Новых заказов и заказов в работе для '+(p==='p9'?'производства 9':'производства 11')+' нет.':'Загружаем…')+'</div>';
   for(const o of list){const ps=prodSt(o,p);const inWork=!!ps.work;const ds=dueState(o);
@@ -5487,7 +5487,6 @@ const HELP=[
  {k:'prod',ico:'🏭',t:'Производство',ok:()=>tabOk('porders')||tabOk('porders9')||tabOk('cast11')||tabOk('cast9'),s:[
   HBX('Заказы в работе')+' — что нужно сделать и сколько осталось.',
   'Этапы по порядку: '+HBX('Смазка форм')+' → '+HBX('Заливка')+' → '+HBX('Сушка и распалубка')+' (вверху — что снимаете, внизу — что сейчас сохнет) → '+HBX('Резка')+' → '+HBX('Упаковка')+'.',
-  HBX('📅 Загрузка на неделю')+' свёрнута в одну строку: нажмите, чтобы раскрыть.',
   'На каждом этапе: выберите изделие, впишите количество и '+HBX('Кто делал')+' (нажмите на своё имя) → '+HBX('Записать','p')+'. По этим записям считается выработка.',
   'Приготовление смеси/смазки/посыпки — '+HBX('Приготовление')+': из чего и сколько, получится номер партии.',
   'При упаковке программа сама пишет, сколько коробок, и списывает коробки со склада материалов.']},
