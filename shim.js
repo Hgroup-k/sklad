@@ -298,16 +298,25 @@ async function wipeCache(flush){
   if(flush){/* сначала отправить то, что ещё не ушло на сервер; без связи копию не стираем, чтобы не потерять записи */
     if(!navigator.onLine)return false;
     try{await Promise.race([fs.waitForPendingWrites(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),8000))]);}catch(e){return false;}}
-  try{await fs.terminate();wipeDead=true;await fs.clearPersistence();return true;}
+  /* программа открыта ещё в другой вкладке/окне (на телефоне она может «спать» в фоне): стирание копии там зависло бы навсегда
+     и вход не открывался бы — тогда не стираем */
+  if(fsOtherClients()){try{sessionStorage.setItem('sa.nowipe','1');}catch(_){}return false;}
+  try{await fs.terminate();wipeDead=true;
+    const r=await Promise.race([fs.clearPersistence().then(()=>'ok'),new Promise(res=>setTimeout(()=>res('hang'),5000))]);
+    if(r==='hang'){try{sessionStorage.setItem('sa.nowipe','1');}catch(_){}
+      gate('<h2>Общий учёт</h2><p>Программа открыта ещё в другом окне или вкладке браузера, и это мешает войти.</p><p>Закройте её там (на телефоне: кнопка списка открытых приложений, смахнуть «Общий учёт» и Chrome), потом откройте программу снова.</p><button type="button" class="primary" onclick="location.reload()">Открыть снова</button>');
+      return 'hang';}
+    return true;}
   catch(e){try{sessionStorage.setItem('sa.nowipe','1');}catch(_){}return false;}}
+function fsOtherClients(){try{let n=0;for(let i=0;i<localStorage.length;i++){if(String(localStorage.key(i)||'').startsWith('firestore_clients_'))n++;}return n>1;}catch(e){return false;}}
 auth.getRedirectResult().catch(()=>{});
 const domReady=new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',r):r());
 auth.onAuthStateChanged(async u=>{
   await domReady;
   /* общий телефон: копия данных прежнего аккаунта на устройстве стирается при выходе и при входе другого аккаунта */
   {const cu=cacheUid();
-    if(!u&&cu){const ok=await wipeCache(true);if(ok)setCacheUid('');if(ok||wipeDead){if(window.__justCreated)try{sessionStorage.setItem('sa.justc','1');}catch(e){}location.reload();return;}}
-    else if(u&&cu&&cu!==u.uid&&!pendingName){/* (не во время создания аккаунта: перезагрузка сорвала бы запись имени) */const ok=await wipeCache(false);setCacheUid(u.uid);if(ok||wipeDead){location.reload();return;}}
+    if(!u&&cu){const ok=await wipeCache(true);if(ok==='hang')return;if(ok)setCacheUid('');if(ok||wipeDead){if(window.__justCreated)try{sessionStorage.setItem('sa.justc','1');}catch(e){}location.reload();return;}}
+    else if(u&&cu&&cu!==u.uid&&!pendingName){/* (не во время создания аккаунта: перезагрузка сорвала бы запись имени) */const ok=await wipeCache(false);setCacheUid(u.uid);if(ok==='hang')return;if(ok||wipeDead){location.reload();return;}}
     else if(u&&!cu)setCacheUid(u.uid);}
   if(!u){if(started){location.reload();return;}let jc=false;try{jc=!!sessionStorage.getItem('sa.justc');sessionStorage.removeItem('sa.justc');}catch(e){}
     if(window.__justCreated||jc){window.__justCreated=false;showLogin('');const e=$('ag-err');if(e){e.textContent='Аккаунт создан. Войдите по имени пользователя и паролю.';e.hidden=false;e.style.color='var(--accent,#2b6)';}return;}showLogin();return;}
