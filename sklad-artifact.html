@@ -2824,7 +2824,7 @@ VIEWS.mops={controls(){subscribeMats();loadPeople().then(()=>{if(S.view==='mops'
       (f.type==='make'?'<label class="fld"><span>Из чего сделали</span>'+msel('mo-smid',f.smid)+'</label><label class="fld"><span>Сколько ушло'+(matById(f.smid)&&matById(f.smid).u?', '+esc(matById(f.smid).u):'')+'</span><input type="text" inputmode="decimal" id="mo-sq" value="'+esc(f.sq)+'" style="max-width:130px"></label>':'')+
       '<label class="fld"><span>Дата</span><input type="date" id="mo-d" value="'+esc(f.d)+'" max="'+todayStr()+'"></label>'+
       (f.type==='in'?'<label class="fld"><span>Цена за ед., лей <i class="opt">необязательно</i></span><input type="text" inputmode="decimal" id="mo-price" value="'+esc(f.price||'')+'" placeholder="'+esc(m&&m.price?String(m.price).replace('.',','):'')+'" style="max-width:120px"></label>':'')+
-      (f.type==='in'||f.type==='make'?'<label class="fld"><span>Номер партии / бочки</span><input type="text" id="mo-party" value="'+esc(f.party||'')+'" placeholder="напр. 15" style="max-width:150px"></label>':'')+
+      (f.type==='make'?'<label class="fld"><span>Номер партии / бочки</span><input type="text" id="mo-party" value="'+esc(f.party||'')+'" placeholder="напр. 15" style="max-width:150px"></label>':'')+
       (f.type==='in'?'<label class="fld"><span>Накладная № <i class="opt">необязательно</i></span><input type="text" id="mo-inv" value="'+esc(f.inv||'')+'" style="max-width:150px"></label>':'')+
       '<label class="fld" style="flex:1;min-width:180px"><span>'+(f.type==='in'?'Поставщик, примечание':'Примечание')+'</span><input type="text" id="mo-note" value="'+esc(f.note)+'" placeholder="'+(f.type==='in'?'поставщик…':'')+'"></label></div>'+
       (have!=null&&f.type!=='in'?'<p class="muted" style="margin:0 0 8px">Сейчас на «'+esc(f.wh)+'»: '+fmt(have)+' '+esc((m&&m.u)||'')+'</p>':'')+
@@ -2844,7 +2844,7 @@ async function mopsSave(){const f=mopsForm();const er=$('mo-err');const fail=t=>
   if(!f.wh)return fail('Выберите склад.');if(f.type==='move'&&(!f.to||f.to===f.wh))return fail('Выберите, куда переместить.');
   let src=null;if(f.type==='make'){const sm=matById(f.smid);const sq=parseQ(f.sq);if(!sm)return fail('Выберите, из чего сделали.');if(!(sq>0))return fail('Впишите, сколько ушло.');if(sm.id===m.id)return fail('Материал и сырьё должны быть разными.');src={mid:sm.id,q:r2(sq)};}
   const b0=matBal();const was=new Set(matLow(b0).map(x=>x.id));
-  const x={d:f.d||todayStr(),type:f.type,mid:m.id,q:r2(q),wh:f.wh,...(f.type==='move'?{to:f.to}:{}),...(src?{src}:{}),...((f.type==='in'||f.type==='make')&&(f.party||'').trim()?{party:f.party.trim()}:{}),...(f.type==='in'&&parseQ(f.price||'')>0?{price:r2(parseQ(f.price))}:{}),...(f.type==='in'&&(f.inv||'').trim()?{inv:f.inv.trim()}:{}),note:(f.note||'').trim(),by:S.me||'',name:myName(),at:new Date().toISOString()};
+  const x={d:f.d||todayStr(),type:f.type,mid:m.id,q:r2(q),wh:f.wh,...(f.type==='move'?{to:f.to}:{}),...(src?{src}:{}),...(f.type==='make'&&(f.party||'').trim()?{party:f.party.trim()}:{}),...(f.type==='in'&&parseQ(f.price||'')>0?{price:r2(parseQ(f.price))}:{}),...(f.type==='in'&&(f.inv||'').trim()?{inv:f.inv.trim()}:{}),note:(f.note||'').trim(),by:S.me||'',name:myName(),at:new Date().toISOString()};
   try{const r=await db.collection('matops').add(x);if(f.type==='in')MT.lastIn=r.id;}catch(e){return fail(dbErr(e));}
   /* цена прихода становится ценой материала (для себестоимости) */
   if(x.price&&x.price!==m.price){try{await matSaveCfg({list:matList().map(z=>z.id===m.id?{...z,price:x.price}:z)});}catch(e){}}
