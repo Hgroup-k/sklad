@@ -5247,6 +5247,8 @@ async function init(){
   setupDesktop();
   subscribe();
   render();
+  /* отдельная версия: убрать экран «Загрузка…» только теперь, когда недоступные разделы уже спрятаны */
+  try{if(window.SKLAD_APP_READY)window.SKLAD_APP_READY();}catch(e){}
 }
 
 /* --- Везде: в выпадающем списке можно найти нужное или вписать своё --- */

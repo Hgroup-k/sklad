@@ -15,8 +15,11 @@ if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),30*60*1000);}).catch(()=>{}));
 }
 
-function gate(html){let g=$('auth-gate');if(!g){g=document.createElement('div');g.id='auth-gate';g.setAttribute('data-noman','');document.body.appendChild(g);}g.innerHTML='<div class="ag-card">'+html+'</div>';g.hidden=false;return g;}
-function ungate(){const g=$('auth-gate');if(g)g.hidden=true;}
+let gateGen=0;
+function gate(html){gateGen++;try{document.documentElement.classList.remove('sa-in');}catch(e){}let g=$('auth-gate');if(!g){g=document.createElement('div');g.id='auth-gate';g.setAttribute('data-noman','');document.body.appendChild(g);}g.innerHTML='<div class="ag-card">'+html+'</div>';g.hidden=false;return g;}
+function ungate(){const g=$('auth-gate');if(g)g.hidden=true;try{document.documentElement.classList.add('sa-in');}catch(e){}}
+/* программа сообщает, что уже спрятала недоступные разделы; только тогда убираем «Загрузка…» */
+let appReadyR;const appReady=new Promise(r=>appReadyR=r);window.SKLAD_APP_READY=()=>appReadyR();
 
 if(!cfg||!cfg.apiKey){document.addEventListener('DOMContentLoaded',()=>gate('<h2>Склад</h2><p>Программа ещё не подключена к базе. Нет файла настроек Firebase.</p>'));resolveReady(null);return;}
 
@@ -356,10 +359,13 @@ auth.onAuthStateChanged(async u=>{
   ACC.onSnapshot(s=>{if(!s.exists)return;const nr=roleOf(s.data(),email);access=s.data();if(nr!==role)location.reload();},()=>{});
   window.SKLAD_ME_EMAIL=email;
   window.SKLAD_ID_TOKEN=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.resolve('');
-  ungate();started=true;
+  started=true;
   watchKick(u,email);
   addBar();
+  const gg=gateGen;
   resolveReady(api());
+  await Promise.race([appReady,new Promise(r=>setTimeout(r,12000))]);
+  if(gg===gateGen&&auth.currentUser&&auth.currentUser.uid===u.uid)ungate();
 });
 
 const names={};
