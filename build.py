@@ -27,7 +27,8 @@ head = f'''<!doctype html>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>body{{margin:0}}
-#auth-gate{{position:fixed;inset:0;z-index:50;background:var(--bg,#f4f6f6);display:grid;place-items:center;padding:16px}}
+html:not(.sa-in) body>*:not(#auth-gate):not(#net-note){{visibility:hidden!important}}
+#auth-gate{{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#f4f6f6);display:grid;place-items:center;padding:16px}}
 #sa-access{{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:16px;overflow:auto}}
 .ag-card{{background:var(--surface,#fff);border:1px solid var(--line,#d9e0e1);border-radius:10px;padding:24px;max-width:420px;width:100%;text-align:center;display:grid;gap:12px;font-family:Inter,system-ui,sans-serif}}
 .ag-card p{{margin:0}}
