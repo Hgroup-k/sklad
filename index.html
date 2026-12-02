@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='02.12 09:22';</script>
-<script src="firebase-config.js?v=4bc76dc2"></script>
-<script src="shim.js?v=4bc76dc2"></script>
+<script>window.SKLAD_VERSION='02.12 09:28';</script>
+<script src="firebase-config.js?v=6108a9ef"></script>
+<script src="shim.js?v=6108a9ef"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='4bc76dc2',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='6108a9ef',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -5332,7 +5332,14 @@ async function rulesCheck(){if(!rawdb||RULES_TEXT==='__RULES'+'_TEXT__')return;
     let d=document.getElementById('rulesbar');if(!d){d=document.createElement('div');d.id='rulesbar';d.className='askbar';d.setAttribute('data-noman','');document.body.appendChild(d);}
     d.innerHTML='<span>⚠️ В Firebase стоят <b>старые правила базы</b>, поэтому у сотрудников бывает ошибка «Нет прав на запись». Нажмите «Скопировать правила», затем Firebase → Firestore Database → Rules: выделите всё, вставьте и нажмите <b>Publish</b>.</span><button type="button" class="primary" data-rules-copy>Скопировать правила</button><a class="ghost" href="https://console.firebase.google.com/project/sklad-01/firestore/rules" target="_blank" rel="noopener" style="padding:6px 10px;border-radius:8px;text-decoration:none">Открыть Firebase</a><button type="button" class="ghost" data-rules-x>Позже</button>';}}
 document.addEventListener('click',async e=>{if(e.target.closest('[data-rules-x]')){const d=document.getElementById('rulesbar');if(d)d.remove();return;}
-  if(e.target.closest('[data-rules-copy]')){try{await navigator.clipboard.writeText(RULES_TEXT);toast('Правила скопированы. Теперь вставьте их в Firebase и нажмите Publish.');}catch(_){const t=document.createElement('textarea');t.value=RULES_TEXT;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Правила скопированы');}catch(__){toast('Не удалось скопировать');}t.remove();}}});
+  const cb=e.target.closest('[data-rules-copy]');if(cb){let ok=false;
+    try{await navigator.clipboard.writeText(RULES_TEXT);ok=true;}catch(_){}
+    /* окно с текстом правил: если копирование не сработало, можно выделить и скопировать вручную */
+    let w=document.getElementById('rulesbox');if(!w){w=document.createElement('div');w.id='rulesbox';w.setAttribute('data-noman','');w.style.cssText='position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px';document.body.appendChild(w);}
+    w.innerHTML='<div class="panel" style="max-width:720px;width:100%;max-height:90vh;display:flex;flex-direction:column;gap:8px"><b>'+(ok?'✅ Правила скопированы.':'Скопируйте правила:')+'</b><p class="muted" style="margin:0;font-size:13px">'+(ok?'Если вдруг не вставится — щёлкните в окно ниже, нажмите Ctrl+A, затем Ctrl+C.':'Щёлкните в окно ниже, нажмите Ctrl+A, затем Ctrl+C.')+' Потом в Firebase → Firestore Database → Rules выделите всё (Ctrl+A), вставьте (Ctrl+V) и нажмите <b>Publish</b>.</p><textarea id="rulestext" readonly style="flex:1;min-height:200px;font-family:monospace;font-size:12px"></textarea><div class="actions"><a class="primary" href="https://console.firebase.google.com/project/sklad-01/firestore/rules" target="_blank" rel="noopener" style="padding:8px 14px;border-radius:8px;text-decoration:none">Открыть Firebase</a><button type="button" class="ghost" data-rulesbox-x>Закрыть</button></div></div>';
+    const ta=document.getElementById('rulestext');ta.value=RULES_TEXT;ta.focus();ta.select();
+    if(!ok){try{ok=document.execCommand('copy');}catch(_){}}cb.textContent=ok?'✓ Скопировано':'Скопировать правила';return;}
+  if(e.target.closest('[data-rulesbox-x]')){const w=document.getElementById('rulesbox');if(w)w.remove();}});
 
 /* --- Везде: в выпадающем списке можно найти нужное или вписать своё --- */
 const MAN='__man';
