@@ -141,8 +141,11 @@ async function stt(env,q){
   const m=/^data:([^;,]*)[^,]*,(.*)$/.exec(String(q.audio||''));if(!m)return {error:'bad_audio'};
   const b64=m[2];if(b64.length>14e6)return {error:'too_big'};
   let r,err='';
-  try{r=await env.AI.run('@cf/openai/whisper-large-v3-turbo',{audio:b64,language:q.lang||undefined,vad_filter:true});}catch(e){err=String(e&&e.message||e);}
-  if(!r||!r.text){try{const bin=atob(b64);const a=new Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);r=await env.AI.run('@cf/openai/whisper',{audio:a});}catch(e){err+=' | '+String(e&&e.message||e);}}
+  /* сначала с отсечением тишины; если модель ругается или вернула пусто — ещё раз без него */
+  for(const opt of [{vad_filter:true},{}]){
+    try{const x=await env.AI.run('@cf/openai/whisper-large-v3-turbo',{audio:b64,...(q.lang?{language:q.lang}:{}),...opt});if(x&&typeof x.text==='string'){r=x;if(x.text.trim())break;}}
+    catch(e){err+='turbo: '+String(e&&e.message||e)+' | ';}}
+  if(!r||!r.text){try{const bin=atob(b64);const a=new Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);const x=await env.AI.run('@cf/openai/whisper',{audio:a});if(x&&typeof x.text==='string'&&(!r||x.text.trim()))r=x;}catch(e){err+='whisper: '+String(e&&e.message||e);}}
   if(!r||typeof r.text!=='string')return {error:'ai_failed',detail:err.slice(0,300)};
   return {ok:true,text:r.text.trim().slice(0,4000)};
 }
@@ -197,7 +200,9 @@ export default {async fetch(req,env){env=env||{};
   }
   if(u.pathname==='/stt'||u.pathname==='/vis'||u.pathname==='/tasks'){
     /* ИИ — только для тех, кому владелец дал доступ в программу (правила базы отдают access/main только им) */
-    if(!me.email_verified||!(await getDoc(tok,'access/main')))return new Response(JSON.stringify({error:'no_access'}),{status:403,headers:{...cors,'content-type':'application/json'}});
+    /* почта подтверждена ИЛИ владелец пустил без письма (access/main.noverify) — как в правилах базы */
+    const acc0=await getDoc(tok,'access/main');
+    if(!acc0||!(me.email_verified||(acc0.noverify||[]).map(lower).includes(lower(me.email))))return new Response(JSON.stringify({error:'no_access'}),{status:403,headers:{...cors,'content-type':'application/json'}});
     let res;try{res=u.pathname==='/stt'?await stt(env,q):u.pathname==='/tasks'?await tasks(env,q):await vis(env,q);}catch(e){res={error:'server',detail:String(e&&e.message||e)};}
     return new Response(JSON.stringify(res),{status:res.ok?200:400,headers:{...cors,'content-type':'application/json'}});}
   const n=await notify(tok,me,q);
