@@ -434,6 +434,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 .qlim{display:block;font-size:12px;color:var(--muted);min-height:1em}.qlim.bad{color:#e5484d;font-weight:600}
 .lg-row{border-bottom:1px solid var(--line);padding:8px 0}.lg-top{line-height:1.4}.lg-ch{font-size:13px;margin:4px 0 0 12px;line-height:1.4;word-break:break-word}.lg-ch s{color:var(--muted)}
 .hremind{margin-bottom:14px}.hremind h3{margin:0 0 8px}.hrem{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--line);padding:6px 10px;margin:4px 0;cursor:pointer;color:inherit;font:inherit}.hrem:hover{background:var(--sunk)}.hrem-late{border-color:#e5484d}.hrem-hot{border-color:#f5a623}.hrem-mat{border-color:#3b82f6}.hrem-ok{border-color:#2b7a4b}
+.hrem-h{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}.hrem-h .hrem-sub{color:var(--muted);font-weight:400;margin-left:auto}.hrem-min h3{margin:0}.hrem-min .hrem-h .link{margin-left:0}.hrow{display:flex;align-items:stretch;gap:2px}.hrow .hrem{flex:1;min-width:0}.hrem-x{background:none;border:0;color:var(--muted);cursor:pointer;padding:0 10px;font-size:14px;border-radius:6px;margin:4px 0}.hrem-x:hover{background:var(--sunk);color:inherit}.hrem-un{display:block;margin-top:6px}
 .oph{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.oph-i{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:110px}.oph-i img{width:100px;height:100px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line)}.oph-i small{font-size:11px;color:var(--muted)}.oph-add{width:100px;height:100px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--muted);cursor:pointer}.btnlike{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:8px}
 .sbdebt{margin-top:8px;padding:10px 12px;border-radius:10px;background:#fff4e0;border:1px solid #f0c36d;color:#5a3d00}.sbt td.neg{color:#b3261e}.mr-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 14px}.mr-kpi>div{background:var(--sunk);border-radius:10px;padding:10px 12px}.mr-kpi small{display:block;color:var(--muted);font-size:12px}.mr-kpi b{font-size:17px}[id^=mrep] h3,#reps-b h3{margin:16px 0 6px}.mr-sec{margin:22px 0 4px;padding-top:12px;border-top:2px solid var(--line)}
 .hlp{border-top:1px solid var(--line);padding:6px 0}.hlp summary{cursor:pointer;font-weight:700;font-size:17px;padding:8px 0}.hlp ol{margin:4px 0 8px;padding-left:22px;line-height:1.7}.hlp li{margin:4px 0}.hlp-toc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.hb{display:inline-block;padding:1px 8px;margin:0 1px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:.92em;line-height:1.5;white-space:nowrap}.hb-p{background:var(--accent,#2e6a6c);color:#fff;border-color:transparent}.hb-d{color:#c62828;border-color:#e5a5a5}.hb-w{background:#fff4d6;color:#6b4e00}
@@ -4741,13 +4742,26 @@ function remindList(){const R=[];const t=todayStr();
       if(age>=N)R.push({k:'hot',ico:'🧱',t:'Пора снимать: '+r.n+' — '+(p==='p11'?fmt(canv(r.q))+' хол.':fmt(r.q)+' шт.')+' (сохнет '+age+' дн.)',go:k,r:1});}}
   for(const x of tkMineOpen())if(x.due&&x.due<=t)R.push({k:x.due<t?'late':'hot',ico:x.due<t?'⏰':'📌',t:'Задача: '+x.t+(x.due<t?' — просрочена с '+fmtDate(x.due):' — срок сегодня'),go:'tasks',r:x.due<t?0:1});
   return R.sort((a,b)=>a.r-b.r);}
-function remindHtml(){const R=remindList();if(!R.length)return '';const N=6;
-  return '<div class="panel hremind"><h3>🔔 Напоминания <span class="badge late">'+R.length+'</span></h3>'+R.slice(0,HOMEX.all?99:N).map(x=>'<button type="button" class="hrem hrem-'+x.k+'" data-rem="'+esc(x.go)+'">'+x.ico+' '+esc(x.t)+'</button>').join('')+(R.length>N&&!HOMEX.all?'<button type="button" class="link" data-rem-all>Показать все ('+R.length+')</button>':'')+'</div>';}
+/* скрытие: весь блок сворачивается (запоминается на устройстве), отдельное напоминание — ✕, вернётся через 7 дней, если ещё актуально */
+function remSig(x){return x.ico+'|'+x.go+'|'+String(x.t).replace(/[\d.,\s\-−]+/g,'');}
+function remHid(){const h=ls.get('rem.hid',{})||{};const lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10);let ch=false;for(const k in h)if(!(h[k]>=lim)){delete h[k];ch=true;}if(ch)ls.set('rem.hid',h);return h;}
+function remVisible(){const h=remHid();return remindList().filter(x=>!h[remSig(x)]);}
+function remindHtml(){const A=remindList();if(!A.length)return '';const h=remHid();const R=A.filter(x=>!h[remSig(x)]);const nh=A.length-R.length;const N=6;
+  if(!R.length&&nh)return '<div class="panel hremind hrem-min"><h3 class="hrem-h"><span>🔔 Напоминания</span><small class="hrem-sub">все скрыты ('+nh+')</small><button type="button" class="link" data-rem-unhide>Показать скрытые</button></h3></div>';
+  const col=!!ls.get('rem.col',false);
+  return '<div class="panel hremind'+(col?' hrem-min':'')+'"><h3 class="hrem-h" data-rem-col title="'+(col?'Развернуть':'Свернуть')+'"><span>'+(col?'▸':'▾')+' 🔔 Напоминания <span class="badge late">'+R.length+'</span></span><small class="hrem-sub">'+(col?'показать':'свернуть')+'</small></h3>'+
+    (col?'':R.slice(0,HOMEX.all?999:N).map(x=>'<div class="hrow"><button type="button" class="hrem hrem-'+x.k+'" data-rem="'+esc(x.go)+'">'+x.ico+' '+esc(x.t)+'</button><button type="button" class="hrem-x" data-rem-hide="'+esc(remSig(x))+'" title="Скрыть это напоминание (вернётся через 7 дней, если ещё актуально)">✕</button></div>').join('')+
+    (R.length>N&&!HOMEX.all?'<button type="button" class="link" data-rem-all>Показать все ('+R.length+')</button>':'')+
+    (nh?'<button type="button" class="link hrem-un" data-rem-unhide>Показать скрытые ('+nh+')</button>':''))+'</div>';}
 const HOMEX={all:false};
-function remindNotify(){const k='rem.n';if(ls.get(k,'')===todayStr())return;const R=remindList();if(!R.length)return;ls.set(k,todayStr());
+function remindNotify(){const k='rem.n';if(ls.get(k,'')===todayStr())return;const R=remVisible();if(!R.length)return;ls.set(k,todayStr());
   try{if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;const late=R.filter(x=>x.r===0).length;
     navigator.serviceWorker.ready.then(reg=>reg.showNotification('🔔 Напоминания на сегодня',{body:R.slice(0,4).map(x=>x.t).join('\n')+(R.length>4?'\n…и ещё '+(R.length-4):''),icon:'icons/icon-192.png',tag:'remind',data:{go:'home',tag:'remind'}})).catch(()=>{});}catch(e){}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-rem]');if(b){const g=b.dataset.rem;if(g.indexOf('o:')===0){if(tabOk('orders')){go('orders');openOrder(g.slice(2));}else{const o=S.orders.find(z=>z.id===g.slice(2));const p9=o&&(o.items||[]).length&&(o.items||[]).every(it=>it.c==='Карниз');go(p9&&tabOk('porders9')?'porders9':tabOk('porders')?'porders':tabOk('porders9')?'porders9':'sorders');}}else go(g);return;}
+document.addEventListener('click',e=>{let hb;
+  if((hb=e.target.closest('[data-rem-hide]'))){const h=remHid();h[hb.dataset.remHide]=todayStr();ls.set('rem.hid',h);VIEWS.home.update();toast('Напоминание скрыто. Вернётся через 7 дней, если ещё актуально.');return;}
+  if(e.target.closest('[data-rem-unhide]')){ls.set('rem.hid',{});ls.set('rem.col',false);VIEWS.home.update();return;}
+  if(e.target.closest('[data-rem-col]')){ls.set('rem.col',!ls.get('rem.col',false));VIEWS.home.update();return;}
+  const b=e.target.closest('[data-rem]');if(b){const g=b.dataset.rem;if(g.indexOf('o:')===0){if(tabOk('orders')){go('orders');openOrder(g.slice(2));}else{const o=S.orders.find(z=>z.id===g.slice(2));const p9=o&&(o.items||[]).length&&(o.items||[]).every(it=>it.c==='Карниз');go(p9&&tabOk('porders9')?'porders9':tabOk('porders')?'porders':tabOk('porders9')?'porders9':'sorders');}}else go(g);return;}
   if(e.target.closest('[data-rem-all]')){HOMEX.all=true;VIEWS.home.update();}});
 VIEWS.home={controls(){if(tabOk('mstock')||tabOk('buy')||tabOk('mops'))subscribeMats();setTimeout(remindNotify,4000);},update(){
   const el=$('home-b');if(!el)return;
@@ -5485,7 +5499,7 @@ const HELP=[
  {k:'start',ico:'👋',t:'С чего начать',ok:()=>true,s:[
   'Вверху — разделы ('+HBX('Главная')+HBX('Сообщения')+HBX('Задачи')+HBX('Офис')+'…). Под ними — вкладки раздела. Видны только те, к которым вам дали доступ.',
   'На телефоне меню открывается кнопкой '+HBX('☰')+' слева вверху. Там же '+HBX('⚙️ Настройки профиля')+' (имя, фото, пароль) и эта инструкция.',
-  'На '+HBX('Главная')+' вверху — '+HBX('🔔 Напоминания','w')+': что горит сегодня. Нажмите на строку — откроется нужное место.',
+  'На '+HBX('Главная')+' вверху — '+HBX('🔔 Напоминания','w')+': что горит сегодня. Нажмите на строку — откроется нужное место. ✕ справа скрывает одно напоминание (вернётся через 7 дней, если ещё актуально), нажатие на заголовок сворачивает весь блок.',
   'Если вверху появилась полоска «Вышла новая версия» — нажмите '+HBX('Обновить','p')+'.',
   'Нет интернета — работайте дальше: всё сохранится на телефоне и отправится само, когда связь вернётся.',
   'Удаление: кнопку '+HBX('Удалить','d')+' нужно нажать два раза — первый раз она спросит «Точно?».']},
