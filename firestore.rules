@@ -143,6 +143,7 @@ service cloud.firestore {
         || ((canView('sbrep') || canEdit('orders')) && resource.data.op == 'ship'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v', 'vAt']));
       allow delete: if opsEdit()
+        || (prodEdit() && resource.data.get('step', '') != '')
         || (canEdit('orders') && resource.data.get('order', '') != '')
         || (canEdit('returns') && resource.data.get('ret', '') != '');
     }
@@ -177,7 +178,8 @@ service cloud.firestore {
         || (canEdit('pack11') && request.resource.data.get('pack', '') == 'pack11' && request.resource.data.type == 'out'))
         && request.resource.data.by == me();
       allow update: if canEdit('mops');
-      allow delete: if canEdit('mops') || (canEdit('prep11') && resource.data.get('prep', '') != '');
+      allow delete: if canEdit('mops') || (canEdit('prep11') && resource.data.get('prep', '') != '')
+        || (canEdit('pack11') && resource.data.get('pack', '') == 'pack11');
     }
     match /buy/{id} {
       allow read: if matView();
@@ -188,7 +190,7 @@ service cloud.firestore {
       allow write: if canEdit('plan');
     }
     // метка версии правил: программа проверяет её и подсказывает владельцу, если в Firebase стоят старые правила
-    match /rulesv/v20261208 {
+    match /rulesv/v20261208b {
       allow get: if true;
     }
     match /config/opsv {
