@@ -11,21 +11,26 @@ service cloud.firestore {
     function isViewer() { return signedIn() && email() in acc().viewers; }
     function perms() { return acc().get('perms', {}); }
     function custom() { return signedIn() && email() in perms(); }
-    function lv(s) { return custom() ? perms()[email()].get(s, 'none') : 'none'; }
-    function canEdit(s) { return isFull() || (custom() && (lv(s) == 'edit' || lv(s) == true)); }
-    function canView(s) { return canEdit(s) || isViewer() || (custom() && lv(s) == 'view'); }
+    // права человека по вкладкам считаются один раз (myLv), иначе Firebase упирается в лимит 1000 вычислений и отвечает permission-denied
+    function myLv() { return custom() ? perms()[email()] : {}; }
+    function lv(s) { return myLv().get(s, 'none'); }
+    function canEdit(s) { return isFull() || lv(s) in ['edit', true]; }
+    function canView(s) { return isFull() || isViewer() || lv(s) in ['edit', 'view', true]; }
     function anyAccess() { return isFull() || isViewer() || custom(); }
-    function clean() { return isOwner() || (custom() && lv('chatmod') == 'edit'); }
-    function opsView() { return canView('input') || canView('journal') || canView('stock') || canView('period')
-      || canView('sizes') || canView('months') || canView('orders') || canView('returns') || canView('plan')
-      || canView('porders') || canView('cast11') || canView('dry11') || canView('demold11') || canView('cut11')
-      || canView('pack11') || canView('grout') || canView('cast9') || canView('dry9') || canView('demold9')
-      || canView('sand9') || canView('pack9') || canView('grease11') || canView('porders9')
-      || canView('wh11') || canView('wh9') || canView('sorders') || canView('qc') || canView('report') || canView('prep11'); }
-    function matView() { return canView('mstock') || canView('mops') || canView('buy') || canView('prep11'); }
-    function opsEdit() { return canEdit('input') || canEdit('journal') || canEdit('stock'); }
-    function prodEdit() { return canEdit('grease11') || canEdit('cast11') || canEdit('demold11') || canEdit('cut11') || canEdit('pack11')
-      || canEdit('grout') || canEdit('cast9') || canEdit('demold9') || canEdit('sand9') || canEdit('pack9'); }
+    function clean() { return isOwner() || lv('chatmod') == 'edit'; }
+    function opsView() { let m = myLv(); return isFull() || isViewer() || [m.get('input', 'none'), m.get('journal', 'none'), m.get('stock', 'none'), m.get('period', 'none'),
+        m.get('sizes', 'none'), m.get('months', 'none'), m.get('orders', 'none'), m.get('returns', 'none'),
+        m.get('plan', 'none'), m.get('porders', 'none'), m.get('cast11', 'none'), m.get('dry11', 'none'),
+        m.get('demold11', 'none'), m.get('cut11', 'none'), m.get('pack11', 'none'), m.get('grout', 'none'),
+        m.get('cast9', 'none'), m.get('dry9', 'none'), m.get('demold9', 'none'), m.get('sand9', 'none'),
+        m.get('pack9', 'none'), m.get('grease11', 'none'), m.get('porders9', 'none'), m.get('wh11', 'none'),
+        m.get('wh9', 'none'), m.get('sorders', 'none'), m.get('qc', 'none'), m.get('report', 'none'),
+        m.get('prep11', 'none')].hasAny(['edit', 'view', true]); }
+    function matView() { let m = myLv(); return isFull() || isViewer() || [m.get('mstock', 'none'), m.get('mops', 'none'), m.get('buy', 'none'), m.get('prep11', 'none')].hasAny(['edit', 'view', true]); }
+    function opsEdit() { let m = myLv(); return isFull() || [m.get('input', 'none'), m.get('journal', 'none'), m.get('stock', 'none')].hasAny(['edit', true]); }
+    function prodEdit() { let m = myLv(); return isFull() || [m.get('grease11', 'none'), m.get('cast11', 'none'), m.get('demold11', 'none'), m.get('cut11', 'none'),
+        m.get('pack11', 'none'), m.get('grout', 'none'), m.get('cast9', 'none'), m.get('demold9', 'none'),
+        m.get('sand9', 'none'), m.get('pack9', 'none')].hasAny(['edit', true]); }
 
     match /access/main {
       allow read: if signedIn() && anyAccess();
@@ -183,7 +188,7 @@ service cloud.firestore {
       allow write: if canEdit('plan');
     }
     // метка версии правил: программа проверяет её и подсказывает владельцу, если в Firebase стоят старые правила
-    match /rulesv/v20261202 {
+    match /rulesv/v20261208 {
       allow get: if true;
     }
     match /config/opsv {
