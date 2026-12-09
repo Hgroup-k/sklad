@@ -3079,7 +3079,7 @@ const QF_DEFS=[
   {ru:'Отклонение',en:'Deviation',items:QDEV('x')},
   {ru:'Решение по партии',en:'Decision on the batch',items:[QP('dec','Решение','Decision',QBATCHDEC)]}]},
  {k:'F03-3B',code:'KDK-QMS-F09',g:'Производство',dep:'III',ru:'Резка',en:'Cutting',auto:'cut',batch:true,secs:[
-  {ru:'Резка',en:'Cutting',items:[QT('die','Штанц-форма (какая)','Die-cutting form'),QN('ht','Температура термообработки кромок','Edge heat treatment temperature','°C')]},
+  {ru:'Резка',en:'Cutting',items:[QT('die','Штанц-форма (какая)','Die-cutting form')]},
   {ru:'Проверка',en:'Check',items:[QY('k1','Установлена правильная штанц-форма','Correct die installed'),QY('k2','Размер соответствует формату','Size matches the format'),QY('k3','Бракованные элементы удалены','Defective pieces removed'),QY('k4','Кромки обработаны: не распушены, без пережога','Edges treated, no fraying or scorching')]},
   {ru:'Отклонение',en:'Deviation',items:QDEV('x')},
   {ru:'Решение по партии',en:'Decision on the batch',items:[QP('dec','Решение','Decision',QBATCHDEC)]}]},
@@ -3182,6 +3182,8 @@ const QC_FOLD=['Отклонение','Отклонения и проблемы 
 function qcWhatCfg(k){
   if(k==='F03-1C')return {lab:'Форма',opts:formsList().map(f=>[f.n,esc(f.n)+' <span class="muted">'+esc((f.p||[]).join(', '))+'</span>']),lab2:'Посыпка',opts2:posList(),u:'шт.',ql:'Сколько форм'};
   if(k==='F03-2'||k==='F03-3A')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'холст.',ql:'Сколько холстов',names:true};
+  if(k==='F03-3B')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'м²',ql:'Сколько',names:true};
+  if(k==='F03-4')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'м²',ql:'Сколько',names:true};
   if(k==='F02')return {lab:'Смесь',opts:mixList().map(c=>[c,esc(c)]),u:'чан',ql:'Сколько',pre:'Смесь '};
   if(k==='F03-1B')return {lab:'Посыпка',opts:posList().filter(p=>p!==NOPOS).map(p=>[p,esc(p)]),u:'кг',ql:'Сколько'};
   if(k==='F03-1E')return {lab:'Оксид',opts:[...new Set(PR.list.filter(x=>x.kind==='ox'&&x.color).map(x=>x.color))].map(c=>[c,esc(c)]),u:'кг',ql:'Сколько',pre:'Оксид '};

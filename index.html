@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='09.12 09:10';</script>
-<script src="firebase-config.js?v=5a2a4f98"></script>
-<script src="shim.js?v=5a2a4f98"></script>
+<script>window.SKLAD_VERSION='09.12 09:23';</script>
+<script src="firebase-config.js?v=cf643e94"></script>
+<script src="shim.js?v=cf643e94"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='5a2a4f98',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='cf643e94',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -3129,7 +3129,7 @@ const QF_DEFS=[
   {ru:'Отклонение',en:'Deviation',items:QDEV('x')},
   {ru:'Решение по партии',en:'Decision on the batch',items:[QP('dec','Решение','Decision',QBATCHDEC)]}]},
  {k:'F03-3B',code:'KDK-QMS-F09',g:'Производство',dep:'III',ru:'Резка',en:'Cutting',auto:'cut',batch:true,secs:[
-  {ru:'Резка',en:'Cutting',items:[QT('die','Штанц-форма (какая)','Die-cutting form'),QN('ht','Температура термообработки кромок','Edge heat treatment temperature','°C')]},
+  {ru:'Резка',en:'Cutting',items:[QT('die','Штанц-форма (какая)','Die-cutting form')]},
   {ru:'Проверка',en:'Check',items:[QY('k1','Установлена правильная штанц-форма','Correct die installed'),QY('k2','Размер соответствует формату','Size matches the format'),QY('k3','Бракованные элементы удалены','Defective pieces removed'),QY('k4','Кромки обработаны: не распушены, без пережога','Edges treated, no fraying or scorching')]},
   {ru:'Отклонение',en:'Deviation',items:QDEV('x')},
   {ru:'Решение по партии',en:'Decision on the batch',items:[QP('dec','Решение','Decision',QBATCHDEC)]}]},
@@ -3232,6 +3232,8 @@ const QC_FOLD=['Отклонение','Отклонения и проблемы 
 function qcWhatCfg(k){
   if(k==='F03-1C')return {lab:'Форма',opts:formsList().map(f=>[f.n,esc(f.n)+' <span class="muted">'+esc((f.p||[]).join(', '))+'</span>']),lab2:'Посыпка',opts2:posList(),u:'шт.',ql:'Сколько форм'};
   if(k==='F03-2'||k==='F03-3A')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'холст.',ql:'Сколько холстов',names:true};
+  if(k==='F03-3B')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'м²',ql:'Сколько',names:true};
+  if(k==='F03-4')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'м²',ql:'Сколько',names:true};
   if(k==='F02')return {lab:'Смесь',opts:mixList().map(c=>[c,esc(c)]),u:'чан',ql:'Сколько',pre:'Смесь '};
   if(k==='F03-1B')return {lab:'Посыпка',opts:posList().filter(p=>p!==NOPOS).map(p=>[p,esc(p)]),u:'кг',ql:'Сколько'};
   if(k==='F03-1E')return {lab:'Оксид',opts:[...new Set(PR.list.filter(x=>x.kind==='ox'&&x.color).map(x=>x.color))].map(c=>[c,esc(c)]),u:'кг',ql:'Сколько',pre:'Оксид '};
