@@ -3116,7 +3116,7 @@ const QC_OTHER=['kind','apply','stage','aff','chk','subj','dq'];
 const qcIsOther=x=>/^(Другое|Иное)/.test(String(x||''));
 for(const d of QF_DEFS)for(const sc of d.secs)for(const it of sc.items)if(it.t==='pick'&&QC_OTHER.includes(it.id)&&!it.opts.some(o=>qcIsOther(o[0])))it.opts=[...it.opts,['Другое','Other']];
 /* «Что и сколько» — в каждой форме этапа, заполняется само из записей этапа */
-for(const d of QF_DEFS)if(!['F01','F04','F05','F06'].includes(d.k))d.secs.unshift({ru:'Изделия и количество',en:'Products and quantity',items:[QT('what','Какие изделия или материалы и сколько','Products or materials and quantity',true)]});
+for(const d of QF_DEFS)if(!['F01','F04','F05','F06','F03-3B'].includes(d.k))d.secs.unshift({ru:'Изделия и количество',en:'Products and quantity',items:[QT('what','Какие изделия или материалы и сколько','Products or materials and quantity',true)]});
 const QFD=k=>QF_DEFS.find(x=>x.k===k);
 const QC={list:[],sub:false,form:null,q:'',ff:''};
 function subscribeQc(){if(QC.sub||!db||!tabOk('qc'))return;QC.sub=true;
@@ -3182,7 +3182,6 @@ const QC_FOLD=['Отклонение','Отклонения и проблемы 
 function qcWhatCfg(k){
   if(k==='F03-1C')return {lab:'Форма',opts:formsList().map(f=>[f.n,esc(f.n)+' <span class="muted">'+esc((f.p||[]).join(', '))+'</span>']),lab2:'Посыпка',opts2:posList(),u:'шт.',ql:'Сколько форм'};
   if(k==='F03-2'||k==='F03-3A')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'холст.',ql:'Сколько холстов',names:true};
-  if(k==='F03-3B')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'м²',ql:'Сколько',names:true};
   if(k==='F03-4')return {lab:'Вид',opts:cat('Плитка').names.map(n=>[n,esc(n)]),u:'м²',ql:'Сколько',names:true};
   if(k==='F02')return {lab:'Смесь',opts:mixList().map(c=>[c,esc(c)]),u:'чан',ql:'Сколько',pre:'Смесь '};
   if(k==='F03-1B')return {lab:'Посыпка',opts:posList().filter(p=>p!==NOPOS).map(p=>[p,esc(p)]),u:'кг',ql:'Сколько'};
