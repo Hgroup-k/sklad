@@ -926,7 +926,7 @@ function wireForm(){
     await deleteOp(o);cancelEdit();
   });
 }
-function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.batch?' <span class="muted">партия '+esc(o.batch)+'</span>':'')+(o.op==='inv'&&o.cnt!=null?(o.add?' <span class="muted">(ещё '+fmt(o.cnt)+', всего '+fmt(r2((Number(o.was)||0)+(Number(o.cnt)||0)))+')</span>':' <span class="muted">(посчитали '+fmt(o.cnt)+', было '+fmt(o.was||0)+')</span>'):'');}
+function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.batch?' <span class="muted">партия '+esc(o.batch)+'</span>':'')+(o.op==='inv'&&o.cnt!=null?(o.add?' <span class="muted">(ещё '+fmt(o.cnt)+', всего '+fmt(r2(invDay(o,o).sum+(Number(o.cnt)||0)))+')</span>':' <span class="muted">(посчитали '+fmt(o.cnt)+', было '+fmt(o.was||0)+')</span>'):'');}
 /* остаток ровно по этим признакам (пустой сорт/состояние/С-Б — тоже признак) на дату, без записи skip */
 const skipIt=(skip,o)=>!!skip&&(skip instanceof Set?skip.has(o.id):o.id===skip);
 function balExact(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||skipIt(skip,o))continue;for(const e of effects(o))if(DIMS.every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}

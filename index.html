@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='09.12 14:51';</script>
-<script src="firebase-config.js?v=8943e894"></script>
-<script src="shim.js?v=8943e894"></script>
+<script>window.SKLAD_VERSION='09.12 15:06';</script>
+<script src="firebase-config.js?v=6f39fd2b"></script>
+<script src="shim.js?v=6f39fd2b"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='8943e894',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='6f39fd2b',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -976,7 +976,7 @@ function wireForm(){
     await deleteOp(o);cancelEdit();
   });
 }
-function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.batch?' <span class="muted">партия '+esc(o.batch)+'</span>':'')+(o.op==='inv'&&o.cnt!=null?(o.add?' <span class="muted">(ещё '+fmt(o.cnt)+', всего '+fmt(r2((Number(o.was)||0)+(Number(o.cnt)||0)))+')</span>':' <span class="muted">(посчитали '+fmt(o.cnt)+', было '+fmt(o.was||0)+')</span>'):'');}
+function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.batch?' <span class="muted">партия '+esc(o.batch)+'</span>':'')+(o.op==='inv'&&o.cnt!=null?(o.add?' <span class="muted">(ещё '+fmt(o.cnt)+', всего '+fmt(r2(invDay(o,o).sum+(Number(o.cnt)||0)))+')</span>':' <span class="muted">(посчитали '+fmt(o.cnt)+', было '+fmt(o.was||0)+')</span>'):'');}
 /* остаток ровно по этим признакам (пустой сорт/состояние/С-Б — тоже признак) на дату, без записи skip */
 const skipIt=(skip,o)=>!!skip&&(skip instanceof Set?skip.has(o.id):o.id===skip);
 function balExact(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||skipIt(skip,o))continue;for(const e of effects(o))if(DIMS.every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
