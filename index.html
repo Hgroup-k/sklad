@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='09.12 09:38';</script>
-<script src="firebase-config.js?v=82f3c0b1"></script>
-<script src="shim.js?v=82f3c0b1"></script>
+<script>window.SKLAD_VERSION='09.12 09:41';</script>
+<script src="firebase-config.js?v=110a9703"></script>
+<script src="shim.js?v=110a9703"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='82f3c0b1',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='110a9703',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -531,7 +531,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
             <label class="fld" id="f-tost-wrap" hidden><span>Новое состояние <i class="opt">если меняется</i></span><select id="f-tost"></select></label>
           </div>
           <div class="row2">
-            <label class="fld"><span>№ АМО / клиент</span><input id="f-amo" type="text"></label>
+            <label class="fld" hidden><span>№ АМО / клиент</span><input id="f-amo" type="text"></label>
             <label class="fld"><span>Дата</span><input id="f-d" type="date"></label>
           </div>
           <label class="fld"><span>Примечание</span><input id="f-note" type="text"></label>
