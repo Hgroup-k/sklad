@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='09.12 09:48';</script>
-<script src="firebase-config.js?v=01c3e2dd"></script>
-<script src="shim.js?v=01c3e2dd"></script>
+<script>window.SKLAD_VERSION='09.12 14:51';</script>
+<script src="firebase-config.js?v=8943e894"></script>
+<script src="shim.js?v=8943e894"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='01c3e2dd',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='8943e894',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -790,8 +790,8 @@ function chipRow(el,values,cur,labels,disabled){
 }
 function renderForm(){
   const ro=RO('input');
-  /* «Произвели» и «Возврат» обычно записываются в «Производстве» (по шагам) и в «Офис → Возвраты». Здесь — только для исправлений, у владельца и полных редакторов */
-  {const fix=S.isOwner||(S.can&&S.can.full);const FIXK=['prod','ret'];if(!fix&&!S.edit&&FIXK.includes(form.op))form.op='ship';
+  /* «Произвели» и «Возврат» обычно записываются в «Производстве» (по шагам) и в «Офис → Возвраты». Здесь — для исправлений, у всех, кто может редактировать Ввод */
+  {const fix=S.isOwner||(S.can&&S.can.full)||!RO('input');const FIXK=['prod','ret'];if(!fix&&!S.edit&&FIXK.includes(form.op))form.op='ship';
    const chip=o=>'<button type="button" class="chip'+(o.k!=='ship'&&o.k!=='scrap'?' minor':'')+'" data-v="'+o.k+'" aria-pressed="'+(o.k===form.op)+'"'+(ro?' disabled':'')+'>'+o.btn+'</button>';
    const main=OPS.filter(o=>!FIXK.includes(o.k)),extra=OPS.filter(o=>FIXK.includes(o.k)&&(fix||o.k===form.op));
    $('f-op').innerHTML=main.map(chip).join('')+(extra.length?'<span class="muted fixlab" style="grid-column:1/-1;font-size:12px;margin-top:4px">Только для исправлений (обычно это делается в «Производстве» и «Офис → Возвраты»):</span>'+extra.map(chip).join(''):'');}
@@ -855,7 +855,9 @@ function updateHint(){
     const b=balanceOf({...f,wh:form.wh});
     if(q>b+1e-9&&!S.edit)html+='<br><span class="warn">Это больше, чем числится на «'+esc(form.wh)+'» ('+fmt(b)+').</span>';
   }
-  if(form.op==='inv'&&form.wh&&form.batch){const b=batchAmt({c:form.c,n:form.n,s:form.s||'',wh:form.wh},form.batch,S.edit);
+  const I0=form.op==='inv'&&form.wh?invDay({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||'',batch:form.batch||'',d:form.d||todayStr()},S.edit):null;
+  if(I0&&I0.prev.length){html+='<br><b>Сегодня это уже посчитали: '+fmt(I0.sum)+' '+esc(u)+' (записей: '+I0.prev.length+').</b> Эта запись <b>прибавит</b> ещё'+(String(form.q).trim()!==''&&q>=0?' '+fmt(q)+' → всего '+fmt(r2(I0.sum+q)):'')+'. Ошиблись — откройте нужную запись в «Последних записях» и исправьте или удалите.';}
+  else if(form.op==='inv'&&form.wh&&form.batch){const b=batchAmt({c:form.c,n:form.n,s:form.s||'',wh:form.wh},form.batch,S.edit);
     html+='<br><b>Переучёт партии «'+esc(form.batch)+'»: впишите, сколько этой партии посчитали.</b> Сейчас на «'+esc(form.wh)+'» этой партии числится '+fmt(b)+' '+esc(u)+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'. Остальные партии этого товара не меняются.';}
   else if(form.op==='inv'&&form.wh){const b=sbOn(form.d)?balNoSb({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||''},form.d||todayStr(),S.edit&&S.edit.id):balExact({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||'',sb:form.sb||''},form.d||todayStr(),S.edit&&S.edit.id);
     html+='<br><b>Переучёт: впишите, сколько посчитали.</b> Сейчас на «'+esc(form.wh)+'» с этим сортом и состоянием числится '+fmt(b)+' '+esc(u)+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'.';}
@@ -894,8 +896,10 @@ async function saveForm(ev){
   if(form.op==='move'){data.to=form.to;data.tost=form.tost||'';}
   if(sbOn(data.d)){const vv=form.vd?'С':form.sb||(form.op==='move'?whVar(form.to):form.op==='prod'?whVar(form.wh):'');data.sb='';if(['prod','move','ship','ret'].includes(form.op)&&vv)data.v=vv;if(form.vd&&form.op==='move')data.vd=1;}
   /* переучёт: вписывают, сколько посчитали; в журнал идёт разница с тем, что числилось на эту дату */
-  if(form.op==='inv'&&data.batch){const was=batchAmt(data,data.batch,S.edit);data.cnt=data.q;data.was=was;data.q=r2(data.q-was);}
-  else if(form.op==='inv'){const was=sbOn(data.d)?balNoSb(data,data.d,S.edit&&S.edit.id):balExact({c:data.c,n:data.n,s:data.s,wh:data.wh,sort:data.sort,st:data.st,sb:data.sb},data.d,S.edit&&S.edit.id);data.cnt=data.q;data.was=was;data.q=r2(data.q-was);}
+  /* несколько записей переучёта одного товара за день (разные палеты) складываются: первая ставит остаток, следующие прибавляют */
+  if(form.op==='inv'){const I=invDay(data,S.edit);if(I.prev.length){data.cnt=data.q;data.was=I.sum;data.add=1;}
+    else if(data.batch){const was=batchAmt(data,data.batch,S.edit);data.cnt=data.q;data.was=was;data.q=r2(data.q-was);}
+    else{const sk=new Set(I.all.map(o=>o.id));if(S.edit)sk.add(S.edit.id);const was=sbOn(data.d)?balNoSb(data,data.d,sk):balExact({c:data.c,n:data.n,s:data.s,wh:data.wh,sort:data.sort,st:data.st,sb:data.sb},data.d,sk);data.cnt=data.q;data.was=was;data.q=r2(data.q-was);}}
   const m=data.d.slice(0,7);
   saving=true;$('f-save').disabled=true;
   try{
@@ -972,9 +976,10 @@ function wireForm(){
     await deleteOp(o);cancelEdit();
   });
 }
-function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.batch?' <span class="muted">партия '+esc(o.batch)+'</span>':'')+(o.op==='inv'&&o.cnt!=null?' <span class="muted">(посчитали '+fmt(o.cnt)+', было '+fmt(o.was||0)+')</span>':'');}
+function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.batch?' <span class="muted">партия '+esc(o.batch)+'</span>':'')+(o.op==='inv'&&o.cnt!=null?(o.add?' <span class="muted">(ещё '+fmt(o.cnt)+', всего '+fmt(r2((Number(o.was)||0)+(Number(o.cnt)||0)))+')</span>':' <span class="muted">(посчитали '+fmt(o.cnt)+', было '+fmt(o.was||0)+')</span>'):'');}
 /* остаток ровно по этим признакам (пустой сорт/состояние/С-Б — тоже признак) на дату, без записи skip */
-function balExact(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||(skip&&o.id===skip))continue;for(const e of effects(o))if(DIMS.every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
+const skipIt=(skip,o)=>!!skip&&(skip instanceof Set?skip.has(o.id):o.id===skip);
+function balExact(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||skipIt(skip,o))continue;for(const e of effects(o))if(DIMS.every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
 function renderRecent(){
   const list=allOps().sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,14);
   const el=$('recent');
@@ -2064,7 +2069,7 @@ const isStoreWH=w=>STORE.includes(w);
 function whVar(w){return isStoreWH(w)&&/ 1$/.test(w)?'Б':'С';}
 function sbB1(c){return mapWH('Склад 1',c);}
 const sbK=(c,n,s,sort)=>[c,n,s||'',sort||''].join('|');
-function balNoSb(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||(skip&&o.id===skip))continue;for(const e of effects(o))if(['c','n','s','wh','sort','st'].every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
+function balNoSb(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||skipIt(skip,o))continue;for(const e of effects(o))if(['c','n','s','wh','sort','st'].every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
 let SBX={k:'',r:null};
 function sbCalc(){const st=sbStart();if(!st)return null;const ops=allOps().filter(o=>o.d>=st);
   const ck=st+'#'+JSON.stringify(SBC().d0||[])+'#'+(S.opsVer||0)+'#'+ops.length;
@@ -3963,6 +3968,9 @@ function batchTxt(parts){const m=new Map();for(const x of parts||[])m.set(x.b,(m
 /* сколько партии b сейчас на складе (для переучёта по партии); ed — исправляемая запись */
 function batchAmt(f,b,ed){const P=batchFlow().pools.get(f.wh+'\u0001'+f.c+'\u0001'+f.n+'\u0001'+(f.s||''))||[];let t=P.filter(x=>x.b===b).reduce((a,x)=>a+x.q,0);
   if(ed){const o=allOps().find(z=>z.id===ed.id);if(o&&o.batch===b&&o.wh===f.wh&&o.c===f.c&&o.n===f.n&&(o.s||'')===(f.s||''))t-=(Number(o.q)||0)*((OPM[o.op]||{}).sign||0);}return r2(Math.max(0,t));}
+/* записи переучёта этого товара за тот же день: all — все (кроме исправляемой), prev — сделанные раньше неё, sum — сколько ими посчитано */
+function invDay(f,ed){const at=ed&&ed.at?ed.at:'~';const all=allOps().filter(o=>o.op==='inv'&&o.d===f.d&&(!ed||o.id!==ed.id)&&o.c===f.c&&o.n===f.n&&(o.s||'')===(f.s||'')&&o.wh===f.wh&&(o.sort||'')===(f.sort||'')&&(o.st||'')===(f.st||'')&&(o.batch||'')===(f.batch||''));
+  const prev=all.filter(o=>String(o.at||'')<at);return {all,prev,sum:r2(prev.reduce((a,o)=>a+(Number(o.cnt)||0),0))};}
 function opBatches(o){return batchTxt(batchFlow().alloc.get(o.id));}
 /* где сейчас партия и кому выдана */
 function batchWhere(q){const F=batchFlow();const where=new Map();for(const [k,P] of F.pools)for(const x of P)if(x.b&&String(x.b).toLowerCase().includes(q)&&x.q>1e-6){const [wh,c,n,s]=k.split('\u0001');const key=wh+' · '+n+(s&&s!=='холст'?' '+s:'');where.set(key,(where.get(key)||0)+x.q);}
