@@ -482,6 +482,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
           </div>
           <div class="row2">
             <label class="fld" hidden><span>№ АМО / клиент</span><input id="f-amo" type="text"></label>
+            <label class="fld"><span>Номер партии <i class="opt">если знаете</i></span><input id="f-batch" type="text" placeholder="напр. 15-031226"></label>
             <label class="fld"><span>Дата</span><input id="f-d" type="date"></label>
           </div>
           <label class="fld"><span>Примечание</span><input id="f-note" type="text"></label>
@@ -620,7 +621,7 @@ const S={
     plan:{mode:'all',c:'',only:false,noRes:false}
   }
 };
-const form={op:ls.get('op','ship'),c:ls.get('c',''),n:'',s:'',q:'',wh:WH_OUT.includes(ls.get('wh',''))?ls.get('wh',''):WH_OUT[0],to:'',sort:'',st:'',tost:'',sb:ls.get('sb',''),amo:'',note:'',d:todayStr()};
+const form={op:ls.get('op','ship'),c:ls.get('c',''),n:'',s:'',q:'',wh:WH_OUT.includes(ls.get('wh',''))?ls.get('wh',''):WH_OUT[0],to:'',sort:'',st:'',tost:'',sb:ls.get('sb',''),amo:'',batch:'',note:'',d:todayStr()};
 let db=null,user=null,dl=null;
 
 const SECS=Object.fromEntries(TABS.filter(([k])=>!REPORT_TABS.has(k)&&k!=='chat'&&k!=='home').map(([k,l,g])=>[k,(g==='p11'?'Пр.11 · ':g==='p9'?'Пр.9 · ':g==='mat'?'Материалы · ':g==='store'&&k==='sorders'?'Склад · ':'')+l]));
@@ -771,9 +772,9 @@ function renderForm(){
   {const on=sbOn(form.d);if(form.vd&&(form.op!=='move'||form.to!==sbB1(form.c)||isStoreWH(form.wh)))form.vd=false;const L=$('f-sb-l');if(L)L.textContent=on?(form.op==='ship'||form.op==='ret'?'Продажа по Б или по С':form.op==='move'||form.op==='prod'?'Произведено по Б или по С':'С/Б'):'С/Б (вариант продажи)';}
   $('f-st').innerHTML=opt('','—',form.st)+oc(STATES,form.st).map(s=>opt(s,s,form.st)).join('');$('f-st').disabled=ro;
   $('f-tost').innerHTML=opt('','не меняется',form.tost)+oc(STATES,form.tost).map(s=>opt(s,s,form.tost)).join('');$('f-tost').disabled=ro;
-  $('f-amo').value=form.amo;$('f-note').value=form.note;$('f-d').value=form.d;
+  $('f-amo').value=form.amo;$('f-batch').value=form.batch||'';$('f-note').value=form.note;$('f-d').value=form.d;
   $('f-d').max=todayStr();$('f-d').min=START_Y+'-'+pad(START_M)+'-01';
-  [$('f-amo'),$('f-note'),$('f-d')].forEach(x=>x.disabled=ro);
+  [$('f-amo'),$('f-batch'),$('f-note'),$('f-d')].forEach(x=>x.disabled=ro);
   $('f-save').disabled=ro;
   $('f-title').textContent=S.edit?'Изменение записи':'Новая запись';
   $('f-save').textContent=S.edit?'Сохранить изменения':'Записать';
@@ -804,14 +805,16 @@ function updateHint(){
     const b=balanceOf({...f,wh:form.wh});
     if(q>b+1e-9&&!S.edit)html+='<br><span class="warn">Это больше, чем числится на «'+esc(form.wh)+'» ('+fmt(b)+').</span>';
   }
-  if(form.op==='inv'&&form.wh){const b=sbOn(form.d)?balNoSb({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||''},form.d||todayStr(),S.edit&&S.edit.id):balExact({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||'',sb:form.sb||''},form.d||todayStr(),S.edit&&S.edit.id);
+  if(form.op==='inv'&&form.wh&&form.batch){const b=batchAmt({c:form.c,n:form.n,s:form.s||'',wh:form.wh},form.batch,S.edit);
+    html+='<br><b>Переучёт партии «'+esc(form.batch)+'»: впишите, сколько этой партии посчитали.</b> Сейчас на «'+esc(form.wh)+'» этой партии числится '+fmt(b)+' '+esc(u)+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'. Остальные партии этого товара не меняются.';}
+  else if(form.op==='inv'&&form.wh){const b=sbOn(form.d)?balNoSb({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||''},form.d||todayStr(),S.edit&&S.edit.id):balExact({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||'',sb:form.sb||''},form.d||todayStr(),S.edit&&S.edit.id);
     html+='<br><b>Переучёт: впишите, сколько посчитали.</b> Сейчас на «'+esc(form.wh)+'» с этим сортом и состоянием числится '+fmt(b)+' '+esc(u)+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'.';}
   if(sbOn(form.d)&&tabOk('sbrep')&&form.op==='move'&&form.wh&&!isStoreWH(form.wh)){const dt=sbDebtOf(form.c,form.n,form.s,form.sort);
     if(dt>0)html+='<div class="sbdebt"><b>Долг перед складом Б: '+esc(form.n)+(form.s?' '+esc(form.s):'')+(form.sort?', '+esc(form.sort):'')+' — '+fmt(dt)+' '+esc(u)+'.</b>'+(form.vd?'<br>✓ Это перемещение закроет долг: товар ляжет на «'+esc(sbB1(form.c))+'», в отчёте — производство по С.':'<br><button type="button" class="primary" data-sb-close style="margin-top:6px">Закрыть долг этим перемещением</button>')+'</div>';}
   h.innerHTML=html;
 }
 function formErr(msg){const e=$('f-err');e.textContent=msg||'';e.hidden=!msg;}
-function readForm(){form.amo=$('f-amo').value.trim();form.note=$('f-note').value.trim();form.d=$('f-d').value;form.q=$('f-q').value;}
+function readForm(){form.amo=$('f-amo').value.trim();form.batch=$('f-batch').value.trim();form.note=$('f-note').value.trim();form.d=$('f-d').value;form.q=$('f-q').value;}
 function validate(){
   if(!form.op)return 'Выберите операцию.';
   if(!form.c)return 'Выберите категорию.';
@@ -837,11 +840,12 @@ async function saveForm(ev){
   const err=validate();formErr(err);if(err)return;
   if(!db){formErr('Нет связи с базой. Обновите страницу.');return;}
   const rq=roundArea(form.c,form.s||'',parseQ(form.q));
-  const data={d:form.d,op:form.op,c:form.c,n:form.n,s:form.s||'',q:rq.q,...(rq.pcs?{pcs:rq.pcs}:{}),wh:form.wh,sort:form.sort||'',st:form.st||'',sb:form.sb||'',amo:form.amo,note:form.note};
+  const data={d:form.d,op:form.op,c:form.c,n:form.n,s:form.s||'',q:rq.q,...(rq.pcs?{pcs:rq.pcs}:{}),wh:form.wh,sort:form.sort||'',st:form.st||'',sb:form.sb||'',amo:form.amo,note:form.note,...(form.batch?{batch:form.batch}:{})};
   if(form.op==='move'){data.to=form.to;data.tost=form.tost||'';}
   if(sbOn(data.d)){const vv=form.vd?'С':form.sb||(form.op==='move'?whVar(form.to):form.op==='prod'?whVar(form.wh):'');data.sb='';if(['prod','move','ship','ret'].includes(form.op)&&vv)data.v=vv;if(form.vd&&form.op==='move')data.vd=1;}
   /* переучёт: вписывают, сколько посчитали; в журнал идёт разница с тем, что числилось на эту дату */
-  if(form.op==='inv'){const was=sbOn(data.d)?balNoSb(data,data.d,S.edit&&S.edit.id):balExact({c:data.c,n:data.n,s:data.s,wh:data.wh,sort:data.sort,st:data.st,sb:data.sb},data.d,S.edit&&S.edit.id);data.cnt=data.q;data.was=was;data.q=r2(data.q-was);}
+  if(form.op==='inv'&&data.batch){const was=batchAmt(data,data.batch,S.edit);data.cnt=data.q;data.was=was;data.q=r2(data.q-was);}
+  else if(form.op==='inv'){const was=sbOn(data.d)?balNoSb(data,data.d,S.edit&&S.edit.id):balExact({c:data.c,n:data.n,s:data.s,wh:data.wh,sort:data.sort,st:data.st,sb:data.sb},data.d,S.edit&&S.edit.id);data.cnt=data.q;data.was=was;data.q=r2(data.q-was);}
   const m=data.d.slice(0,7);
   saving=true;$('f-save').disabled=true;
   try{
@@ -871,7 +875,7 @@ async function saveForm(ev){
 function startEdit(o){
   if(o.step||o.op==='cut'||o.op==='cast'||o.op==='grease'){toast('Это запись производства: удалите её в журнале и внесите заново на нужной вкладке');return;}
   S.edit={id:o.id,m:o.m,by:o.by,at:o.at};
-  Object.assign(form,{x:false,op:o.op,c:o.c,n:o.n,s:o.s||'',q:String(o.op==='inv'&&o.cnt!=null?o.cnt:o.q).replace('.',','),wh:o.wh||'',to:o.to||'',sort:o.sort||'',st:o.st||'',tost:o.tost||'',sb:o.v||o.sb||'',vd:!!o.vd,amo:o.amo||'',note:o.note||'',d:o.d});
+  Object.assign(form,{x:false,op:o.op,c:o.c,n:o.n,s:o.s||'',q:String(o.op==='inv'&&o.cnt!=null?o.cnt:o.q).replace('.',','),wh:o.wh||'',to:o.to||'',sort:o.sort||'',st:o.st||'',tost:o.tost||'',sb:o.v||o.sb||'',vd:!!o.vd,amo:o.amo||'',batch:o.batch||'',note:o.note||'',d:o.d});
   formErr('');
   go('input');
   renderForm();
@@ -909,6 +913,7 @@ function wireForm(){
   $('f-st').addEventListener('change',e=>{form.st=e.target.value;});
   $('f-tost').addEventListener('change',e=>{form.tost=e.target.value;});
   $('f-q').addEventListener('input',e=>{form.q=e.target.value;updateHint();});
+  $('f-batch').addEventListener('input',e=>{form.batch=e.target.value.trim();updateHint();});
   $('f-cancel').addEventListener('click',cancelEdit);
   $('f-del').addEventListener('click',async e=>{
     const b=e.currentTarget;
@@ -917,7 +922,7 @@ function wireForm(){
     await deleteOp(o);cancelEdit();
   });
 }
-function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.op==='inv'&&o.cnt!=null?' <span class="muted">(посчитали '+fmt(o.cnt)+', было '+fmt(o.was||0)+')</span>':'');}
+function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.batch?' <span class="muted">партия '+esc(o.batch)+'</span>':'')+(o.op==='inv'&&o.cnt!=null?' <span class="muted">(посчитали '+fmt(o.cnt)+', было '+fmt(o.was||0)+')</span>':'');}
 /* остаток ровно по этим признакам (пустой сорт/состояние/С-Б — тоже признак) на дату, без записи skip */
 function balExact(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||(skip&&o.id===skip))continue;for(const e of effects(o))if(DIMS.every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
 function renderRecent(){
@@ -980,7 +985,7 @@ VIEWS.journal={
   rows(){
     const f=S.f.journal,q=(f.q||'').toLowerCase();
     return allOps().filter(o=>(!f.from||o.d>=f.from)&&(!f.to||o.d<=f.to)&&(!f.op||o.op===f.op)&&(!f.c||o.c===f.c)&&(!f.wh||o.wh===f.wh||o.to===f.wh)&&
-      (!q||[o.n,o.s,o.amo,o.note].some(x=>String(x||'').toLowerCase().includes(q))))
+      (!q||[o.n,o.s,o.amo,o.note,o.batch].some(x=>String(x||'').toLowerCase().includes(q))))
       .sort((a,b)=>b.d.localeCompare(a.d)||(b.at||'').localeCompare(a.at||''));
   },
   update(){
@@ -995,7 +1000,7 @@ VIEWS.journal={
       h+='<tr><td>'+fmtDate(o.d)+'</td><td>'+esc(o.step||d.label)+'</td><td>'+esc(o.n)+' <span class="muted">'+esc(o.c)+'</span></td><td>'+esc(o.s)+'</td>'+
         '<td class="num">'+sign+fmt(o.q)+' <span class="muted">'+esc(unit(o.c))+'</span></td>'+
         '<td>'+esc(o.wh)+(o.op==='move'||o.op==='cut'?' → '+esc(o.to):'')+'</td><td>'+esc(o.sort)+'</td><td>'+esc(o.st)+(o.tost?' → '+esc(o.tost):'')+'</td><td>'+esc(o.v||o.sb)+(o.vd?' · долг Б':'')+'</td>'+
-        '<td>'+esc(o.amo)+'</td><td class="wrap">'+esc(o.note)+'</td><td class="muted">'+esc(S.names[o.by]||'')+'</td>'+
+        '<td>'+esc(o.amo)+'</td><td class="wrap">'+(o.batch?'<b>Партия '+esc(o.batch)+'</b> ':'')+esc(o.note)+'</td><td class="muted">'+esc(S.names[o.by]||'')+'</td>'+
         (RO('journal')?'':'<td class="act">'+(RO('input')?'':'<button type="button" class="ghost" data-edit="'+esc(o.m+'/'+o.id)+'">Изменить</button> ')+'<button type="button" class="ghost del" data-del="'+esc(o.m+'/'+o.id)+'">Удалить</button></td>')+'</tr>';
     }
     h+='</tbody></table></div><p class="note">Записей: '+rows.length+(rows.length>shown.length?', показаны первые '+shown.length+'. Сузьте период или фильтр.':'')+'</p>';
@@ -3898,13 +3903,16 @@ const BF={ver:-1,alloc:null,pools:null};
 function batchFlow(){if(BF.ver===S.opsVer&&BF.alloc)return BF;
   const ops=allOps().slice().sort((a,b)=>(a.d+(a.at||'')).localeCompare(b.d+(b.at||'')));
   const pools=new Map(),alloc=new Map();const K=e=>e.wh+'\u0001'+e.c+'\u0001'+e.n+'\u0001'+e.s;
-  const take=(k,q)=>{const P=pools.get(k)||[];const out=[];let r=q;while(r>1e-9&&P.length){const h=P[0];const t=Math.min(h.q,r);out.push({b:h.b,q:t});h.q-=t;r-=t;if(h.q<=1e-9)P.shift();}if(r>1e-9)out.push({b:'',q:r});pools.set(k,P);return out;};
+  const take=(k,q,b)=>{const P=pools.get(k)||[];const out=[];let r=q;if(b){for(let i=0;i<P.length&&r>1e-9;i++){const h=P[i];if(h.b!==b)continue;const t=Math.min(h.q,r);out.push({b,q:t});h.q-=t;r-=t;}for(let i=P.length-1;i>=0;i--)if(P[i].q<=1e-9)P.splice(i,1);}while(r>1e-9&&P.length){const h=P[0];const t=Math.min(h.q,r);out.push({b:h.b,q:t});h.q-=t;r-=t;if(h.q<=1e-9)P.shift();}if(r>1e-9)out.push({b:'',q:r});pools.set(k,P);return out;};
   const put=(k,parts)=>{const P=pools.get(k)||[];for(const x of parts){if(x.q<=1e-9)continue;const l=P[P.length-1];if(l&&l.b===x.b)l.q+=x.q;else P.push({b:x.b,q:x.q});}pools.set(k,P);};
   for(const o of ops){const es=effects(o);if(!es.length)continue;
     if((o.op==='cut'||o.op==='move')&&es.length===2){const got=take(K(es[0]),-es[0].q);const tot=got.reduce((a,x)=>a+x.q,0);const sc=o.op==='cut'&&tot>0?es[1].q/tot:1;put(K(es[1]),got.map(x=>({b:x.b,q:x.q*sc})));alloc.set(o.id,got);continue;}
-    for(const e of es){if(e.q>0)put(K(e),[{b:o.batch||'',q:e.q}]);else if(e.q<0)alloc.set(o.id,take(K(e),-e.q));}}
+    for(const e of es){if(e.q>0)put(K(e),[{b:o.batch||'',q:e.q}]);else if(e.q<0)alloc.set(o.id,take(K(e),-e.q,o.batch||''));}}
   BF.ver=S.opsVer;BF.alloc=alloc;BF.pools=pools;return BF;}
 function batchTxt(parts){const m=new Map();for(const x of parts||[])m.set(x.b,(m.get(x.b)||0)+x.q);return [...m].filter(([,q])=>q>1e-6).map(([b,q])=>(b||'без партии')+' — '+fmt(q)).join('; ');}
+/* сколько партии b сейчас на складе (для переучёта по партии); ed — исправляемая запись */
+function batchAmt(f,b,ed){const P=batchFlow().pools.get(f.wh+'\u0001'+f.c+'\u0001'+f.n+'\u0001'+(f.s||''))||[];let t=P.filter(x=>x.b===b).reduce((a,x)=>a+x.q,0);
+  if(ed){const o=allOps().find(z=>z.id===ed.id);if(o&&o.batch===b&&o.wh===f.wh&&o.c===f.c&&o.n===f.n&&(o.s||'')===(f.s||''))t-=(Number(o.q)||0)*((OPM[o.op]||{}).sign||0);}return r2(Math.max(0,t));}
 function opBatches(o){return batchTxt(batchFlow().alloc.get(o.id));}
 /* где сейчас партия и кому выдана */
 function batchWhere(q){const F=batchFlow();const where=new Map();for(const [k,P] of F.pools)for(const x of P)if(x.b&&String(x.b).toLowerCase().includes(q)&&x.q>1e-6){const [wh,c,n,s]=k.split('\u0001');const key=wh+' · '+n+(s&&s!=='холст'?' '+s:'');where.set(key,(where.get(key)||0)+x.q);}
