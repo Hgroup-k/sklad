@@ -515,20 +515,20 @@ const OPENG=new Set();
 function secGroups(){const out=[];for(const x of SEC()){const g=x[4]||'Другое';let G=out.find(y=>y[0]===g);if(!G){G=[g,[]];out.push(G);}G[1].push(x);}return out;}
 /* общее значение раздела: none / view / edit (у пунктов «только просмотр» edit = view) / mix */
 function grpVal(p,items){const v=items.map(([k])=>p[k]||'none');if(v.every(x=>x==='none'))return 'none';if(v.every(x=>x==='view'))return 'view';if(items.every(([k,,,ed])=>(p[k]||'none')===(ed?'edit':'view')))return 'edit';return 'mix';}
-let NV=new Set();
+let NV=new Set();let ADDED='',ADDMSG='';
 async function loadPeople(){try{const q=await fs.collection('people').get();PEOPLE={};NV=new Set();q.forEach(d=>{const x=d.data();if(x.email&&x.uname){PEOPLE[lower(x.email)]=x.name||'';if(x.nv)NV.add(lower(x.email));}});}catch(e){}}
 function allNone(){const p={};SEC().forEach(([k])=>p[k]='none');return p;}
 function pendingList(){const P=people(access||{});const own=lower((access||{}).owner);return Object.keys(PEOPLE).filter(e=>e!==own&&!P.has(e));}
-async function openAccessFresh(){await loadPeople();openAccess();}
+async function openAccessFresh(){ADDED='';ADDMSG='';await loadPeople();openAccess();}
 function openAccess(){
   let d=$('sa-access');if(!d){d=document.createElement('div');d.id='sa-access';d.setAttribute('data-noman','');document.body.appendChild(d);}
   const a=access||{};const P=people(a);
   const pend=pendingList();
-  const rows=[...pend.map(e=>[e,allNone(),true]),...P.entries()];
+  const ent=[...P.entries()];const rows=[...pend.map(e=>[e,allNone(),true]),...ent.filter(([e])=>!PEOPLE[e]),...ent.filter(([e])=>PEOPLE[e])];
   d.innerHTML='<div class="ag-card" style="max-width:560px;text-align:left"><div class="panel-head" style="margin-bottom:8px"><h2>Доступ</h2><span><button type="button" class="ghost sa-b" id="sa-accs">👥 Аккаунты: выход и удаление</button> <button type="button" class="link" id="sa-x">Закрыть</button></span></div>'+
     '<p class="muted" style="margin:0 0 12px;font-size:13px">Версия программы: '+esc(window.SKLAD_VERSION||'')+'. Владелец: <b>'+esc(PEOPLE[lower(a.owner)]||a.owner)+'</b>. Каждый сам создаёт аккаунт (имя пользователя и пароль). Новые аккаунты стоят первыми и ничего не видят, пока вы не дадите права. Нажмите на человека, чтобы открыть его права. Проще всего выбрать <b>Роль</b> (Офис, Мастер, Рабочий, Кладовщик, Водитель…) или «как у сотрудника» — все галочки поставятся сами. Можно и по разделам: справа у раздела выберите <b>Полный</b>, <b>Просмотр</b> или <b>Нет доступа</b> — сразу для всех его вкладок. <b>Вручную…</b> или стрелочка ▸ раскрывают раздел, и каждую вкладку можно настроить отдельно. Изменения сохраняются сразу.</p>'+
     '<div class="sa-gbox" style="padding:10px 12px;margin:0 0 14px"><b style="font-size:13px">🔗 Ссылка для нового сотрудника</b><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><input type="text" id="sa-link" readonly value="https://hgroup-k.github.io/sklad/" style="flex:1;min-width:200px" onclick="this.select()"><button type="button" class="primary sa-b" id="sa-cp">📋 Скопировать</button></div><p class="muted" style="font-size:12px;margin:6px 0 0">Отправьте её сотруднику (Viber, WhatsApp, Telegram). Он открывает ссылку, нажимает «Создать аккаунт», вписывает почту, имя и пароль. Потом он появится здесь сверху как «новый», и вы выбираете ему Роль.</p></div>'+
-    (rows.length?rows.map(([e,p,isNew])=>'<details class="sa-person'+(isNew?' sa-new':'')+'" data-sa-d="'+esc(e)+'"'+(OPEN.has(e)?' open':'')+'><summary class="sa-ph"><span style="min-width:0"><b>'+esc(PEOPLE[e]||'ещё не создал аккаунт')+'</b> '+(isNew?'<span class="cbadge" style="background:#d97706">новый, без доступа</span> ':'')+((NV.has(e)||isNew)&&!(a.noverify||[]).includes(e)?(NV.has(e)?'<span class="cbadge" style="background:#b91c1c">почта не подтверждена</span> ':'')+'<button type="button" class="ghost sa-b" data-sa-nv="'+esc(e)+'">✅ Пустить без письма</button> ':'')+'<span class="muted" style="font-size:12px;word-break:break-all">'+esc(e)+(isNew?'':' · '+summary(p))+'</span></span>'+(isNew?'':'<button type="button" class="ghost del sa-b" data-sa-rm="'+esc(e)+'" style="margin-left:auto">Убрать</button>')+'</summary>'+
+    (rows.length?rows.map(([e,p,isNew])=>'<details class="sa-person'+(isNew?' sa-new':'')+'" data-sa-d="'+esc(e)+'"'+(OPEN.has(e)?' open':'')+'><summary class="sa-ph"><span style="min-width:0"><b>'+esc(PEOPLE[e]||'ещё не создал аккаунт')+'</b> '+(isNew?'<span class="cbadge" style="background:#d97706">новый, без доступа</span> ':'')+(!isNew&&!PEOPLE[e]?'<span class="cbadge" style="background:#2563eb">добавлен заранее</span> ':'')+(e===ADDED?'<span class="cbadge" style="background:#2b7a4b">✅ только что</span> ':'')+((NV.has(e)||isNew)&&!(a.noverify||[]).includes(e)?(NV.has(e)?'<span class="cbadge" style="background:#b91c1c">почта не подтверждена</span> ':'')+'<button type="button" class="ghost sa-b" data-sa-nv="'+esc(e)+'">✅ Пустить без письма</button> ':'')+'<span class="muted" style="font-size:12px;word-break:break-all">'+esc(e)+(isNew?'':' · '+summary(p))+'</span></span>'+(isNew?'':'<button type="button" class="ghost del sa-b" data-sa-rm="'+esc(e)+'" style="margin-left:auto">Убрать</button>')+'</summary>'+
       '<div class="sa-gh" style="margin-bottom:4px"><b style="font-size:13px">Роль</b><select data-sa-role="'+esc(e)+'" style="max-width:300px"><option value="">'+(presetIdOf(p)?'':'своя настройка (по разделам ниже)')+'</option>'+ROLES.map(([id,n])=>'<option value="'+id+'"'+(presetIdOf(p)===id?' selected':'')+'>'+esc(n)+'</option>').join('')+'<optgroup label="Как у сотрудника">'+[...P.keys()].filter(x=>x!==e).map(x=>'<option value="as:'+esc(x)+'">как у '+esc(PEOPLE[x]||x)+'</option>').join('')+'</optgroup></select></div>'+
       secGroups().map(([g,items])=>{const adm=/^Администратор/.test(g);let gv=grpVal(p,items);if(adm&&(gv==='edit'||gv==='view'))gv='mix';const gk=e+'|'+g;const op=OPENG.has(gk)||(adm&&gv==='mix');const anyEd=items.some(x=>x[3]);
         return '<div class="sa-gbox'+(op?' open':'')+'" data-sa-gk="'+esc(gk)+'"><div class="sa-gh"><button type="button" class="sa-arr" data-sa-tg="'+esc(gk)+'">'+(op?'▾':'▸')+' '+esc(g)+' <small class="muted">('+items.length+')</small></button><select data-sa-g="'+esc(e)+'" data-g="'+esc(g)+'">'+
@@ -537,7 +537,7 @@ function openAccess(){
       :'<p class="muted">Других пользователей пока нет.</p>')+
     '<h3 style="margin:16px 0 6px">Добавить по почте заранее</h3><div class="filters" style="margin:0"><label class="fld wide"><span>Почта</span><input type="text" id="sa-email" inputmode="email" placeholder="name@gmail.com"></label>'+
     '<label class="fld"><span>Начать с</span><select id="sa-role"><option value="view">всё только смотрит</option><option value="edit">всё редактирует</option><option value="orders">заказы редактирует, остальное смотрит</option><option value="ordersOnly">только заказы, остального не видит</option><option value="office">только Офис (заказы и возвраты)</option><option value="p11">только Производство 11</option><option value="p9">только Производство 9</option>'+ROLES.map(([id,n])=>'<option value="r:'+id+'">роль: '+esc(n)+'</option>').join('')+'</select></label>'+
-    '<label class="fld"><span>&nbsp;</span><button type="button" class="primary" id="sa-add" style="padding:8px 16px">Добавить</button></label></div><p class="muted" style="font-size:12px;margin:6px 0 0">После добавления права по каждому разделу можно поменять выше.</p><p class="err" id="sa-err" hidden></p>'+
+    '<label class="fld"><span>&nbsp;</span><button type="button" class="primary" id="sa-add" style="padding:8px 16px">Добавить</button></label></div><p class="muted" style="font-size:12px;margin:6px 0 0">После добавления права по каждому разделу можно поменять выше.</p><p class="err" id="sa-err" hidden></p><p id="sa-ok" style="color:#2b7a4b;font-size:13px;margin:6px 0 0;font-weight:600"'+(ADDMSG?'':' hidden')+'>'+esc(ADDMSG)+'</p>'+
     '<h3 style="margin:18px 0 6px">Перенос данных</h3><p class="muted" style="margin:0 0 8px;font-size:13px">Загрузите файл копии склада (.json): заказы, возвраты, журнал, справочники и план запишутся в эту базу. Записи с теми же номерами заменятся, остальное не трогается.</p>'+
     '<input type="file" id="sa-file" accept=".json,application/json"><p class="hint" id="sa-imp"></p></div>';
   d.hidden=false;
@@ -546,7 +546,7 @@ function openAccess(){
     const editors=[],viewers=[],perms={};
     for(const [e,p] of P2){const v=SEC().map(([k])=>p[k]);if(v.every(x=>x==='none'))continue;
       if(SEC().every(([k,,,ed])=>p[k]===(ed?'edit':'view')))editors.push(e);else if(v.every(x=>x==='view'))viewers.push(e);else{perms[e]={};SEC().forEach(([k])=>perms[e][k]=p[k]);}}
-    try{await ACC.update({editors,viewers,perms});access={...access,editors,viewers,perms};openAccess();}catch(x){err('Не удалось сохранить: '+(x.code||x.message));}
+    try{await ACC.update({editors,viewers,perms});access={...access,editors,viewers,perms};openAccess();return true;}catch(x){err('Не удалось сохранить: '+(x.code||x.message)+(/permission/.test(x.code||'')?'. Вставьте новые правила базы в Firebase.':''));return false;}
   };
   $('sa-x').onclick=()=>{d.hidden=true;};
   $('sa-cp').onclick=()=>{const i=$('sa-link'),b=$('sa-cp');const ok=()=>{b.textContent='✅ Скопировано';setTimeout(()=>{b.textContent='📋 Скопировать';},2000);};const fb=()=>{i.select();try{document.execCommand('copy');}catch(_){}ok();};
@@ -555,11 +555,17 @@ function openAccess(){
   $('sa-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const h=$('sa-imp');
     try{const snap=JSON.parse(await f.text());h.textContent='Переносим…';const n=await importSnap(snap,k=>h.textContent='Переносим… записано '+k);h.textContent='Готово: перенесено '+n+' записей. Страница обновится.';setTimeout(()=>location.reload(),1500);}
     catch(x){h.textContent='Не получилось: '+(x.message||x.code||x);}};
-  $('sa-add').onclick=()=>{const e=lower($('sa-email').value);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){err('Впишите почту полностью, например name@gmail.com');return;}
+  $('sa-add').onclick=()=>addOne().catch(x=>{ADDED='';ADDMSG='';err('Не получилось добавить: '+(x&&(x.code||x.message)||x));const b=$('sa-add');if(b){b.disabled=false;b.textContent='Добавить';}});
+  const addOne=async()=>{err('');ADDMSG='';const e=lower($('sa-email').value);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){err('Впишите почту полностью, например name@gmail.com');return;}
     if(e===lower(a.owner)){err('Это ваш адрес, у вас и так все права.');return;}
-    const rv=$('sa-role').value;if(rv.startsWith('r:')){const P2=people(access);P2.set(e,rolePerms(rv.slice(2)));save(P2);return;}
-    const pr=PRESET[$('sa-role').value];const p={};SEC().forEach(([k,,,ed])=>{const l=k==='chatmod'||k==='tasks'||k==='kick'?'none':isChat(k)&&$('sa-role').value!=='view'?'edit':pr(k);p[k]=l==='edit'&&!ed?'view':l;});
-    const P2=people(access);P2.set(e,p);save(P2);};
+    const rv=$('sa-role').value;let p;if(rv.startsWith('r:'))p=rolePerms(rv.slice(2));
+    else{const pr=PRESET[rv];p={};SEC().forEach(([k,,,ed])=>{const l=k==='chatmod'||k==='tasks'||k==='kick'?'none':isChat(k)&&rv!=='view'?'edit':pr(k);p[k]=l==='edit'&&!ed?'view':l;});}
+    const P2=people(access);const was=P2.has(e)||!!PEOPLE[e];P2.set(e,p);
+    const b=$('sa-add');b.disabled=true;b.textContent='Сохраняю…';
+    ADDED=e;ADDMSG=(was?'✅ Права обновлены: ':'✅ Добавлено: ')+e+'. Он стоит в списке выше'+(PEOPLE[e]?'':' с пометкой «добавлен заранее»')+'.';OPEN.add(e);
+    const ok=await save(P2);
+    if(!ok){ADDED='';ADDMSG='';if(b.isConnected){b.disabled=false;b.textContent='Добавить';}return;}
+    const x=document.querySelector('#sa-access [data-sa-d="'+(window.CSS&&CSS.escape?CSS.escape(e):e)+'"]');if(x)x.scrollIntoView({block:'center',behavior:'smooth'});};
   d.querySelectorAll('[data-sa-d]').forEach(x=>x.addEventListener('toggle',()=>{if(x.open)OPEN.add(x.dataset.saD);else OPEN.delete(x.dataset.saD);}));
   d.querySelectorAll('[data-sa-nv]').forEach(b=>b.onclick=async ev=>{ev.preventDefault();ev.stopPropagation();const e=b.dataset.saNv;const nv=[...new Set([...(access.noverify||[]),e])];
     try{await ACC.update({noverify:nv});access={...access,noverify:nv};OPEN.add(e);openAccess();}catch(x){err('Не удалось сохранить: '+(x.code||x.message)+'. Возможно, в Firebase ещё старые правила базы.');}});
