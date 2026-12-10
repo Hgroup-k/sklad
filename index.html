@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='09.12 17:15';</script>
-<script src="firebase-config.js?v=e99f8638"></script>
-<script src="shim.js?v=e99f8638"></script>
+<script>window.SKLAD_VERSION='10.12 09:52';</script>
+<script src="firebase-config.js?v=b7394636"></script>
+<script src="shim.js?v=b7394636"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='e99f8638',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='b7394636',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -133,6 +133,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
 .del.confirm{background:var(--danger-soft);border-color:var(--danger)}
 .err{color:var(--danger);font-size:13px;margin:0}
 .recent{display:grid;gap:0}
+#recent{max-height:min(70vh,720px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.rec-more{margin:10px auto;display:block}
 .rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:9px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
 .rec:hover{background:var(--sunk)}
 .rec .d{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px}
@@ -995,16 +997,20 @@ function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.batch?' <span cla
 /* остаток ровно по этим признакам (пустой сорт/состояние/С-Б — тоже признак) на дату, без записи skip */
 const skipIt=(skip,o)=>!!skip&&(skip instanceof Set?skip.has(o.id):o.id===skip);
 function balExact(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||skipIt(skip,o))continue;for(const e of effects(o))if(DIMS.every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
+let recentN=60;
 function renderRecent(){
-  const list=allOps().sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,14);
-  const el=$('recent');
+  const all=allOps().sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+  const list=all.slice(0,recentN);
+  const el=$('recent');const top=el.scrollTop;
   if(!list.length){el.innerHTML='<div class="empty">'+(S.pending.size?'Загружаем записи…':'Записей пока нет. Начните с переучёта: выберите «Переучёт», товар, количество и склад.')+'</div>';return;}
   el.innerHTML=list.map(o=>{
     const d=OPM[o.op]||{label:o.op,sign:1};
     const sign=o.op==='move'||o.op==='cut'||Number(o.q)<0?'':d.sign<0?'−':'+';
     const where=o.op==='move'?esc(o.wh)+' → '+esc(o.to)+(o.tost?' ('+esc(o.tost)+')':''):esc(o.wh);
     return '<button type="button" class="rec" data-edit="'+esc(o.m+'/'+o.id)+'"><span class="d">'+fmtDate(o.d).slice(0,5)+'</span><span class="t"><div>'+esc(o.step||d.label)+' · '+opLine(o)+'</div><small>'+where+(o.amo?' · '+esc(o.amo):'')+'</small></span><span class="q'+(d.sign<0?' minus':'')+'">'+sign+fmt(o.q)+' '+esc(unit(o.c))+'</span></button>';
-  }).join('');
+  }).join('')+(all.length>list.length?'<button type="button" class="ghost rec-more" id="recent-more">Показать ещё ('+(all.length-list.length)+')</button>':'');
+  el.scrollTop=top;
+  const mb=$('recent-more');if(mb)mb.onclick=()=>{recentN+=60;renderRecent();};
 }
 function findOp(key){const [m,id]=key.split('/');return (S.monthOps[m]||[]).find(o=>o.id===id);}
 document.addEventListener('click',e=>{
