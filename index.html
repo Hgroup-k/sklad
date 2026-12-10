@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='10.12 10:04';</script>
-<script src="firebase-config.js?v=75f59898"></script>
-<script src="shim.js?v=75f59898"></script>
+<script>window.SKLAD_VERSION='10.12 10:14';</script>
+<script src="firebase-config.js?v=e7bc5dbe"></script>
+<script src="shim.js?v=e7bc5dbe"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='75f59898',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='e7bc5dbe',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -114,6 +114,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
 .chip{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 11px;line-height:1.3}
 .chip:hover{border-color:var(--muted)}
 .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+input.is-fill,select.is-fill,textarea.is-fill{background:var(--accent-soft);border-color:var(--accent)}
 .chip:disabled{opacity:.5;cursor:default}
 .ops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ops .chip{padding:11px 8px;font-weight:600;font-size:15px;text-align:center}
@@ -5535,6 +5536,17 @@ function chipQDecorate(root){root.querySelectorAll('.chips.names').forEach(box=>
   q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();box.querySelectorAll('button.chip').forEach(b=>{b.hidden=!!v&&!b.textContent.toLowerCase().includes(v)&&!(b.dataset.v||'').toLowerCase().includes(v)&&!b.getAttribute('aria-pressed')?.includes('true');});});
   box.parentNode.insertBefore(q,box);});}
 let cqT=0;new MutationObserver(()=>{if(cqT)return;cqT=requestAnimationFrame(()=>{cqT=0;chipQDecorate(document);});}).observe(document.documentElement,{childList:true,subtree:true});
+/* заполненные поля подсвечиваются зелёным, как выбранные кнопки (поиск, фильтры и чат не трогаем) */
+const FILL_SKIP=/^(o-q|r-q|cl-q|lg-q|mt-q|qc-q|lb-q|ch-sq|ch-in|o-flt|r-flt|qc-ff|plan-mode|plan-pr|sb-ym|lg-who|lg-kind|.*-by)$/;
+function fillOk(el){const t=el.tagName;if(t==='INPUT'){if(/^(checkbox|radio|file|hidden|button|submit|reset|range|color|search|image)$/.test(el.type))return false;}else if(t!=='SELECT'&&t!=='TEXTAREA')return false;
+  if(FILL_SKIP.test(el.id||'')||el.hasAttribute('data-pf')||el.hasAttribute('data-nofill')||el.closest('[data-nofill]'))return false;
+  if(t==='SELECT'&&(el.multiple||[...el.options].some(o=>o.value!=='__man'&&/^(все|весь|всё)(\s|$)/i.test(o.text.trim()))))return false;return true;}
+function fillMark(el){if(!el||!el.classList)return;const on=fillOk(el)&&String(el.value==null?'':el.value).trim()!==''&&el.value!=='__man';if(el.classList.contains('is-fill')!==on)el.classList.toggle('is-fill',on);}
+function fillDecorate(root){root.querySelectorAll('input,select,textarea').forEach(fillMark);}
+['input','change','focusout'].forEach(ev=>document.addEventListener(ev,e=>fillMark(e.target),true));
+[[HTMLInputElement,'value'],[HTMLSelectElement,'value'],[HTMLSelectElement,'selectedIndex'],[HTMLTextAreaElement,'value']].forEach(([C,k])=>{const d=Object.getOwnPropertyDescriptor(C.prototype,k);if(!d||!d.set)return;
+  Object.defineProperty(C.prototype,k,{configurable:true,enumerable:d.enumerable,get:d.get,set(v){d.set.call(this,v);if(this.isConnected)fillMark(this);}});});
+let fillT=0;new MutationObserver(()=>{if(fillT)return;fillT=requestAnimationFrame(()=>{fillT=0;fillDecorate(document);});}).observe(document.documentElement,{childList:true,subtree:true});
 let manT=0;new MutationObserver(()=>{if(manT)return;manT=requestAnimationFrame(()=>{manT=0;manDecorate(document);});}).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('focusin',e=>{const el=e.target;if(el.tagName==='SELECT'&&el.value!==MAN)el.dataset.pv=el.value;},true);
 document.addEventListener('input',e=>{const el=e.target;if(el.tagName==='SELECT'&&el.value===MAN)e.stopImmediatePropagation();},true);
