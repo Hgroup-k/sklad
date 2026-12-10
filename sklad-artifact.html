@@ -1042,12 +1042,12 @@ VIEWS.journal={
     const f=S.f.journal;
     $('journal-f').innerHTML=dateField('journal-from','С даты',f.from)+dateField('journal-to','По дату',f.to)+
       selField('journal-op','Операция',[ALL,...OPS.map(o=>[o.k,o.label])],f.op)+selField('journal-c','Категория',catOptions(true),f.c)+
-      selField('journal-wh','Склад',[ALL,...WH],f.wh)+textField('journal-q','Поиск: товар, АМО, примечание',f.q,'wide')+
+      selField('journal-wh','Склад',[ALL,...WH],f.wh)+textField('journal-q','Поиск: товар, партия, АМО, примечание',f.q,'wide')+
       '<label class="fld"><span>&nbsp;</span><button type="button" class="ghost" id="journal-csv">Скачать CSV</button></label>';
     bindFilters('journal','journal-f');
     $('journal-csv').onclick=()=>{
-      const rows=[['Дата','Операция','Категория','Наименование','Размер','Количество','Ед.','Склад','Куда','Сорт','Состояние','Новое состояние','С/Б','№ АМО / клиент','Примечание','Кто внёс']];
-      for(const o of this.rows())rows.push([fmtDate(o.d),(OPM[o.op]||{}).label||o.op,o.c,o.n,o.s,String(o.q).replace('.',','),unit(o.c),o.wh,o.to||'',o.sort,o.st,o.tost||'',o.sb,o.amo,o.note,S.names[o.by]||'']);
+      const rows=[['Дата','Операция','Категория','Наименование','Размер','Количество','Ед.','Склад','Куда','Сорт','Состояние','Новое состояние','С/Б','Партия','№ АМО / клиент','Примечание','Кто внёс']];
+      for(const o of this.rows())rows.push([fmtDate(o.d),(OPM[o.op]||{}).label||o.op,o.c,o.n,o.s,String(o.q).replace('.',','),unit(o.c),o.wh,o.to||'',o.sort,o.st,o.tost||'',o.v||o.sb||'',o.batch||'',o.amo,o.note,S.names[o.by]||'']);
       exportCsv('Журнал склада '+f.from+' — '+f.to+'.csv',rows);
     };
   },
@@ -1062,14 +1062,14 @@ VIEWS.journal={
     resolveNames(rows.map(o=>o.by));
     if(!rows.length){$('journal-b').innerHTML='<div class="panel empty">'+(S.pending.size?'Загружаем…':'За выбранный период записей нет.')+'</div>';return;}
     const shown=rows.slice(0,600);
-    let h='<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Операция</th><th>Наименование</th><th>Размер</th><th class="num">Кол-во</th><th>Склад</th><th>Сорт</th><th>Состояние</th><th>С/Б</th><th>№ АМО / клиент</th><th>Примечание</th><th>Внёс</th>'+(RO('journal')?'':'<th></th>')+'</tr></thead><tbody>';
+    let h='<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Операция</th><th>Наименование</th><th>Размер</th><th class="num">Кол-во</th><th>Склад</th><th>Сорт</th><th>Состояние</th><th>С/Б</th><th>Партия</th><th>№ АМО / клиент</th><th>Примечание</th><th>Внёс</th>'+(RO('journal')?'':'<th></th>')+'</tr></thead><tbody>';
     for(const o of shown){
       const d=OPM[o.op]||{label:o.op,sign:1};
       const sign=o.op==='move'||o.op==='cut'?'':d.sign<0?'−':'';
       h+='<tr><td>'+fmtDate(o.d)+'</td><td>'+esc(o.step||d.label)+'</td><td>'+esc(o.n)+' <span class="muted">'+esc(o.c)+'</span></td><td>'+esc(o.s)+'</td>'+
         '<td class="num">'+sign+fmt(o.q)+' <span class="muted">'+esc(unit(o.c))+'</span></td>'+
         '<td>'+esc(o.wh)+(o.op==='move'||o.op==='cut'?' → '+esc(o.to):'')+'</td><td>'+esc(o.sort)+'</td><td>'+esc(o.st)+(o.tost?' → '+esc(o.tost):'')+'</td><td>'+esc(o.v||o.sb)+(o.vd?' · долг Б':'')+'</td>'+
-        '<td>'+esc(o.amo)+'</td><td class="wrap">'+(o.batch?'<b>Партия '+esc(o.batch)+'</b> ':'')+esc(o.note)+'</td><td class="muted">'+esc(S.names[o.by]||'')+'</td>'+
+        '<td>'+(o.batch?'<b>'+esc(o.batch)+'</b>':'')+'</td><td>'+esc(o.amo)+'</td><td class="wrap">'+esc(o.note)+'</td><td class="muted">'+esc(S.names[o.by]||'')+'</td>'+
         (RO('journal')?'':'<td class="act">'+(RO('input')?'':'<button type="button" class="ghost" data-edit="'+esc(o.m+'/'+o.id)+'">Изменить</button> ')+'<button type="button" class="ghost del" data-del="'+esc(o.m+'/'+o.id)+'">Удалить</button></td>')+'</tr>';
     }
     h+='</tbody></table></div><p class="note">Записей: '+rows.length+(rows.length>shown.length?', показаны первые '+shown.length+'. Сузьте период или фильтр.':'')+'</p>';
@@ -1087,11 +1087,11 @@ function stockView(K,FW){return {
   controls(){
     const f=S.f[K];
     $(K+'-f').innerHTML=dateField(K+'-date','На дату',f.date)+selField(K+'-c','Категория',catOptions(true),f.c)+dimFilters(K,f,FW?{noWh:true}:undefined)+
-      selField(K+'-by','Колонки',[['wh','по складам'],['st','по состоянию'],['sort','по сорту'],['sb','по С/Б'],['none','только итог']],f.by)+
+      selField(K+'-by','Колонки',[['wh','по складам'],['st','по состоянию'],['sort','по сорту'],['sb','по С/Б'],['batch','по партиям'],['none','только итог']],f.by)+
       textField(K+'-q','Поиск',f.q)+checkField(K+'-zero','Показывать нулевые',f.zero)+
       '<label class="fld"><span>&nbsp;</span><button type="button" class="ghost" id="'+K+'-csv">Скачать CSV</button></label>';
     bindFilters(K,K+'-f');
-    $(K+'-csv').onclick=()=>{const t=this.table();const rows=[['Категория','Наименование','Размер','Ед.',...t.cols.map(c=>c||'не указано'),'Итого']];for(const r of t.rows)rows.push([r.c,r.n,r.s,unit(r.c),...t.cols.map(c=>String(r3(r.v[c]||0)).replace('.',',')),String(r3(r.t)).replace('.',',')]);exportCsv((FW?FW+' — остатки на ':'Остатки на ')+f.date+'.csv',rows);};
+    $(K+'-csv').onclick=()=>{const t=this.table();const rows=[['Категория','Наименование','Размер','Ед.',...t.cols.map(c=>c||'не указано'),'Итого',...(t.bt?['Партии']:[])]];for(const r of t.rows)rows.push([r.c,r.n,r.s,unit(r.c),...t.cols.map(c=>String(r3(r.v[c]||0)).replace('.',',')),String(r3(r.t)).replace('.',','),...(t.bt?[r.bt||'']:[])]);exportCsv((FW?FW+' — остатки на ':'Остатки на ')+f.date+'.csv',rows);};
   },
   table(){
     const f=S.f[K],flt={c:f.c,wh:FW||f.wh,sort:f.sort,st:f.st,sb:f.sb};
@@ -1108,7 +1108,7 @@ function stockView(K,FW){return {
         if(!match(e,flt))continue;
         const k=keyOf(e.c,e.n,e.s);
         let r=map.get(k);if(!r){r={c:e.c,n:e.n,s:e.s,v:{},t:0};map.set(k,r);}
-        if(by!=='none'){const cv=by==='sb'&&sbStart()?sbOfWh(e.wh):e[by]||'';colSet.add(cv);r.v[cv]=(r.v[cv]||0)+e.q;}
+        if(by!=='none'&&by!=='batch'){const cv=by==='sb'&&sbStart()?sbOfWh(e.wh):e[by]||'';colSet.add(cv);r.v[cv]=(r.v[cv]||0)+e.q;}
         r.t+=e.q;
       }
     }
@@ -1116,22 +1116,26 @@ function stockView(K,FW){return {
     let rows=[...map.values()].filter(r=>(f.zero||Math.abs(r2(r.t))>0||Object.values(r.v).some(x=>Math.abs(r2(x))>0))&&(!q||(r.n+' '+r.s).toLowerCase().includes(q)));
     rows.sort(sortRows);
     const cols=[...colSet].filter(c=>base.includes(c)||rows.some(r=>r.v[c]));
-    return {rows,cols};
+    if(by==='batch'){/* партии — по движению товара (первым ушло то, что первым пришло); сорт/состояние/С/Б в партиях не учитываются */
+      const P=batchFlow(f.date).pools,B=new Map();
+      for(const [k,L] of P){const [wh,c,n,s]=k.split('\u0001');if(flt.wh&&wh!==flt.wh)continue;const rk=keyOf(c,n,s);const m=B.get(rk)||new Map();for(const x of L)if(x.q>1e-6)m.set(x.b,(m.get(x.b)||0)+x.q);B.set(rk,m);}
+      for(const r of rows){const m=B.get(keyOf(r.c,r.n,r.s));r.bt=m?[...m].filter(([b,q])=>q>1e-6).sort((a,b)=>(a[0]?0:1)-(b[0]?0:1)||String(a[0]).localeCompare(String(b[0]))).map(([b,q])=>(b||'без партии')+' — '+fmt(q)).join('; '):'';}}
+    return {rows,cols,bt:by==='batch'};
   },
   update(){
     if(!S.catalog){$(K+'-b').innerHTML=noData();return;}
-    const {rows,cols}=this.table();
+    const {rows,cols,bt}=this.table();
     if(!rows.length){$(K+'-b').innerHTML='<div class="panel empty">'+(S.pending.size?'Загружаем…':'Остатков нет. Внесите переучёт на вкладке «Ввод».')+'</div>';return;}
-    let h='<div class="tbl-wrap sticky-col"><table><thead><tr><th>Наименование</th><th>Размер</th>'+cols.map(c=>'<th class="num">'+esc(c||'не указано')+'</th>').join('')+'<th class="num">Итого</th><th>Ед.</th></tr></thead><tbody>';
+    let h='<div class="tbl-wrap sticky-col"><table><thead><tr><th>Наименование</th><th>Размер</th>'+cols.map(c=>'<th class="num">'+esc(c||'не указано')+'</th>').join('')+'<th class="num">Итого</th><th>Ед.</th>'+(bt?'<th>Партии (сколько каждой)</th>':'')+'</tr></thead><tbody>';
     let lastC=null,sub=null;
-    const flush=()=>{if(sub&&lastC)h+='<tr class="tot"><td>Итого '+esc(lastC.toLowerCase())+'</td><td></td>'+cols.map(c=>numCell(sub.v[c])).join('')+numCell(sub.t)+'<td class="muted">'+esc(unit(lastC))+'</td></tr>';};
+    const flush=()=>{if(sub&&lastC)h+='<tr class="tot"><td>Итого '+esc(lastC.toLowerCase())+'</td><td></td>'+cols.map(c=>numCell(sub.v[c])).join('')+numCell(sub.t)+'<td class="muted">'+esc(unit(lastC))+'</td>'+(bt?'<td></td>':'')+'</tr>';};
     for(const r of rows){
-      if(r.c!==lastC){flush();lastC=r.c;sub={v:{},t:0};h+='<tr class="cat"><td colspan="'+(cols.length+4)+'">'+esc(r.c)+'</td></tr>';}
+      if(r.c!==lastC){flush();lastC=r.c;sub={v:{},t:0};h+='<tr class="cat"><td colspan="'+(cols.length+4+(bt?1:0))+'">'+esc(r.c)+'</td></tr>';}
       for(const c of cols)sub.v[c]=(sub.v[c]||0)+(r.v[c]||0);sub.t+=r.t;
-      h+='<tr><td>'+esc(r.n)+'</td><td>'+esc(r.s)+'</td>'+cols.map(c=>numCell(r.v[c])).join('')+numCell(r.t,'b')+'<td class="muted">'+esc(unit(r.c))+'</td></tr>';
+      h+='<tr><td>'+esc(r.n)+'</td><td>'+esc(r.s)+'</td>'+cols.map(c=>numCell(r.v[c])).join('')+numCell(r.t,'b')+'<td class="muted">'+esc(unit(r.c))+'</td>'+(bt?'<td class="wrap">'+esc(r.bt||'')+'</td>':'')+'</tr>';
     }
     flush();
-    h+='</tbody></table></div><p class="note">Остаток = все приходы минус все расходы по дату включительно. Отрицательные числа значат, что ушло больше, чем было внесено.</p>';
+    h+='</tbody></table></div><p class="note">Остаток = все приходы минус все расходы по дату включительно. Отрицательные числа значат, что ушло больше, чем было внесено.'+(bt?' Партии считаются по движению товара: при расходе без указанной партии первым уходит то, что пришло раньше. Сорт, состояние и С/Б по партиям не делятся.':'')+'</p>';
     $(K+'-b').innerHTML=h;
   }
 };}
@@ -3987,15 +3991,18 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closes
 
 /* ================= Прослеживание партии по складу: FIFO по каждому складу и товару ================= */
 const BF={ver:-1,alloc:null,pools:null};
-function batchFlow(){if(BF.ver===S.opsVer&&BF.alloc)return BF;
-  const ops=allOps().slice().sort((a,b)=>(a.d+(a.at||'')).localeCompare(b.d+(b.at||'')));
+/* upTo — «на дату» (для Остатков по партиям); без даты — всё, что есть сейчас */
+function batchFlow(upTo){if(upTo&&upTo<todayStr()){if(BF.atD===upTo&&BF.atV===S.opsVer)return BF.at;BF.at=batchFlow0(upTo);BF.atD=upTo;BF.atV=S.opsVer;return BF.at;}
+  if(BF.ver===S.opsVer&&BF.alloc)return BF;const r=batchFlow0();BF.ver=S.opsVer;BF.alloc=r.alloc;BF.pools=r.pools;return BF;}
+function batchFlow0(upTo){
+  const ops=allOps().filter(o=>!upTo||o.d<=upTo).slice().sort((a,b)=>(a.d+(a.at||'')).localeCompare(b.d+(b.at||'')));
   const pools=new Map(),alloc=new Map();const K=e=>e.wh+'\u0001'+e.c+'\u0001'+e.n+'\u0001'+e.s;
   const take=(k,q,b)=>{const P=pools.get(k)||[];const out=[];let r=q;if(b){for(let i=0;i<P.length&&r>1e-9;i++){const h=P[i];if(h.b!==b)continue;const t=Math.min(h.q,r);out.push({b,q:t});h.q-=t;r-=t;}for(let i=P.length-1;i>=0;i--)if(P[i].q<=1e-9)P.splice(i,1);}while(r>1e-9&&P.length){const h=P[0];const t=Math.min(h.q,r);out.push({b:h.b,q:t});h.q-=t;r-=t;if(h.q<=1e-9)P.shift();}if(r>1e-9)out.push({b:'',q:r});pools.set(k,P);return out;};
   const put=(k,parts)=>{const P=pools.get(k)||[];for(const x of parts){if(x.q<=1e-9)continue;const l=P[P.length-1];if(l&&l.b===x.b)l.q+=x.q;else P.push({b:x.b,q:x.q});}pools.set(k,P);};
   for(const o of ops){const es=effects(o);if(!es.length)continue;
     if((o.op==='cut'||o.op==='move')&&es.length===2){const got=take(K(es[0]),-es[0].q);const tot=got.reduce((a,x)=>a+x.q,0);const sc=o.op==='cut'&&tot>0?es[1].q/tot:1;put(K(es[1]),got.map(x=>({b:x.b,q:x.q*sc})));alloc.set(o.id,got);continue;}
     for(const e of es){if(e.q>0)put(K(e),[{b:o.batch||'',q:e.q}]);else if(e.q<0)alloc.set(o.id,take(K(e),-e.q,o.batch||''));}}
-  BF.ver=S.opsVer;BF.alloc=alloc;BF.pools=pools;return BF;}
+  return {alloc,pools};}
 function batchTxt(parts){const m=new Map();for(const x of parts||[])m.set(x.b,(m.get(x.b)||0)+x.q);return [...m].filter(([,q])=>q>1e-6).map(([b,q])=>(b||'без партии')+' — '+fmt(q)).join('; ');}
 /* сколько партии b сейчас на складе (для переучёта по партии); ed — исправляемая запись */
 function batchAmt(f,b,ed){const P=batchFlow().pools.get(f.wh+'\u0001'+f.c+'\u0001'+f.n+'\u0001'+(f.s||''))||[];let t=P.filter(x=>x.b===b).reduce((a,x)=>a+x.q,0);
