@@ -148,7 +148,7 @@ service cloud.firestore {
         || (canEdit('returns') && resource.data.get('ret', '') != '');
     }
     match /log/{id} {
-      allow read: if canView('log');
+      allow read: if isOwner();
       allow create: if anyAccess() && request.resource.data.uid == request.auth.uid;
       allow delete: if isOwner();
     }
@@ -190,7 +190,7 @@ service cloud.firestore {
       allow write: if canEdit('plan');
     }
     // метка версии правил: программа проверяет её и подсказывает владельцу, если в Firebase стоят старые правила
-    match /rulesv/v20261208b {
+    match /rulesv/v20261210 {
       allow get: if true;
     }
     match /config/opsv {
