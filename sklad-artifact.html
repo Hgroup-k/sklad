@@ -1089,8 +1089,10 @@ function stockView(K,FW){return {
     $(K+'-f').innerHTML=dateField(K+'-date','На дату',f.date)+selField(K+'-c','Категория',catOptions(true),f.c)+dimFilters(K,f,FW?{noWh:true}:undefined)+
       selField(K+'-by','Колонки',[['wh','по складам'],['st','по состоянию'],['sort','по сорту'],['sb','по С/Б'],['batch','по партиям'],['none','только итог']],f.by)+
       textField(K+'-q','Поиск',f.q)+checkField(K+'-zero','Показывать нулевые',f.zero)+
-      '<label class="fld"><span>&nbsp;</span><button type="button" class="ghost" id="'+K+'-csv">Скачать CSV</button></label>';
+      '<label class="fld"><span>&nbsp;</span><button type="button" class="ghost" id="'+K+'-csv">Скачать CSV</button></label>'+
+      (FW&&tabOk('input')&&!RO('input')?'<label class="fld"><span>&nbsp;</span><button type="button" class="primary" id="'+K+'-inv" title="Посчитать, что лежит на этом складе">📋 Переучёт</button></label>':'');
     bindFilters(K,K+'-f');
+    if($(K+'-inv'))$(K+'-inv').onclick=()=>{S.edit=null;form.op='inv';form.wh=FW;form.q='';form.d=todayStr();go('input');renderForm();};
     $(K+'-csv').onclick=()=>{const t=this.table();const rows=[['Категория','Наименование','Размер','Ед.',...t.cols.map(c=>c||'не указано'),'Итого',...(t.bt?['Партии']:[])]];for(const r of t.rows)rows.push([r.c,r.n,r.s,unit(r.c),...t.cols.map(c=>String(r3(r.v[c]||0)).replace('.',',')),String(r3(r.t)).replace('.',','),...(t.bt?[r.bt||'']:[])]);exportCsv((FW?FW+' — остатки на ':'Остатки на ')+f.date+'.csv',rows);};
   },
   table(){
@@ -2945,7 +2947,7 @@ function matG(m){if(!m)return 'Другое';let g=String(m.g||'').trim();g=MAT_
   return g||'Другое';}
 function matGList(L){const gs=matGroups();return [...new Set([...gs,...(L||matList()).map(matG)])];}
 const MAT_G=MAT_G0;
-const MAT_T={in:'Приход',out:'Расход',move:'Перемещение',make:'Изготовление'};
+const MAT_T={in:'Приход',out:'Расход',move:'Перемещение',make:'Изготовление',inv:'Переучёт'};
 const MT={cfg:null,ops:[],buy:[],sub:false,f:null,ef:null,wh:'',q:'',lowSeen:null};
 function matList(){return (MT.cfg&&MT.cfg.list)||[];}
 function matWhs(){const w=MT.cfg&&MT.cfg.whs;return Array.isArray(w)&&w.length?w:MAT_WH0;}
@@ -2961,7 +2963,7 @@ function subscribeMats(){
 /* остатки: материал → склад → количество */
 function matBal(ops){const b={};const add=(mid,wh,q)=>{if(!mid||!wh)return;const m=b[mid]||(b[mid]={});m[wh]=(m[wh]||0)+q;};
   for(const o of ops||MT.ops){const q=Number(o.q)||0;
-    if(o.type==='in')add(o.mid,o.wh,q);else if(o.type==='out')add(o.mid,o.wh,-q);
+    if(o.type==='in'||o.type==='inv')add(o.mid,o.wh,q);else if(o.type==='out')add(o.mid,o.wh,-q);
     else if(o.type==='move'){add(o.mid,o.wh,-q);add(o.mid,o.to,q);}
     else if(o.type==='make'){add(o.mid,o.wh,q);if(o.src&&o.src.mid)add(o.src.mid,o.wh,-(Number(o.src.q)||0));}}
   return b;}
@@ -3014,11 +3016,11 @@ VIEWS.mops={controls(){subscribeMats();loadPeople().then(()=>{if(S.view==='mops'
   if(!busy&&!ro){const m=matById(f.mid);const ps=tkPeople();if(!f.who)f.who=opytWho();
     const msel=(id,v)=>'<select id="'+id+'"><option value="">— выберите —</option>'+matGList(L).map(g=>{const gl=L.filter(x=>matG(x)===g);return gl.length?'<optgroup label="'+esc(g)+'">'+gl.map(x=>opt(x.id,x.n+(x.u?' ('+x.u+')':''),v)).join('')+'</optgroup>':'';}).join('')+'</select>';
     const b=matBal();const have=f.mid&&f.wh?r2((b[f.mid]||{})[f.wh]||0):null;
-    const showOpyt=m&&m.test&&(f.type==='in'||f.type==='make');
-    $('mops-form').innerHTML='<div class="panel" style="margin-bottom:14px"><div class="chips ops" style="margin-bottom:12px">'+Object.entries(MAT_T).map(([k,l])=>'<button type="button" class="chip" data-mo-t="'+k+'" aria-pressed="'+(f.type===k)+'">'+l+'</button>').join('')+'</div>'+
+    const showOpyt=m&&m.test&&(f.type==='in'||f.type==='make');const mi=f.type==='inv'&&f.mid&&f.wh?minvGroup(f.mid,f.wh,f.d||todayStr()):null;
+    $('mops-form').innerHTML=minvBar(f)+'<div class="panel" style="margin-bottom:14px"><div class="chips ops" style="margin-bottom:12px">'+Object.entries(MAT_T).map(([k,l])=>'<button type="button" class="chip" data-mo-t="'+k+'" aria-pressed="'+(f.type===k)+'">'+l+'</button>').join('')+'</div>'+
       '<div class="filters">'+
       '<label class="fld"><span>'+(f.type==='make'?'Что получили':'Материал')+' <button type="button" class="link" data-scan-mat>📷</button></span>'+msel('mo-mid',f.mid)+'</label>'+
-      '<label class="fld"><span>Количество'+(m&&m.u?', '+esc(m.u):'')+'</span><input type="text" inputmode="decimal" id="mo-q" value="'+esc(f.q)+'" style="max-width:130px"></label>'+
+      '<label class="fld"><span>'+(f.type==='inv'?'Сколько посчитали':'Количество')+(m&&m.u?', '+esc(m.u):'')+'</span><input type="text" inputmode="decimal" id="mo-q" value="'+esc(f.q)+'" style="max-width:130px"></label>'+
       '<label class="fld"><span>'+(f.type==='move'?'Откуда':'Склад')+'</span><select id="mo-wh">'+whs.map(w=>opt(w,w,f.wh)).join('')+'</select></label>'+
       (f.type==='move'?'<label class="fld"><span>Куда</span><select id="mo-to"><option value="">—</option>'+whs.filter(w=>w!==f.wh).map(w=>opt(w,w,f.to)).join('')+'</select></label>':'')+
       (f.type==='make'?'<label class="fld"><span>Из чего сделали</span>'+msel('mo-smid',f.smid)+'</label><label class="fld"><span>Сколько ушло'+(matById(f.smid)&&matById(f.smid).u?', '+esc(matById(f.smid).u):'')+'</span><input type="text" inputmode="decimal" id="mo-sq" value="'+esc(f.sq)+'" style="max-width:130px"></label>':'')+
@@ -3028,23 +3030,57 @@ VIEWS.mops={controls(){subscribeMats();loadPeople().then(()=>{if(S.view==='mops'
       (f.type==='in'?'<label class="fld"><span>Накладная № <i class="opt">необязательно</i></span><input type="text" id="mo-inv" value="'+esc(f.inv||'')+'" style="max-width:150px"></label>':'')+
       '<label class="fld" style="flex:1;min-width:180px"><span>'+(f.type==='in'?'Поставщик, примечание':'Примечание')+'</span><input type="text" id="mo-note" value="'+esc(f.note)+'" placeholder="'+(f.type==='in'?'поставщик…':'')+'"></label></div>'+
       (have!=null&&f.type!=='in'?'<p class="muted" style="margin:0 0 8px">Сейчас на «'+esc(f.wh)+'»: '+fmt(have)+' '+esc((m&&m.u)||'')+'</p>':'')+
+      (mi?'<p style="margin:0 0 8px">'+(mi.all.length?'<b>'+(mi.ses?'В этом переучёте':'Сегодня')+' это уже посчитали: '+fmt(mi.sum)+' '+esc((m&&m.u)||'')+' (записей: '+mi.all.length+').</b> Эта запись <b>прибавит</b> ещё.':'<b>Впишите, сколько посчитали.</b> Старый остаток заменится посчитанным'+(mi.ses?', следующие строки этого материала на этом складе прибавятся':'')+'.')+'</p>':'')+
       (showOpyt?'<div class="panel" style="background:var(--surface2,rgba(127,127,127,.08));margin:6px 0 10px;padding:10px 12px"><label class="check"><input type="checkbox" id="mo-opyt"'+(f.opyt?' checked':'')+'> 🧪 Поставить задачу «Сделать опыты»</label>'+(f.opyt?'<label class="fld" style="margin-top:6px"><span>Кому</span><select id="mo-who">'+ps.concat(f.who&&!ps.some(p=>p.v===f.who)?[{v:f.who,n:String(f.who).replace(/^n:/,'')}]:[]).map(p=>opt(p.v,p.n,f.who)).join('')+'</select></label>':'')+'</div>':'')+
       (L.length?'':'<p class="muted">Сначала добавьте материалы в разделе «Остатки» материалов (кнопка «＋ Материал»).</p>')+
       '<p class="err" id="mo-err" hidden></p><div class="actions"><button type="button" class="primary" data-mo-save>Записать</button>'+
       (MT.lastIn&&qcOkIn()&&MT.ops.some(o=>o.id===MT.lastIn)?'<button type="button" class="ghost" data-qc-in="'+esc(MT.lastIn)+'">📋 Заполнить форму качества на этот приход</button>':'')+'</div></div>';}
-  else if(ro)$('mops-form').innerHTML='';
+  else if(ro)$('mops-form').innerHTML=minvBar(f,true);
   const J=[...MT.ops].sort((a,b)=>String(b.d+b.at).localeCompare(String(a.d+a.at))).slice(0,300);
   const nm=id=>{const m=matById(id);return m?m.n:'(удалён)';};const un=id=>(matById(id)||{}).u||'';
   $('mops-j').innerHTML=J.length?'<div class="panel"><h3 style="margin-bottom:8px">Журнал материалов</h3><div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Что</th><th>Материал</th><th class="num">Кол-во</th><th>Склад</th><th>Кто, примечание</th><th></th></tr></thead><tbody>'+
-    J.map(o=>'<tr><td>'+fmtDate(o.d)+'</td><td>'+esc(MAT_T[o.type]||o.type)+'</td><td>'+esc(nm(o.mid))+(o.type==='make'&&o.src?'<br><small class="muted">из: '+esc(nm(o.src.mid))+' − '+fmt(o.src.q)+' '+esc(un(o.src.mid))+'</small>':'')+'</td><td class="num'+(o.type==='out'?' neg':'')+'">'+(o.type==='out'?'−':'')+fmt(o.q)+' <span class="muted">'+esc(un(o.mid))+'</span></td><td>'+esc(o.wh||'')+(o.type==='move'?' → '+esc(o.to||''):'')+'</td><td>'+esc(o.name||S.names[o.by]||'')+(o.party?'<br><small>партия '+esc(o.party)+'</small>':'')+(o.note?'<br><small class="muted">'+esc(o.note)+'</small>':'')+'</td><td style="white-space:nowrap">'+(o.type==='in'&&qcOkIn()?'<button type="button" class="link" data-qc-in="'+esc(o.id)+'" title="Форма качества на этот приход">📋</button> ':'')+(ro?'':'<button type="button" class="link" data-mo-del="'+esc(o.id)+'" title="Удалить запись">✕</button>')+'</td></tr>').join('')+'</tbody></table></div></div>':
+    J.map(o=>'<tr><td>'+fmtDate(o.d)+'</td><td>'+esc(MAT_T[o.type]||o.type)+'</td><td>'+esc(nm(o.mid))+(o.type==='make'&&o.src?'<br><small class="muted">из: '+esc(nm(o.src.mid))+' − '+fmt(o.src.q)+' '+esc(un(o.src.mid))+'</small>':'')+'</td><td class="num'+(o.type==='out'||(o.type==='inv'&&o.q<0)?' neg':'')+'">'+(o.type==='out'?'−':o.type==='inv'&&o.q>=0?'+':'')+fmt(o.q)+' <span class="muted">'+esc(un(o.mid))+'</span>'+(o.type==='inv'&&o.cnt!=null?'<br><small class="muted">'+(o.add?'ещё '+fmt(o.cnt):'посчитали '+fmt(o.cnt)+', было '+fmt(o.was||0))+'</small>':'')+'</td><td>'+esc(o.wh||'')+(o.type==='move'?' → '+esc(o.to||''):'')+'</td><td>'+esc(o.name||S.names[o.by]||'')+(o.party?'<br><small>партия '+esc(o.party)+'</small>':'')+(o.note?'<br><small class="muted">'+esc(o.note)+'</small>':'')+'</td><td style="white-space:nowrap">'+(o.type==='in'&&qcOkIn()?'<button type="button" class="link" data-qc-in="'+esc(o.id)+'" title="Форма качества на этот приход">📋</button> ':'')+(ro?'':'<button type="button" class="link" data-mo-del="'+esc(o.id)+'" title="Удалить запись">✕</button>')+'</td></tr>').join('')+'</tbody></table></div></div>':
     '<div class="panel empty">'+(MT.loaded?'Записей пока нет.':'Загружаем…')+'</div>';
 }};
+/* ===== Переучёт материалов: сеанс «Начать / Закончить» хранится в config/mats.inv {cur:{d0,at,by,after}, hist:[...]} ===== */
+function minvCfg(){return (MT.cfg&&MT.cfg.inv)||{};}
+function minvCur(){return minvCfg().cur||null;}
+function minvSes(d){const cur=minvCur();if(cur&&d>=cur.d0)return cur;const h=minvCfg().hist||[];for(let i=h.length-1;i>=0;i--)if(d>=h[i].d0&&d<=h[i].d1)return h[i];return null;}
+function minvIn(o,c){return !!c&&o.d>=c.d0&&(!c.d1||o.d<=c.d1)&&(!c.after||String(o.at||'')>c.after);}
+function minvGroup(mid,wh,d){const ses=minvSes(d);const all=MT.ops.filter(o=>o.type==='inv'&&o.mid===mid&&o.wh===wh&&(ses?minvIn(o,ses):o.d===d));return {ses:!!ses,all,sum:r2(all.reduce((a,o)=>a+(Number(o.cnt)||0),0))};}
+function minvMissing(){const c=minvCur();if(!c)return [];const mem=MT.ops.filter(o=>o.type==='inv'&&minvIn(o,c));const whs=new Set(mem.map(o=>o.wh));const done=new Set(mem.map(o=>o.mid+'|'+o.wh));const b=matBal();const out=[];
+  for(const m of matList())for(const w of whs){const q=r2((b[m.id]||{})[w]||0);if(q>1e-6&&!done.has(m.id+'|'+w))out.push({m,w,q});}return out;}
+function minvBar(f,ro){const c=minvCur();if(!c&&(ro||f.type!=='inv'))return '';ro=ro||RO('mops');const le=(minvCfg().hist||[]).slice(-1)[0];
+  if(!c){const d0=MT.invD0||todayStr();return '<div class="invbar off" data-nofill><b>Переучёт материалов идёт несколько часов или дней?</b> Нажмите «Начать переучёт»: тогда все строки одного материала на одном складе складываются, а старый остаток заменяется тем, что посчитали. В конце нажмите «Закончить переучёт».<div class="row"><button type="button" class="primary" data-minv-start>▶ Начать переучёт</button><span>с даты</span><input type="date" id="minv-d0" value="'+esc(d0)+'" max="'+todayStr()+'"></div></div>';}
+  const n=MT.ops.filter(o=>o.type==='inv'&&minvIn(o,c)).length;
+  let h='<div class="invbar" data-nofill><b>🟢 Идёт переучёт материалов</b> с '+(ro?'<b>'+esc(fmtDate(c.d0))+'</b>':'<input type="date" id="minv-d0c" value="'+esc(c.d0)+'" max="'+todayStr()+'">')+' (записей: '+n+'). Строки одного материала на одном складе складываются: первая заменяет старый остаток, следующие прибавляются.';
+  if(MT.invUi==='end'){const miss=minvMissing();
+    h+='<div class="warnbox"><b>Закончить переучёт?</b> '+(miss.length?'Эти материалы есть на складах переучёта, но их не посчитали. Они <b>останутся как есть</b>. Если их на самом деле нет — запишите по ним переучёт «0» до завершения.<ul>'+miss.slice(0,200).map(x=>'<li>'+esc(x.w)+': '+esc(x.m.n)+' — '+fmt(x.q)+' '+esc(x.m.u||'')+'</li>').join('')+'</ul>':'Все материалы на складах переучёта посчитаны.')
+      +'<div class="row"><span>Дата конца переучёта</span><input type="date" id="minv-d1" value="'+esc(MT.invD1||todayStr())+'" min="'+esc(c.d0)+'" max="'+todayStr()+'"></div>'
+      +'<div class="row"><button type="button" class="primary" data-minv-end2>■ Да, закончить переучёт</button><button type="button" class="ghost" data-minv-back>Ещё не закончили</button></div></div>';}
+  else if(!ro)h+='<div class="row"><button type="button" class="ghost" data-minv-end>■ Закончить переучёт</button></div>';
+  return h+'</div>';}
+async function minvSave(inv){try{await matSaveCfg({inv});VIEWS.mops.update();return true;}catch(e){toast(dbErr(e));return false;}}
+function minvDate(t){const v=t.value;t.blur();if(t.id==='minv-d0'){MT.invD0=v;VIEWS.mops.update();}else if(t.id==='minv-d1')MT.invD1=v;
+  else if(t.id==='minv-d0c'&&!RO('mops')){const c=minvCur();if(!c||!v||v>todayStr()){VIEWS.mops.update();return;}const cfg=minvCfg();const le=(cfg.hist||[]).slice(-1)[0];const nc={...c,d0:v};delete nc.after;if(le&&le.end&&v<=le.d1)nc.after=le.end;minvSave({...cfg,cur:nc}).then(ok=>{if(ok)toast('Начало переучёта: '+fmtDate(v));});}}
+async function minvClick(t){const b=t.closest('[data-minv-start],[data-minv-end],[data-minv-end2],[data-minv-back]');if(!b)return false;if(RO('mops'))return true;const cfg=minvCfg();const hist=(cfg.hist||[]).slice();
+  if(b.hasAttribute('data-minv-start')){const d0=($('minv-d0')&&$('minv-d0').value)||todayStr();if(d0>todayStr()){toast('Дата не может быть в будущем');return true;}const le=hist.slice(-1)[0];const cur={d0,at:new Date().toISOString(),by:S.me||''};if(le&&le.end&&d0<=le.d1)cur.after=le.end;
+    if(await minvSave({...cfg,cur,hist})){MT.invD0='';toast('Переучёт материалов начат с '+fmtDate(d0));}}
+  else if(b.hasAttribute('data-minv-end')){MT.invUi='end';VIEWS.mops.update();}
+  else if(b.hasAttribute('data-minv-back')){MT.invUi='';VIEWS.mops.update();}
+  else if(b.hasAttribute('data-minv-end2')){const c=minvCur();if(!c)return true;const d1=($('minv-d1')&&$('minv-d1').value)||todayStr();if(d1<c.d0||d1>todayStr()){toast('Дата конца должна быть не раньше начала и не позже сегодня');return true;}
+    hist.push({d0:c.d0,d1,at:c.at,by:c.by||'',end:new Date().toISOString(),endBy:S.me||'',n:MT.ops.filter(o=>o.type==='inv'&&minvIn(o,{...c,d1})).length});
+    MT.invUi='';if(await minvSave({...cfg,cur:null,hist:hist.slice(-50)})){MT.invD1='';toast('Переучёт материалов закончен');}}
+  return true;}
 async function mopsSave(){const f=mopsForm();const er=$('mo-err');const fail=t=>{er.textContent=t;er.hidden=false;};
-  const m=matById(f.mid);if(!m)return fail('Выберите материал.');const q=parseQ(f.q);if(!(q>0))return fail('Впишите количество.');
+  const m=matById(f.mid);if(!m)return fail('Выберите материал.');const q=parseQ(f.q);
+  if(f.type==='inv'){if(!(q>=0)||String(f.q).trim()==='')return fail('Впишите, сколько посчитали (можно 0).');}else if(!(q>0))return fail('Впишите количество.');
   if(!f.wh)return fail('Выберите склад.');if(f.type==='move'&&(!f.to||f.to===f.wh))return fail('Выберите, куда переместить.');
   let src=null;if(f.type==='make'){const sm=matById(f.smid);const sq=parseQ(f.sq);if(!sm)return fail('Выберите, из чего сделали.');if(!(sq>0))return fail('Впишите, сколько ушло.');if(sm.id===m.id)return fail('Материал и сырьё должны быть разными.');src={mid:sm.id,q:r2(sq)};}
   const b0=matBal();const was=new Set(matLow(b0).map(x=>x.id));
   const x={d:f.d||todayStr(),type:f.type,mid:m.id,q:r2(q),wh:f.wh,...(f.type==='move'?{to:f.to}:{}),...(src?{src}:{}),...(f.type==='make'&&(f.party||'').trim()?{party:f.party.trim()}:{}),...(f.type==='in'&&parseQ(f.price||'')>0?{price:r2(parseQ(f.price))}:{}),...(f.type==='in'&&(f.inv||'').trim()?{inv:f.inv.trim()}:{}),note:(f.note||'').trim(),by:S.me||'',name:myName(),at:new Date().toISOString()};
+  /* переучёт: пишется разница; строки одного материала на одном складе в переучёте (или за день) складываются */
+  if(f.type==='inv'){const G=minvGroup(m.id,f.wh,x.d);x.cnt=x.q;if(G.all.length){x.was=G.sum;x.add=1;}else{const ids=new Set(G.all.map(o=>o.id));const was=r2(MT.ops.filter(o=>!ids.has(o.id)&&String(o.d)<=x.d).reduce((a,o)=>a+((matBal([o])[m.id]||{})[f.wh]||0),0));x.was=was;x.q=r2(x.q-was);}}
   try{const r=await db.collection('matops').add(x);if(f.type==='in')MT.lastIn=r.id;}catch(e){return fail(dbErr(e));}
   /* цена прихода становится ценой материала (для себестоимости) */
   if(x.price&&x.price!==m.price){try{await matSaveCfg({list:matList().map(z=>z.id===m.id?{...z,price:x.price}:z)});}catch(e){}}
@@ -3053,7 +3089,7 @@ async function mopsSave(){const f=mopsForm();const er=$('mo-err');const fail=t=>
   /* стало меньше минимума — сигнал в «Закупки» */
   const b1=matBal([...MT.ops,x]);const now=matLow(b1).filter(z=>!was.has(z.id));
   if(now.length){buySyncSoon();toast('⚠️ Пора закупить: '+now.map(z=>z.n).join(', '));pushSend({kind:'buy',title:'⚠️ Пора закупить',body:now.map(z=>z.n+' (осталось '+fmt(matTotal(b1,z.id))+' '+(z.u||'')+')').join(', ')});}
-  else toast('Записано');
+  else toast(f.type==='inv'?'Переучёт: '+m.n+' — теперь '+fmt(x.add?r2(x.was+x.cnt):x.cnt)+' '+(m.u||''):'Записано');
   if(m.test&&(f.type==='in'||f.type==='make')&&f.opyt){try{await opytTask(m,x,f.who);}catch(e){toast('Записано, но задачу поставить не удалось: '+dbErr(e));}}
   MT.f={...f,q:'',sq:'',note:'',party:'',price:'',inv:'',opyt:true};VIEWS.mops.update();}
 async function opytTask(m,x,who){
@@ -3114,6 +3150,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(t.closest('[data-mf-del]')){const id=MT.ef.id;const used=MT.ops.some(o=>o.mid===id||(o.src&&o.src.mid===id));
     if(!sure(used?'По этому материалу есть записи в журнале. Удалить его из списка? Записи останутся в журнале.':'Удалить материал из списка?'))return;
     try{await matSaveCfg({list:matList().filter(m=>m.id!==id)});MT.ef=null;VIEWS.mstock.update();}catch(x){toast(dbErr(x));}return;}
+  if(await minvClick(t))return;
   if((b=t.closest('[data-mo-t]'))){mopsForm().type=b.dataset.moT;VIEWS.mops.update();return;}
   if(t.closest('[data-mo-save]')){await mopsSave();return;}
   if((b=t.closest('[data-mo-del]'))){const o=MT.ops.find(z=>z.id===b.dataset.moDel);if(!o||!sure('Удалить запись «'+(MAT_T[o.type]||'')+' '+((matById(o.mid)||{}).n||'')+' '+fmt(o.q)+'»?'))return;try{await db.doc('matops/'+o.id).delete();toast('Запись удалена');}catch(x){toast(dbErr(x));}return;}
@@ -3137,7 +3174,7 @@ document.addEventListener('input',e=>{const t=e.target;
   const k={'mo-mid':'mid','mo-q':'q','mo-wh':'wh','mo-to':'to','mo-smid':'smid','mo-sq':'sq','mo-d':'d','mo-note':'note','mo-who':'who','mo-party':'party','mo-price':'price','mo-inv':'inv'}[t.id];
   if(k){const f=mopsForm();f[k]=t.value;if(t.tagName==='SELECT'){t.blur();VIEWS.mops.update();}}
   if(t.id==='mo-opyt'){mopsForm().opyt=t.checked;t.blur();VIEWS.mops.update();}});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='mt-wh'){MT.wh=t.value;t.blur();VIEWS.mstock.update();}
+document.addEventListener('change',e=>{const t=e.target;if(/^minv-d/.test(t.id||'')){minvDate(t);return;}if(t.id==='mt-wh'){MT.wh=t.value;t.blur();VIEWS.mstock.update();}
   if(t.id==='mo-opyt'){mopsForm().opyt=t.checked;t.blur();VIEWS.mops.update();}
   if(t.tagName==='SELECT'&&/^mo-/.test(t.id||'')){const k={'mo-mid':'mid','mo-wh':'wh','mo-to':'to','mo-smid':'smid','mo-who':'who'}[t.id];if(k){mopsForm()[k]=t.value;t.blur();VIEWS.mops.update();}}});
 
