@@ -588,7 +588,7 @@ const TABS=[['home','Главная','home'],['help','Инструкция','hom
   ['sorders','Заказы','store'],['input','Ввод и перемещения','store'],['journal','Журнал','store'],['stock','Остатки','store'],['labels','Этикетки','store'],['plan','План','store'],['mstock','Остатки','mat'],['mops','Приход и расход','mat'],['buy','Закупки','mat'],['qc','Формы качества','qc'],['catalog','Справочник','ref'],['log','Журнал изменений','ref'],['reps','Все за месяц','rep'],['sbrep','С/Б за месяц','rep'],['period','Склад за период','rep'],['mrep','Офис за месяц','rep'],['mrep11','Пр.11 за месяц','rep'],['mrep9','Пр.9 за месяц','rep'],['mrepS','Склад за месяц','rep'],['mrepM','Материалы за месяц','rep'],['report','Сводка склада','rep'],['sizes','По размерам','rep'],['months','По месяцам','rep'],['chat','Сообщения','chat']];
 const TGROUPS=[['home','Главная'],['chat','Сообщения'],['tasks','Задачи'],['office','Офис'],['p11','Производство 11'],['p9','Производство 9'],['store','Склад'],['mat','Материалы'],['qc','Качество'],['rep','Отчёты'],['ref','Справочник']];
 const REPORT_TABS=new Set(['sbrep','mrep','mrep11','mrep9','mrepS','mrepM','reps','log','report','dry11','dry9','stock','wh11','wh9','period','sizes','months']);
-window.SKLAD_TABS=TABS.filter(t=>t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
+window.SKLAD_TABS=TABS.filter(t=>t[0]!=='log'&&t[0]!=='chat'&&t[0]!=='home'&&t[0]!=='help'&&t[0]!=='tasks').map(([k,l,g])=>({k,l,g:(TGROUPS.find(x=>x[0]===g)||[])[1]||'',ed:!REPORT_TABS.has(k)}));
 /* общие чаты: «Редактирует» = пишет, «Просмотр» = только читает, «Нет доступа» = не состоит */
 window.SKLAD_TABS.unshift({k:'tasks',l:'Задачи всех сотрудников',g:'Администратор (особые права)',ed:true},{k:'chatmod',l:'Удалять и менять сообщения без следов',g:'Администратор (особые права)',ed:true},{k:'kick',l:'Выкидывать из программы (выход на всех устройствах)',g:'Администратор (особые права)',ed:true},{k:'backup',l:'Резервная копия: сохранять вручную',g:'Администратор (особые права)',ed:true},{k:'chatall',l:'Общий чат',g:'Сообщения',ed:true,chat:true},{k:'chatord',l:'Чат «Заказы»',g:'Сообщения',ed:true,chat:true},{k:'chattask',l:'Чат «Задачи»',g:'Сообщения',ed:true,chat:true});
 
@@ -635,7 +635,8 @@ const TABKEYS=TABS.map(t=>t[0]);
 function RO(sec){return S.readOnly||(!S.can.full&&!S.can[sec]);}
 /* старые права по разделам (stock = все складские вкладки) переводятся в права по вкладкам */
 const OLD_SEC={input:'stock',journal:'stock',stock:'stock',period:'stock',sizes:'stock',months:'stock',orders:'orders',returns:'returns',plan:'plan',catalog:'catalog'};
-function tabOk(k){return k==='chat'||k==='home'||k==='help'||k==='tasks'||S.see[k]!==false;}
+function tabOk(k){if(k==='log')return S.isOwner===true||window.SKLAD_ROLE==='owner';/* журнал изменений — только владелец */
+  return k==='chat'||k==='home'||k==='help'||k==='tasks'||S.see[k]!==false;}
 function opsReadable(){return TABKEYS.some(k=>k!=='catalog'&&k!=='chat'&&k!=='home'&&S.see[k]!==false);}
 /* ---------- catalog accessors ---------- */
 function cats(){return S.catalog?(S.catalog.order||Object.keys(S.catalog.cats||{})):[];}
@@ -5415,7 +5416,7 @@ async function init(){
   {const st=document.createElement('style');st.textContent='@media print{'+PRINT_CSS.replace('@page{size:A6 landscape;margin:4mm 5mm}','')+'}@page{size:A6 landscape;margin:4mm 5mm}';document.body.appendChild(st);}
   const h=location.hash.slice(1);
   if(h.indexOf('chat:')===0){window.__openChat=h.slice(5);go('chat');}
-  else{const r=routeParse(h);const ok=TABS.some(t=>t[0]===r.v);
+  else{const r=routeParse(h);const ok=TABS.some(t=>t[0]===r.v);S.wantV=r.v;
     if(ok&&r.id){if(r.v==='orders')OV.pend=r.id;else if(r.v==='returns')RV.pend=r.id;else if(r.v==='clients')CL.sel=r.id;else if(r.v==='chat')window.__openChat=r.id;}
     go(ok?r.v:'home');}
   renderForm();
@@ -5440,7 +5441,11 @@ async function init(){
           S.can[k]=l==='edit'&&k in SECS;S.see[k]=l==='edit'||l==='view';}
         S.readOnly=!Object.keys(SECS).some(k=>S.can[k]);
         buildTabs();go(S.view);renderForm();
-      }}catch(e){S.readOnly=true;renderForm();}
+      }
+      /* владелец: вкладка «Журнал изменений» появляется, когда известно, что это владелец (и после обновления страницы на ней) */
+      if(S.isOwner){buildTabs();if(S.wantV==='log'&&S.view!=='log')go('log');else if(S.view==='log')VIEWS.log.controls();}
+      S.wantV='';
+      }catch(e){S.readOnly=true;renderForm();}
   }else{S.readOnly=true;renderForm();}
   setupDesktop();
   if(S.isOwner)setTimeout(rulesCheck,4000);
@@ -5451,7 +5456,7 @@ async function init(){
 }
 
 /* --- проверка, что в Firebase вставлены свежие правила базы (только для владельца) --- */
-const RULES_V='v20261208b';const RULES_TEXT='__RULES_TEXT__';
+const RULES_V='v20261210';const RULES_TEXT='__RULES_TEXT__';
 async function rulesCheck(){if(!rawdb||RULES_TEXT==='__RULES'+'_TEXT__')return;
   try{await rawdb.doc('rulesv/'+RULES_V).get();const b=document.getElementById('rulesbar');if(b)b.remove();}
   catch(e){if(!/permission/i.test(String(e&&e.code||e&&e.message||'')))return;
@@ -5593,7 +5598,7 @@ VIEWS.log={controls(){subscribeLog();},update(){const el=$('log-b');if(!el)retur
   const q=LG.q.trim().toLowerCase();const names=[...new Set(LG.list.map(x=>x.name||'?'))].sort();
   const L=LG.list.filter(x=>(!LG.who||(x.name||'?')===LG.who)&&(!LG.kind||String(x.path).split('/')[0]===LG.kind)&&(!q||(x.what+' '+(x.ch||[]).map(c=>c.o+' '+c.n).join(' ')).toLowerCase().includes(q)));
   const ic={add:'➕ добавил(а)',update:'✏️ изменил(а)',delete:'🗑 удалил(а)'};
-  let h='<div class="panel"><div class="panel-head"><h2>Журнал изменений</h2></div><p class="muted" style="margin:0 0 10px;font-size:13px">Кто, что и когда добавил, изменил или удалил. Хранится полгода. Последние '+LG.lim+' записей.</p>'+
+  let h='<div class="panel"><div class="panel-head"><h2>Журнал изменений</h2></div><p class="muted" style="margin:0 0 10px;font-size:13px">Кто, что и когда добавил, изменил или удалил. Видите только вы (владелец). Хранится полгода. Последние '+LG.lim+' записей.</p>'+
     '<div class="filters"><label class="fld"><span>Кто</span><select id="lg-who" data-noman><option value="">Все</option>'+names.map(n=>opt(n,n,LG.who)).join('')+'</select></label><label class="fld"><span>Что</span><select id="lg-kind" data-noman>'+LOG_KIND.map(k=>opt(k[0],k[1],LG.kind)).join('')+'</select></label><label class="fld" style="flex:1;min-width:180px"><span>Поиск</span><input type="text" id="lg-q" value="'+esc(LG.q)+'" placeholder="номер заказа, клиент, материал…"></label></div>'+
     (LG.err?'<p class="err">'+esc(LG.err)+(/прав/.test(LG.err)?' Нужно вставить новые правила в Firebase.':'')+'</p>':'')+
     (L.length?'<div class="lg-list">'+L.map(x=>'<div class="lg-row"><div class="lg-top"><span class="muted">'+esc(fmtStamp(x.at))+'</span> <b>'+esc(x.name||'?')+'</b> '+(ic[x.act]||x.act)+' <span>'+esc(x.what||'')+'</span></div>'+
