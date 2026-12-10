@@ -653,7 +653,7 @@ function namesFor(c,extra){const list=[...cat(c).names];if(extra)for(const n of 
 function effects(o){
   const base={c:o.c,n:o.n,s:o.s||'',sort:o.sort||'',sb:o.sb||''};
   const q=Number(o.q)||0;
-  if(o.op==='cut')return [{...base,s:o.s0||'холст',wh:o.wh||'',st:'',q:-(Number(o.qin)||0),g:'out'},{...base,wh:o.to||'',st:'',q:q,g:'in'}];
+  if(o.op==='cut')return [{...base,s:o.s0||'холст',wh:o.wh||'',st:o.st0||'',sort:o.sort0!=null?o.sort0:base.sort,sb:o.sb0!=null?o.sb0:base.sb,q:-(Number(o.qin)||0),g:'out'},{...base,wh:o.to||'',st:'',q:q,g:'in'}];
   if(o.op==='move')return [{...base,wh:o.wh||'',st:o.st||'',q:-q,g:'out'},{...base,wh:o.to||o.wh||'',st:(o.tost||o.st||''),q:q,g:'in'}];
   const d=OPM[o.op];if(!d)return [];
   return [{...base,wh:o.wh||'',st:o.st||'',q:d.sign*q,g:d.g}];
@@ -2416,9 +2416,11 @@ function workers(k){const g=(TABS.find(t=>t[0]===k)||[])[2];const l=S.lists&&S.l
 function whoField(k,f){const ws=workers(k);return '<div class="fld"><span>Кто делал</span>'+(ws.length?'<div class="chips" data-who="'+k+'-who">'+ws.map(w=>'<button type="button" class="chip" data-v="'+esc(w)+'" aria-pressed="'+(w===f.who)+'">'+esc(w)+'</button>').join('')+'</div>':'')+'<input type="text" id="'+k+'-who" list="p-who-list" placeholder="'+(ws.length?'или впишите вручную':'впишите имя')+'" value="'+esc(f.who||'')+'" style="max-width:320px"></div>';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-who] .chip');if(!b)return;const box=b.parentElement;const i=$(box.dataset.who);if(!i)return;i.value=b.dataset.v;box.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));i.dispatchEvent(new Event('input',{bubbles:true}));});
 function whoList(){const s=new Set();for(const o of allOps())if(o.who)s.add(o.who);return '<datalist id="p-who-list">'+[...s].map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>';}
+/* ключ выбранной строки; r.wh есть только у холстов не с «Пр.11 · холсты» (резка с любого склада) */
+const pkey=r=>r.c+'|'+r.n+'|'+r.s+(r.wh!=null?'|'+r.wh+'|'+(r.sort||'')+'|'+(r.st||'')+'|'+(r.sb||''):'');
 function pickRows(k,rows,sel,label,qfn){
   if(!rows.length)return '<p class="muted" style="margin:0">'+esc(label)+'</p>';
-  return '<div class="chips names" data-ppick="'+k+'">'+rows.map(r=>{const key=r.c+'|'+r.n+'|'+r.s;return '<button type="button" class="chip" data-v="'+esc(key)+'" aria-pressed="'+(key===sel)+'">'+esc(r.n)+(r.s&&r.s!=='холст'?' · '+esc(r.s):'')+' <span class="opt">'+qfn(r)+'</span></button>';}).join('')+'</div>';
+  return '<div class="chips names" data-ppick="'+k+'">'+rows.map(r=>{const key=pkey(r);return '<button type="button" class="chip" data-v="'+esc(key)+'" aria-pressed="'+(key===sel)+'">'+esc(r.n)+(r.s&&r.s!=='холст'?' · '+esc(r.s):'')+(r.sort?' · '+esc(r.sort)+' сорт':'')+(r.st?' · '+esc(r.st):'')+(r.wh&&r.wh!==W11.can?' <span class="muted">· '+esc(r.wh)+'</span>':'')+' <span class="opt">'+qfn(r)+'</span></button>';}).join('')+'</div>';
 }
 function recentOps(filter,n){return allOps().filter(filter).sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,n||12);}
 function recentTable(list,cols,k){
@@ -2458,7 +2460,9 @@ function recFill(k,f,o,grp){f.d=o.d;f.who=o.who||'';const side=grp.find(x=>x!==o
   if(k==='grease11'){f.form=o.n;f.pos=o.s||NOPOS;f.pcs=numV(o.pcs||o.q);}
   else if(k==='cast11'||k==='cast9'){f.c=o.c;f.n=o.n;f.pcs=numV(o.pcs);f.fp=o.form?o.form+'|'+(o.pos||NOPOS):'';f.batch=o.batch||'';}
   else if(k==='grout'){f.c=o.c;f.n=o.n;f.s=o.s||'';f.q=numV(o.q);}
-  else if(k==='cut11'){f.sel=o.c+'|'+o.n+'|'+(o.s0||'холст');f.sz=o.s;f.good=numV(o.q);f.brak=numV(o.brak||0);}
+  else if(k==='cut11'){const src=o.src==='brak';f.mode=o.recut?'recut':'';f.src=src?'brak':'';f.sz=o.s;f.good=numV(o.q);
+    f.sel=pkey(src?{c:o.c,n:o.n,s:'брак'}:{c:o.c,n:o.n,s:o.s0||'холст',wh:o.wh||W11.can,sort:o.sort0!=null?o.sort0:(o.sort||''),st:o.st0||'',sb:o.sb0!=null?o.sb0:(o.sb||'')});
+    if(o.recut){f.take=numV(src?o.btake:o.qin);f.to=o.to||'';f.osort=o.sort||'';}else f.brak=numV(o.brak||0);}
   else if(k==='demold11'){f.sel=o.c+'|'+o.n+'|'+o.s;f.pcs=numV(o.pcs||canv(o.q));}
   else{f.sel=o.c+'|'+o.n+'|'+o.s;f.q=numV(o.q);if(k!=='pack11')f.brak=scr?numV(scr.q):'';
     if(k==='pack11'||k==='pack9'){f.to=side?side.to:'';f.vd=side&&side.vd?'1':'';}}}
@@ -2516,13 +2520,14 @@ function stepView(k,cfg){
     update(){
       const f=pf(k);const ro=RO(k);const el=$(k+'-b');
       if(document.activeElement&&el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
-      const rows=balIn(cfg.from,cfg.filter);
-      const cur=rows.find(r=>r.c+'|'+r.n+'|'+r.s===f.sel);
+      const rows=cfg.rows?cfg.rows():balIn(cfg.from,cfg.filter);
+      const cur=rows.find(r=>pkey(r)===f.sel);
       let h='<div class="input-grid"><div class="panel"><div class="panel-head"><h2>'+esc(cfg.title)+'</h2>'+qcBtn(k)+'</div><p class="muted" style="margin:0 0 12px;font-size:13px">'+cfg.hint+'</p>';
       if(ro)h+='<p class="muted">Только просмотр.</p>';
       else{
-        h+='<form id="'+k+'-f" class="oform" novalidate autocomplete="off">'+fixBar(k)+fld(cfg.pickLabel,pickRows(k,rows,f.sel,cfg.empty,cfg.qfn));
-        if(cur){if(cfg.all){const av=cfg.all.v(cur);if(av>0)h+='<p style="margin:0 0 8px"><button type="button" class="ghost" style="padding:5px 12px;font-size:14px" data-fillall="'+esc(cfg.all.id)+'" data-v="'+esc(String(av).replace('.',','))+'">'+esc(cfg.all.label||'Всё')+': '+esc(fmt(av))+'</button></p>';}h+=cfg.fields(f,cur);}
+        h+='<form id="'+k+'-f" class="oform" novalidate autocomplete="off">'+fixBar(k)+(cfg.top?cfg.top(f):'')+fld(typeof cfg.pickLabel==='function'?cfg.pickLabel(f):cfg.pickLabel,pickRows(k,rows,f.sel,typeof cfg.empty==='function'?cfg.empty(f):cfg.empty,cfg.qfn));
+        const all=typeof cfg.all==='function'?cfg.all(f,cur):cfg.all;
+        if(cur){if(all){const av=all.v(cur);if(av>0)h+='<p style="margin:0 0 8px"><button type="button" class="ghost" style="padding:5px 12px;font-size:14px" data-fillall="'+esc(all.id)+'" data-v="'+esc(String(av).replace('.',','))+'">'+esc(all.label||'Всё')+': '+esc(fmt(av))+'</button></p>';}h+=cfg.fields(f,cur);}
         h+=dateField(k+'-d','Дата',f.d)+whoField(k,f)+'<p class="hint" id="'+k+'-hint">'+(cur?cfg.note(f,cur):'')+'</p><p class="err" id="'+k+'-err" hidden></p><div class="actions"><button type="submit" class="primary"'+(cur?'':' disabled')+'>'+esc(cfg.btn)+'</button></div></form>';
       }
       h+='</div><div class="panel"><div class="panel-head"><h2>'+esc(cfg.listTitle)+'</h2></div>'+cfg.list(k)+'</div></div>'+(cfg.moveFin?moveFinHtml(k,cfg.moveFin):'')+whoList();
@@ -2532,8 +2537,8 @@ function stepView(k,cfg){
         const g=e.target.closest('[data-pf] .chip');if(g){readP(form,f,k);const key=g.parentElement.dataset.pf;f[key]=g.parentElement.hasAttribute('data-toggle')&&f[key]===g.dataset.v?'':g.dataset.v;if(key==='to')ls.set('pack.to.'+k,f.to);this.update();return;}
         const b=e.target.closest('[data-ppick] .chip');if(b){readP(form,f,k);f.sel=b.dataset.v;this.update();}
         const s=e.target.closest('[data-psz] .chip');if(s){readP(form,f,k);f.sz=s.dataset.v;this.update();}});
-      form.addEventListener('input',e=>{readP(form,f,k);const c2=rows.find(r=>r.c+'|'+r.n+'|'+r.s===f.sel);const hh=$(k+'-hint');if(hh&&c2)hh.innerHTML=cfg.note(f,c2);});
-      form.addEventListener('submit',async e=>{e.preventDefault();readP(form,f,k);const c2=rows.find(r=>r.c+'|'+r.n+'|'+r.s===f.sel);if(!c2)return;
+      form.addEventListener('input',e=>{readP(form,f,k);const c2=rows.find(r=>pkey(r)===f.sel);const hh=$(k+'-hint');if(hh&&c2)hh.innerHTML=cfg.note(f,c2);});
+      form.addEventListener('submit',async e=>{e.preventDefault();readP(form,f,k);const c2=rows.find(r=>pkey(r)===f.sel);if(!c2)return;
         const m=cfg.check(f,c2);pErr(k,m);if(m)return;if(!f.d||f.d>todayStr()){pErr(k,'Проверьте дату.');return;}
         const btn=form.querySelector('[type=submit]');btn.disabled=true;
         try{const grp=await pSave(k,cfg.ops(f,c2));ls.set('p.who',f.who);toast(cfg.done(f,c2));if(cfg.after)try{await cfg.after(f,c2,grp);}catch(_){}cfg.reset(f);f.vd="";this.update();}
@@ -2693,20 +2698,61 @@ VIEWS.demold11=stepView('demold11',{title:'Распалубка',from:W11.dry,pi
   ops:(f,r)=>[{d:f.d,op:'move',c:r.c,n:r.n,s:r.s,q:r2(pq(f.pcs)*CANVAS),pcs:pq(f.pcs),wh:W11.dry,to:W11.can,who:f.who,step:'Распалубка'}],
   done:(f,r)=>'Сняли '+r.n+': '+f.pcs+' хол.',reset:f=>{f.pcs='';f.sel='';},
   list:kk=>recentTable(recentOps(o=>o.step==='Распалубка'&&o.to===W11.can),stoneCols,kk)});
-VIEWS.cut11=stepView('cut11',{title:'Резка',from:W11.can,pickLabel:'Какие холсты режете',empty:'Холстов на складе производства нет.',qfn:r=>fmt(canv(r.q))+' хол.',btn:'Записать резку',listTitle:'Последние резки',
-  hint:'Выберите вид, размер плитки и впишите годную продукцию и брак в м². Программа сама посчитает, сколько холстов ушло, и спишет их. Если сумма не делится на целые холсты, значит, где-то ошибка: перепроверьте.',
-  fields:(f,r)=>cutNeed(r)+fld('Размер плитки','<div class="chips" data-psz>'+cat(r.c).sizes.filter(s=>s!=='холст').map(s=>'<button type="button" class="chip" data-v="'+esc(s)+'" aria-pressed="'+(s===f.sz)+'">'+esc(s)+'</button>').join('')+'</div><input type="text" id="cut11-sz" placeholder="или впишите размер, например 25х50" value="'+esc(f.sz||'')+'" style="max-width:320px">')+
-    '<div class="row2">'+numIn('cut11-good','Годная',f.good,'м²')+numIn('cut11-brak','Брак',f.brak,'м²')+'</div>',
-  note:(f,r)=>{const v=cutVals(f,r);if(!(v.g+v.b>0))return 'На складе '+fmt(canv(r.q))+' хол. этого вида.';
-    const rn=(v.gp?'Годная округлится до '+v.gp+' плиток = <b>'+fmt(v.g)+' м²</b>. ':'')+(v.bp?'Брак: '+v.bp+' плиток = <b>'+fmt(v.b)+' м²</b>. ':'')+(f.sz&&!v.a?'Площадь плитки этого размера неизвестна, метраж не округляется. ':'');
-    return rn+(v.ok?'Ушло холстов: <b>'+v.n+'</b> ('+fmt(v.n*CANVAS)+' м²).':'<span class="warn">Годная + брак = '+fmt(v.g+v.b)+' м², это '+fmt(Math.round((v.g+v.b)/CANVAS*100)/100)+' холста. Должно получиться целое число холстов: перепроверьте.</span>');},
-  check:(f,r)=>{const v=cutVals(f,r);if(!f.sz)return 'Выберите или впишите размер плитки.';if(!(v.g>=0)||!(v.b>=0)||!(v.g+v.b>0))return 'Впишите годную продукцию и брак в м² (брак может быть 0).';
-    if(!v.ok)return 'Годная + брак не делится на целые холсты ('+fmt(Math.round((v.g+v.b)/CANVAS*100)/100)+'). Перепроверьте цифры.';
-    if(v.n>canv(r.q)+1e-6)return 'Получается '+v.n+' хол., а на складе только '+fmt(canv(r.q))+'.';if(!f.who)return 'Впишите, кто резал.';return '';},
-  ops:(f,r)=>{const v=cutVals(f,r);
-    return [{d:f.d,op:'cut',c:r.c,n:r.n,s:f.sz,s0:r.s,q:v.g,qin:r2(v.n*CANVAS),brak:v.b,pcs:v.n,tiles:v.gp||0,btiles:v.bp||0,wh:W11.can,to:W11.unp,who:f.who,step:'Резка'}];},
-  done:(f,r)=>'Резка записана: '+r.n+' '+f.sz,reset:f=>{f.good='';f.brak='';},
-  list:kk=>recentTable(recentOps(o=>o.op==='cut'),[['Холстов',o=>fmt(o.pcs)],['Годная м²',o=>fmt(o.q)],['Брак м²',o=>fmt(o.brak||0)]],kk)});
+/* резка: холсты с любого склада, где они числятся (кроме сушки), и перерезка уже нарезанной плитки в более мелкий размер */
+function stoneStock(pred){const map=new Map();const d=todayStr();
+  for(const o of allOps()){if(o.d>d)continue;for(const e of effects(o)){if(!e.wh||!isStone(e.c)||!pred(e))continue;const k=[e.wh,e.c,e.n,e.s,e.sort||'',e.st||'',e.sb||''].join('\u0001');
+    const r=map.get(k)||{c:e.c,n:e.n,s:e.s,q:0,wh:e.wh,sort:e.sort||'',st:e.st||'',sb:e.sb||''};r.q+=e.q;map.set(k,r);}}
+  return [...map.values()].map(r=>({...r,q:r2(r.q)})).filter(r=>r.q>1e-6).sort((a,b)=>((a.wh===W11.can?0:1)-(b.wh===W11.can?0:1))||sortRows(a,b)||String(a.wh).localeCompare(String(b.wh))||String(a.sort).localeCompare(String(b.sort)));}
+function canvRows(){return stoneStock(e=>e.s==='холст'&&e.wh!==W11.dry);}
+function tileRows(){return stoneStock(e=>e.s&&e.s!=='холст'&&e.wh!==W11.dry&&e.wh!==W11.can);}
+function brakRows(){const L=[];for(const c of cats())if(isStone(c))for(const n of cat(c).names)L.push({c,n,s:'брак',q:0});return L;}
+const RECUT_TO=()=>['Склад плитки 1','Склад плитки 2',W11.fin,W11.unp];
+function recutTo(f,r){const D=RECUT_TO();if(!D.includes(f.to))f.to=r.wh&&D.includes(r.wh)?r.wh:W11.fin;return f.to;}
+function recutVals(f,r){const brak=f.src==='brak';const a0=brak?0:pieceArea(r.c,r.s);let t=pq(f.take)||0;if(a0)t=r2(Math.round(t/a0)*a0);else t=r2(t);
+  const a=pieceArea(r.c,f.sz);let g=pq(f.good)||0,gp=0;if(a){gp=Math.round(g/a);g=r2(gp*a);}else g=r2(g);
+  return {t,g,gp,a,w:brak?0:r2(Math.max(0,t-g))};}
+function cutTop(f){const m=f.mode==='recut';
+  return fld('Что режете','<div class="chips" data-pf="mode"><button type="button" class="chip" data-v="" aria-pressed="'+!m+'">Холсты</button><button type="button" class="chip" data-v="recut" aria-pressed="'+m+'">Перерезать плитку в мельче</button></div>')+
+    (m?fld('Откуда плитка','<div class="chips" data-pf="src"><button type="button" class="chip" data-v="" aria-pressed="'+(f.src!=='brak')+'">Со склада</button><button type="button" class="chip" data-v="brak" aria-pressed="'+(f.src==='brak')+'">Из брака (он уже списан)</button></div>'):'');}
+function cutFields(f,r){const R=f.mode==='recut';
+  const sizes=cat(r.c).sizes.filter(s=>s!=='холст'&&!(R&&s===r.s));
+  let h=cutNeed(r)+fld(R?'Новый размер':'Размер плитки','<div class="chips" data-psz>'+sizes.map(s=>'<button type="button" class="chip" data-v="'+esc(s)+'" aria-pressed="'+(s===f.sz)+'">'+esc(s)+'</button>').join('')+'</div><input type="text" id="cut11-sz" placeholder="или впишите размер, например 25х50" value="'+esc(f.sz||'')+'" style="max-width:320px">');
+  if(!R)return h+'<div class="row2">'+numIn('cut11-good','Годная',f.good,'м²')+numIn('cut11-brak','Брак',f.brak,'м²')+'</div>';
+  const to=recutTo(f,r);if(to===W11.unp)f.osort='';else if(!SORTS.includes(f.osort))f.osort=r.sort||(f.src==='brak'?'Второй':'Первый');
+  h+='<div class="row2">'+numIn('cut11-take',f.src==='brak'?'Взяли брака (для себя, можно пусто)':'Взяли плитки '+(r.s||''),f.take,'м²')+numIn('cut11-good','Получилось годной нового размера',f.good,'м²')+'</div>';
+  h+=fld('Куда положили','<div class="chips" data-pf="to">'+RECUT_TO().map(w=>'<button type="button" class="chip" data-v="'+esc(w)+'" aria-pressed="'+(w===to)+'">'+esc(w===W11.unp?'В «не упаковано» (потом упаковка)':w)+'</button>').join('')+'</div>');
+  if(to!==W11.unp)h+=fld('Сорт новой плитки','<div class="chips" data-pf="osort">'+SORTS.map(x=>'<button type="button" class="chip" data-v="'+esc(x)+'" aria-pressed="'+(x===f.osort)+'">'+esc(x)+'</button>').join('')+'</div>');
+  return h;}
+function cutNote(f,r){if(f.mode==='recut'){const v=recutVals(f,r);const brak=f.src==='brak';
+    if(!(v.g>0))return brak?'Брак уже списан при резке, поэтому со склада ничего не спишется: впишите, сколько годной плитки получилось.':'На «'+r.wh+'» '+fmt(r.q)+' м² этой плитки.';
+    return (v.gp?'Годная округлится до '+v.gp+' плиток = <b>'+fmt(v.g)+' м²</b>. ':'')+(brak?'Приход '+fmt(v.g)+' м² '+esc(f.sz||'')+' на «'+esc(f.to)+'».':'Спишется '+fmt(v.t)+' м² '+esc(r.s)+' с «'+esc(r.wh)+'», придёт '+fmt(v.g)+' м² '+esc(f.sz||'')+' на «'+esc(f.to)+'»'+(v.w>0?', обрезки и брак '+fmt(v.w)+' м²':'')+'.');}
+  const v=cutVals(f,r);if(!(v.g+v.b>0))return 'На '+(r.wh&&r.wh!==W11.can?'«'+esc(r.wh)+'»':'складе')+' '+fmt(canv(r.q))+' хол. этого вида.';
+  const rn=(v.gp?'Годная округлится до '+v.gp+' плиток = <b>'+fmt(v.g)+' м²</b>. ':'')+(v.bp?'Брак: '+v.bp+' плиток = <b>'+fmt(v.b)+' м²</b>. ':'')+(f.sz&&!v.a?'Площадь плитки этого размера неизвестна, метраж не округляется. ':'');
+  return rn+(v.ok?'Ушло холстов: <b>'+v.n+'</b> ('+fmt(v.n*CANVAS)+' м²).':'<span class="warn">Годная + брак = '+fmt(v.g+v.b)+' м², это '+fmt(Math.round((v.g+v.b)/CANVAS*100)/100)+' холста. Должно получиться целое число холстов: перепроверьте.</span>');}
+function cutCheck(f,r){if(!f.sz)return 'Выберите или впишите размер плитки.';
+  if(f.mode==='recut'){const v=recutVals(f,r);const brak=f.src==='brak';if(!brak&&f.sz===r.s)return 'Новый размер должен отличаться от старого.';
+    if(!brak&&!(v.t>0))return 'Впишите, сколько плитки взяли на перерезку, м².';if(!brak&&v.t>r.q+1e-6)return 'На «'+r.wh+'» только '+fmt(r.q)+' м².';
+    if(!(v.g>0))return 'Впишите, сколько годной плитки получилось, м².';if(!brak&&v.g>v.t+1e-6)return 'Годной не может получиться больше, чем взяли ('+fmt(v.t)+' м²).';
+    if(!f.who)return 'Впишите, кто резал.';return '';}
+  const v=cutVals(f,r);if(!(v.g>=0)||!(v.b>=0)||!(v.g+v.b>0))return 'Впишите годную продукцию и брак в м² (брак может быть 0).';
+  if(!v.ok)return 'Годная + брак не делится на целые холсты ('+fmt(Math.round((v.g+v.b)/CANVAS*100)/100)+'). Перепроверьте цифры.';
+  if(v.n>canv(r.q)+1e-6)return 'Получается '+v.n+' хол., а на '+(r.wh&&r.wh!==W11.can?'«'+r.wh+'»':'складе')+' только '+fmt(canv(r.q))+'.';if(!f.who)return 'Впишите, кто резал.';return '';}
+function cutOps(f,r){const src={wh:r.wh||W11.can,sort0:r.sort||'',st0:r.st||'',sb0:r.sb||''};
+  if(f.mode==='recut'){const v=recutVals(f,r);const brak=f.src==='brak';const to=recutTo(f,r);
+    const o={d:f.d,op:'cut',recut:1,c:r.c,n:r.n,s:f.sz,q:v.g,tiles:v.gp||0,to,sort:to===W11.unp?'':(SORTS.includes(f.osort)?f.osort:(r.sort||(brak?'Второй':'Первый'))),sb:r.sb||'',who:f.who,step:'Перерезка'};
+    if(brak)Object.assign(o,{src:'brak',s0:'брак',qin:0,wh:'',btake:v.t||0});else Object.assign(o,src,{s0:r.s,qin:v.t,brak:v.w});
+    return [o];}
+  const v=cutVals(f,r);
+  return [{d:f.d,op:'cut',c:r.c,n:r.n,s:f.sz,s0:r.s,q:v.g,qin:r2(v.n*CANVAS),brak:v.b,pcs:v.n,tiles:v.gp||0,btiles:v.bp||0,...src,to:W11.unp,who:f.who,step:'Резка'}];}
+VIEWS.cut11=stepView('cut11',{title:'Резка',from:W11.can,top:cutTop,rows:()=>{const f=pf('cut11');return f.mode!=='recut'?canvRows():f.src==='brak'?brakRows():tileRows();},
+  pickLabel:f=>f.mode!=='recut'?'Какие холсты режете':f.src==='brak'?'Какой вид из брака режете':'Какую плитку перерезаете',
+  empty:f=>f.mode!=='recut'?'Холстов на складах нет.':'Нарезанной плитки на складах нет.',
+  qfn:r=>r.s==='брак'?'':r.s==='холст'?fmt(canv(r.q))+' хол.':fmt(r.q)+' м²',btn:'Записать резку',listTitle:'Последние резки',
+  hint:'Холсты: видны со всех складов, где они числятся (склад указан серым, если это не «Пр.11 · холсты»). Выберите вид, размер плитки и впишите годную продукцию и брак в м²: программа сама посчитает, сколько холстов ушло. «Перерезать плитку в мельче»: выберите плитку со склада или «из брака», новый размер и сколько получилось.',
+  all:f=>f.mode==='recut'&&f.src!=='brak'?{id:'cut11-take',label:'Взять всё, м²',v:r=>r2(r.q)}:null,
+  fields:cutFields,note:cutNote,check:cutCheck,ops:cutOps,
+  done:(f,r)=>(f.mode==='recut'?'Перерезка записана: ':'Резка записана: ')+r.n+' '+f.sz,reset:f=>{f.good='';f.brak='';f.take='';},
+  list:kk=>recentTable(recentOps(o=>o.op==='cut'),[['Из',o=>esc(o.recut?(o.s0||''):'холст')],['Холстов',o=>o.recut?'':fmt(o.pcs)],['Годная м²',o=>fmt(o.q)],['Брак м²',o=>fmt(o.brak||0)]],kk)});
 VIEWS.pack11=stepView('pack11',{title:'Упаковка',from:W11.unp,pickLabel:'Что упаковали (из нарезанного)',empty:'Неупакованной продукции нет.',qfn:r=>fmt(r.q)+' м²',btn:'Записать упаковку',listTitle:'Последние упаковки',
   hint:'Выберите вид и размер из нарезанного и впишите, сколько м² упаковали. Это перейдёт в готовую продукцию на складе производства.',
   fields:(f,r)=>numIn('pack11-q','Упаковали',f.q,'м²')+packToHtml('pack11',f,r,W11.fin),all:{id:'pack11-q',label:'Упаковать всё, м²',v:r=>r2(r.q)},moveFin:W11.fin,
@@ -3522,7 +3568,7 @@ function rpCalc(a,b){const fin=new Set([W11.fin,W9.fin]);const all=new Set(FINIS
       if(e.q>0&&fin.has(e.wh)&&!(o.op==='move'&&all.has(o.wh))&&o.op!=='inv'&&o.op!=='ret')add(R.made,k,e.q);
       if(e.g==='ship')add(R.sold,k,-e.q);
       if(o.op==='scrap'&&e.q<0){add(R.scrap,k,-e.q);add(R.scrapWhy,o.step||o.note||'списание',-e.q);}}
-    if(o.op==='cut'&&Number(o.brak)>0){add(R.scrap,o.c+'\u0001'+o.n+'\u0001холст',Number(o.brak));add(R.scrapWhy,'Брак при резке',Number(o.brak));}}
+    if(o.op==='cut'&&Number(o.brak)>0){add(R.scrap,o.c+'\u0001'+o.n+'\u0001'+(o.recut?o.s0||'':'холст'),Number(o.brak));add(R.scrapWhy,o.recut?'Обрезки при перерезке':'Брак при резке',Number(o.brak));}}
   return R;}
 function rpByUnit(m){const u={};for(const [k,q] of m){const c=k.split('\u0001')[0];const un=unit(c);u[un]=(u[un]||0)+q;}return u;}
 function rpUnits(u){const ks=Object.keys(u).filter(k=>Math.abs(u[k])>1e-9);return ks.length?ks.map(k=>'<b>'+fmt(u[k])+'</b> '+esc(k)).join(' · '):'<span class="muted">0</span>';}
