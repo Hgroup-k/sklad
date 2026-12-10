@@ -442,6 +442,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 .hremind{margin-bottom:14px}.hremind h3{margin:0 0 8px}.hrem{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--line);padding:6px 10px;margin:4px 0;cursor:pointer;color:inherit;font:inherit}.hrem:hover{background:var(--sunk)}.hrem-late{border-color:#e5484d}.hrem-hot{border-color:#f5a623}.hrem-mat{border-color:#3b82f6}.hrem-ok{border-color:#2b7a4b}
 .hrem-h{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}.hrem-h .hrem-sub{color:var(--muted);font-weight:400;margin-left:auto}.hrem-min h3{margin:0}.hrem-min .hrem-h .link{margin-left:0}.hrow{display:flex;align-items:stretch;gap:2px}.hrow .hrem{flex:1;min-width:0}.hrem-x{background:none;border:0;color:var(--muted);cursor:pointer;padding:0 10px;font-size:14px;border-radius:6px;margin:4px 0}.hrem-x:hover{background:var(--sunk);color:inherit}.hrem-un{display:block;margin-top:6px}
 .oph{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.oph-i{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:110px}.oph-i img{width:100px;height:100px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line)}.oph-i small{font-size:11px;color:var(--muted)}.oph-add{width:100px;height:100px;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--muted);cursor:pointer}.btnlike{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:8px}
+.invbar{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent);font-size:14px;line-height:1.45}.invbar.off{background:transparent;border-style:dashed}.invbar .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.invbar input[type=date]{width:auto}.invbar .warnbox{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--surface);border:2px solid #e0a83a;color:var(--fg)}.invbar ul{margin:6px 0 0;padding-left:18px;max-height:240px;overflow:auto}
 .sbdebt{margin-top:8px;padding:10px 12px;border-radius:10px;background:#fff4e0;border:1px solid #f0c36d;color:#5a3d00}.sbt td.neg{color:#b3261e}.mr-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0 14px}.mr-kpi>div{background:var(--sunk);border-radius:10px;padding:10px 12px}.mr-kpi small{display:block;color:var(--muted);font-size:12px}.mr-kpi b{font-size:17px}[id^=mrep] h3,#reps-b h3{margin:16px 0 6px}.mr-sec{margin:22px 0 4px;padding-top:12px;border-top:2px solid var(--line)}
 .hlp{border-top:1px solid var(--line);padding:6px 0}.hlp summary{cursor:pointer;font-weight:700;font-size:17px;padding:8px 0}.hlp ol{margin:4px 0 8px;padding-left:22px;line-height:1.7}.hlp li{margin:4px 0}.hlp-toc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.hb{display:inline-block;padding:1px 8px;margin:0 1px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:.92em;line-height:1.5;white-space:nowrap}.hb-p{background:var(--accent,#2e6a6c);color:#fff;border-color:transparent}.hb-d{color:#c62828;border-color:#e5a5a5}.hb-w{background:#fff4d6;color:#6b4e00}
 .pprice{margin:8px 0}.pprice summary{cursor:pointer;color:var(--accent,#2e6a6c);font-weight:600;padding:4px 0}
@@ -468,6 +469,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
           <h2 id="f-title">Новая запись</h2>
           <button type="button" id="f-cancel" class="link" hidden>Отменить изменение</button>
         </div>
+        <div id="invbar" class="invbar" hidden data-nofill></div>
         <form id="f" novalidate autocomplete="off">
           <div class="ops" id="f-op"></div>
           <div class="fld"><span>Категория <button type="button" class="link" data-scan-in style="margin-left:8px">📷 Сканировать</button></span><div class="chips" id="f-c"></div></div>
@@ -837,7 +839,7 @@ function renderForm(){
   $('f-save').textContent=S.edit?'Сохранить изменения':'Записать';
   $('f-cancel').hidden=!S.edit;$('f-del').hidden=!S.edit||ro;
   $('f-del').classList.remove('confirm');$('f-del').textContent='Удалить запись';
-  updateHint();
+  updateHint();renderInvBar();
 }
 function setCat(c){
   if(form.c===c)return;
@@ -863,11 +865,11 @@ function updateHint(){
     if(q>b+1e-9&&!S.edit)html+='<br><span class="warn">Это больше, чем числится на «'+esc(form.wh)+'» ('+fmt(b)+').</span>';
   }
   const I0=form.op==='inv'&&form.wh?invDay({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||'',batch:form.batch||'',d:form.d||todayStr()},S.edit):null;
-  if(I0&&I0.prev.length){html+='<br><b>Сегодня это уже посчитали: '+fmt(I0.sum)+' '+esc(u)+' (записей: '+I0.prev.length+').</b> Эта запись <b>прибавит</b> ещё'+(String(form.q).trim()!==''&&q>=0?' '+fmt(q)+' → всего '+fmt(r2(I0.sum+q)):'')+'. Ошиблись — откройте нужную запись в «Последних записях» и исправьте или удалите.';}
+  if(I0&&I0.prev.length){html+='<br><b>'+(I0.ses?'В этом переучёте это уже посчитали: ':'Сегодня это уже посчитали: ')+''+fmt(I0.sum)+' '+esc(u)+' (записей: '+I0.prev.length+').</b> Эта запись <b>прибавит</b> ещё'+(String(form.q).trim()!==''&&q>=0?' '+fmt(q)+' → всего '+fmt(r2(I0.sum+q)):'')+'. Ошиблись — откройте нужную запись в «Последних записях» и исправьте или удалите.';}
   else if(form.op==='inv'&&form.wh&&form.batch){const b=batchAmt({c:form.c,n:form.n,s:form.s||'',wh:form.wh},form.batch,S.edit);
     html+='<br><b>Переучёт партии «'+esc(form.batch)+'»: впишите, сколько этой партии посчитали.</b> Сейчас на «'+esc(form.wh)+'» этой партии числится '+fmt(b)+' '+esc(u)+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'. Остальные партии этого товара не меняются.';}
   else if(form.op==='inv'&&form.wh){const b=sbOn(form.d)?balNoSb({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||''},form.d||todayStr(),S.edit&&S.edit.id):balExact({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||'',sb:form.sb||''},form.d||todayStr(),S.edit&&S.edit.id);
-    html+='<br><b>Переучёт: впишите, сколько посчитали.</b> Сейчас на «'+esc(form.wh)+'» с этим сортом и состоянием числится '+fmt(b)+' '+esc(u)+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'.';}
+    html+='<br><b>Переучёт: впишите, сколько посчитали.</b>'+(I0&&I0.ses?' Это первая строка этой позиции в переучёте: старый остаток заменится посчитанным, следующие строки прибавятся.':'')+' Сейчас на «'+esc(form.wh)+'» с этим сортом и состоянием числится '+fmt(b)+' '+esc(u)+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'.';}
   if(sbOn(form.d)&&tabOk('sbrep')&&form.op==='move'&&form.wh&&!isStoreWH(form.wh)){const dt=sbDebtOf(form.c,form.n,form.s,form.sort);
     if(dt>0)html+='<div class="sbdebt"><b>Долг перед складом Б: '+esc(form.n)+(form.s?' '+esc(form.s):'')+(form.sort?', '+esc(form.sort):'')+' — '+fmt(dt)+' '+esc(u)+'.</b>'+(form.vd?'<br>✓ Это перемещение закроет долг: товар ляжет на «'+esc(sbB1(form.c))+'», в отчёте — производство по С.':'<br><button type="button" class="primary" data-sb-close style="margin-top:6px">Закрыть долг этим перемещением</button>')+'</div>';}
   h.innerHTML=html;
@@ -948,6 +950,7 @@ async function deleteOp(o){
   catch(e){toast('Не удалось удалить запись');}
 }
 function wireForm(){
+  wireInv();
   $('f').addEventListener('submit',saveForm);
   $('f').addEventListener('click',e=>{
     const b=e.target.closest('.chip');if(!b||b.disabled)return;
@@ -3998,8 +4001,83 @@ function batchTxt(parts){const m=new Map();for(const x of parts||[])m.set(x.b,(m
 function batchAmt(f,b,ed){const P=batchFlow().pools.get(f.wh+'\u0001'+f.c+'\u0001'+f.n+'\u0001'+(f.s||''))||[];let t=P.filter(x=>x.b===b).reduce((a,x)=>a+x.q,0);
   if(ed){const o=allOps().find(z=>z.id===ed.id);if(o&&o.batch===b&&o.wh===f.wh&&o.c===f.c&&o.n===f.n&&(o.s||'')===(f.s||''))t-=(Number(o.q)||0)*((OPM[o.op]||{}).sign||0);}return r2(Math.max(0,t));}
 /* записи переучёта этого товара за тот же день: all — все (кроме исправляемой), prev — сделанные раньше неё, sum — сколько ими посчитано */
-function invDay(f,ed){const at=ed&&ed.at?ed.at:'~';const all=allOps().filter(o=>o.op==='inv'&&o.d===f.d&&(!ed||o.id!==ed.id)&&o.c===f.c&&o.n===f.n&&(o.s||'')===(f.s||'')&&o.wh===f.wh&&(o.sort||'')===(f.sort||'')&&(o.st||'')===(f.st||'')&&(o.batch||'')===(f.batch||''));
-  const prev=all.filter(o=>String(o.at||'')<at);return {all,prev,sum:r2(prev.reduce((a,o)=>a+(Number(o.cnt)||0),0))};}
+function invDay(f,ed){const cur=invSes(f.d);const ses=!!cur;const at=ed&&ed.at?ed.at:'~';
+  const all=allOps().filter(o=>o.op==='inv'&&(ses?invIn(o,cur):o.d===f.d)&&(!ed||o.id!==ed.id)&&o.c===f.c&&o.n===f.n&&(o.s||'')===(f.s||'')&&o.wh===f.wh&&(o.sort||'')===(f.sort||'')&&(o.st||'')===(f.st||'')&&(o.batch||'')===(f.batch||''));
+  const prev=all.filter(o=>ses?(o.d<f.d||(o.d===f.d&&String(o.at||'')<at)):String(o.at||'')<at);return {all,prev,ses,sum:r2(prev.reduce((a,o)=>a+(Number(o.cnt)||0),0))};}
+/* ===== Сеанс переучёта: «Начать переучёт» … «Закончить переучёт» (config/inv) =====
+   cur={d0,at,by,after}: пока идёт, записи переучёта одной позиции (вид, размер, склад, сорт, состояние, партия) с даты d0 складываются:
+   первая заменяет старый остаток, следующие прибавляют. after — конец прошлого переучёта (его записи не входят). Не посчитанные позиции не меняются. */
+const IVS={cfg:null,ui:'',fixC:null};
+function invCur(){return IVS.cfg&&IVS.cfg.cur||null;}
+function invIn(o,cur){cur=cur||invCur();return !!cur&&o.d>=cur.d0&&(!cur.d1||o.d<=cur.d1)&&(!cur.after||String(o.at||'')>cur.after);}
+/* переучёт, в который попадает дата d: идущий или законченный (для исправления старых записей) */
+function invSes(d){const cur=invCur();if(cur&&d>=cur.d0)return cur;const h=(IVS.cfg&&IVS.cfg.hist)||[];for(let i=h.length-1;i>=0;i--)if(d>=h[i].d0&&d<=h[i].d1)return h[i];return null;}
+function invKey(o){return [o.c,o.n,o.s||'',o.wh||'',o.sort||'',o.st||'',o.batch||''].join('\u0001');}
+function invLastEnd(){const h=(IVS.cfg&&IVS.cfg.hist)||[];return h.length?h[h.length-1]:null;}
+function subscribeInv(){if(!db)return;db.doc('config/inv').onSnapshot(s=>{IVS.cfg=s.exists?(s.data()||{}):{};IVS.fixC=null;render();},()=>{IVS.cfg=IVS.cfg||{};});}
+/* записи этого переучёта, посчитанные не так, как надо (например, до нажатия «Начать переучёт»): что в них должно быть */
+function invFixList(){const cur=invCur();if(!cur)return [];const key=S.opsVer+'|'+JSON.stringify(cur);if(IVS.fixC&&IVS.fixC.k===key)return IVS.fixC.v;
+  const ms=allOps().filter(o=>o.op==='inv'&&o.cnt!=null&&invIn(o,cur)).sort((a,b)=>a.d!==b.d?(a.d<b.d?-1:1):String(a.at||'').localeCompare(String(b.at||'')));
+  const g=new Map();for(const o of ms){const k=invKey(o);if(!g.has(k))g.set(k,[]);g.get(k).push(o);}
+  const out=[];for(const L of g.values()){const ids=new Set(L.map(o=>o.id));let sum=0;
+    L.forEach((o,i)=>{const cnt=Number(o.cnt)||0;let nw=null;
+      if(i>0)nw={q:r2(cnt),was:r2(sum),add:1};
+      else if(!o.batch){const was=sbOn(o.d)?balNoSb(o,o.d,ids):balExact({c:o.c,n:o.n,s:o.s||'',wh:o.wh,sort:o.sort||'',st:o.st||'',sb:o.sb||''},o.d,ids);nw={q:r2(cnt-was),was,add:0};}
+      sum=r2(sum+cnt);
+      if(nw&&(Math.abs((Number(o.q)||0)-nw.q)>1e-6||!!o.add!==!!nw.add))out.push({o,nw});});}
+  IVS.fixC={k:key,v:out};return out;}
+async function invFixApply(){const L=invFixList();let n=0;const now=new Date().toISOString();
+  for(const {o,nw} of L){const full={...o};delete full.id;delete full.m;full.q=nw.q;full.was=nw.was;if(nw.add)full.add=1;else delete full.add;full.editedBy=S.me||'';full.editedAt=now;
+    try{await db.doc('months/'+o.m+'/ops/'+o.id).set(full);n++;}catch(e){toast(dbErr(e));break;}}
+  IVS.fixC=null;if(n)toast('Исправлено записей переучёта: '+n);render();}
+/* что было на складах этого переучёта, но в переучёте не посчитано */
+function invMissing(){const cur=invCur();if(!cur)return [];const mem=allOps().filter(o=>o.op==='inv'&&invIn(o,cur));const whs=new Set(mem.map(o=>o.wh)),cs=new Set(mem.map(o=>o.c));
+  const K=e=>[e.c,e.n,e.s||'',e.wh||'',e.sort||'',e.st||''].join('\u0001');const done=new Set(mem.map(K));const bal=new Map();const d=todayStr();
+  for(const o of allOps()){if(o.d>d)continue;for(const e of effects(o)){if(!whs.has(e.wh)||!cs.has(e.c))continue;const k=K(e);bal.set(k,(bal.get(k)||0)+e.q);}}
+  return [...bal].filter(([k,q])=>q>1e-6&&!done.has(k)).map(([k,q])=>{const [c,n,s,wh,sort,st]=k.split('\u0001');return {c,n,s,wh,sort,st,q:r2(q)};})
+    .sort((a,b)=>(a.wh+a.n+a.s).localeCompare(b.wh+b.n+b.s,'ru'));}
+function invDefaultD0(){const le=invLastEnd();const lim=new Date(Date.now()-3*864e5).toISOString().slice(0,10);
+  const ds=allOps().filter(o=>o.op==='inv'&&o.d>=lim&&o.d<=todayStr()&&(!le||String(o.at||'')>le.end)).map(o=>o.d).sort();return ds[0]||todayStr();}
+function renderInvBar(){const el=$('invbar');if(!el)return;const cur=invCur();const ro=RO('input');
+  if(!IVS.cfg||(!cur&&(form.op!=='inv'||ro||S.edit))){el.hidden=true;el.innerHTML='';return;}
+  if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  el.hidden=false;el.classList.toggle('off',!cur);
+  if(!cur){if(!IVS.d0)IVS.d0=invDefaultD0();const n=allOps().filter(o=>o.op==='inv'&&o.d>=IVS.d0&&(!invLastEnd()||String(o.at||'')>invLastEnd().end)).length;
+    el.innerHTML='<b>Переучёт идёт несколько часов или дней?</b> Нажмите «Начать переучёт»: тогда все строки одной позиции (палеты) складываются, а старый остаток заменяется тем, что посчитали. В конце нажмите «Закончить переучёт».'
+      +'<div class="row"><button type="button" class="primary" data-inv-start>▶ Начать переучёт</button><span>с даты</span><input type="date" id="inv-d0" value="'+esc(IVS.d0)+'" max="'+todayStr()+'" data-nofill></div>'
+      +(n?'<div class="muted" style="margin-top:6px">С этой даты уже есть записи переучёта: '+n+'. Они войдут в этот переучёт.</div>':'');return;}
+  const fx=invFixList();const mem=allOps().filter(o=>o.op==='inv'&&invIn(o,cur)).length;
+  let h='<b>🟢 Идёт переучёт</b> с '+(ro?'<b>'+esc(fmtDate(cur.d0))+'</b>':'<input type="date" id="inv-d0c" value="'+esc(cur.d0)+'" max="'+todayStr()+'" data-nofill title="Дату начала можно поменять">')+' (записей: '+mem+'). Строки одной позиции складываются: первая заменяет старый остаток, следующие прибавляются.';
+  if(fx.length){const ex=fx.slice(0,5).map(({o,nw})=>'<li>'+esc(fmtDate(o.d))+' '+esc(o.n)+(o.s?' '+esc(o.s):'')+' · '+esc(o.wh)+': посчитали '+fmt(o.cnt)+', записано '+((Number(o.q)||0)>=0?'+':'')+fmt(o.q)+' → должно быть '+(nw.q>=0?'+':'')+fmt(nw.q)+'</li>').join('');
+    h+='<div class="warnbox"><b>'+fx.length+' '+(fx.length===1?'запись посчитана':'записей посчитаны')+' не как часть этого переучёта.</b><ul>'+ex+(fx.length>5?'<li>и ещё '+(fx.length-5)+'</li>':'')+'</ul>'
+      +(ro?'':'<div class="row"><button type="button" class="primary" data-inv-fix>Исправить ('+fx.length+')</button></div>')+'</div>';}
+  if(IVS.ui==='end'){const miss=invMissing();
+    h+='<div class="warnbox"><b>Закончить переучёт?</b> '+(miss.length?'Эти позиции есть на складах переучёта, но их не посчитали. Они <b>останутся как есть</b>. Если их на самом деле нет — запишите по ним переучёт «0» до завершения.<ul>'
+      +miss.slice(0,200).map(x=>'<li>'+esc(x.wh)+': '+esc(x.n)+(x.s?' '+esc(x.s):'')+(x.sort?', '+esc(x.sort):'')+(x.st?', '+esc(x.st):'')+' — '+fmt(x.q)+' '+esc(unit(x.c))+'</li>').join('')+'</ul>':'Все позиции на складах переучёта посчитаны.')
+      +'<div class="row"><span>Дата конца переучёта</span><input type="date" id="inv-d1" value="'+esc(IVS.d1||todayStr())+'" min="'+esc(cur.d0)+'" max="'+todayStr()+'" data-nofill></div>'
+      +'<div class="muted" style="margin-top:4px">Записи переучёта после даты конца в этот переучёт не войдут.</div>'
+      +'<div class="row"><button type="button" class="primary" data-inv-end2>■ Да, закончить переучёт</button><button type="button" class="ghost" data-inv-back>Ещё не закончили</button></div></div>';}
+  else if(!ro)h+='<div class="row"><button type="button" class="ghost" data-inv-end>■ Закончить переучёт</button></div>';
+  el.innerHTML=h;}
+async function invSave(next){try{await db.doc('config/inv').set(next);IVS.cfg=next;IVS.fixC=null;render();return true;}catch(e){toast(dbErr(e));return false;}}
+function wireInv(){const el=$('invbar');if(!el)return;
+  el.addEventListener('change',async e=>{const id=e.target.id,v=e.target.value;
+    if(id==='inv-d0'){IVS.d0=v||todayStr();e.target.blur();renderInvBar();}
+    else if(id==='inv-d1'){IVS.d1=v||todayStr();}
+    else if(id==='inv-d0c'&&!RO('input')){const cur=invCur();if(!cur||!v||v>todayStr()){e.target.blur();renderInvBar();return;}const le=invLastEnd();const nc={...cur,d0:v};delete nc.after;if(le&&le.end&&v<=le.d1)nc.after=le.end;
+      e.target.blur();if(await invSave({...IVS.cfg,cur:nc}))toast('Начало переучёта: '+fmtDate(v));}});
+  el.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||RO('input'))return;const cfg=IVS.cfg||{};const hist=(cfg.hist||[]).slice();
+    if(b.hasAttribute('data-inv-start')){const d0=($('inv-d0')&&$('inv-d0').value)||todayStr();if(d0>todayStr()){toast('Дата не может быть в будущем');return;}
+      const le=invLastEnd();const cur={d0,at:new Date().toISOString(),by:S.me||''};if(le&&le.end&&d0<=le.d1)cur.after=le.end;
+      if(await invSave({...cfg,cur,hist})){IVS.d0='';toast('Переучёт начат с '+fmtDate(d0));}}
+    else if(b.hasAttribute('data-inv-fix')){b.disabled=true;await invFixApply();}
+    else if(b.hasAttribute('data-inv-end')){IVS.ui='end';renderInvBar();}
+    else if(b.hasAttribute('data-inv-back')){IVS.ui='';renderInvBar();}
+    else if(b.hasAttribute('data-inv-end2')){const cur=invCur();if(!cur)return;const d1=($('inv-d1')&&$('inv-d1').value)||todayStr();
+      if(d1<cur.d0||d1>todayStr()){toast('Дата конца должна быть не раньше начала и не позже сегодня');return;}
+      const n=allOps().filter(o=>o.op==='inv'&&invIn(o,{...cur,d1})).length;
+      hist.push({d0:cur.d0,d1,at:cur.at,by:cur.by||'',end:new Date().toISOString(),endBy:S.me||'',n});
+      if(await invSave({...cfg,cur:null,hist:hist.slice(-50)})){IVS.ui='';IVS.d1='';toast('Переучёт закончен');}}});}
 function opBatches(o){return batchTxt(batchFlow().alloc.get(o.id));}
 /* где сейчас партия и кому выдана */
 function batchWhere(q){const F=batchFlow();const where=new Map();for(const [k,P] of F.pools)for(const x of P)if(x.b&&String(x.b).toLowerCase().includes(q)&&x.q>1e-6){const [wh,c,n,s]=k.split('\u0001');const key=wh+' · '+n+(s&&s!=='холст'?' '+s:'');where.set(key,(where.get(key)||0)+x.q);}
@@ -5318,7 +5396,7 @@ function render(){routePend();
     {const part=!S.readOnly&&!S.can.full;const ok=Object.keys(SECS).filter(k=>S.can[k]).map(k=>SECS[k]);
      $('ro').hidden=true;
      $('ro').textContent=S.readOnly?'Режим просмотра: вносить записи и изменения могут только те, кому владелец дал права. Остатки и отчёты обновляются сами.':'Вам можно вносить изменения во вкладках: '+ok.join(', ')+'. Остальные открытые вам вкладки только для просмотра.';}
-    renderRecent();updateHint();
+    renderRecent();updateHint();renderInvBar();
     const v=VIEWS[S.view];if(v){const box=$('v-'+S.view);const sc=box?[...box.querySelectorAll('.tbl-wrap')].map(w=>[w.scrollLeft,w.scrollTop]):[];const y=window.scrollY;
       v.update();
       if(box){box.querySelectorAll('.tbl-wrap').forEach((w,i)=>{if(sc[i]){w.scrollLeft=sc[i][0];w.scrollTop=sc[i][1];}});enhanceTables(box);}if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);hbarSync();}
@@ -5385,7 +5463,7 @@ function subscribe(){
     }
     render();
   },e=>{S.err=e.code;render();});
-  subscribeOrders();
+  subscribeOrders();subscribeInv();
   subscribeMats();subscribeQc();subscribeClients();subscribePreps();setTimeout(fileBackupAuto,15000);
   if(tabOk('plan')||tabOk('plan11')||tabOk('plan9'))db.doc('config/plan').onSnapshot(s=>{S.plan=s.exists?s.data():null;render();},e=>{S.err=e.code;render();});
   setTimeout(()=>{if(S.pending.size||!S.catalog)setSync(S.pending.size?'данные загружаются дольше обычного, проверьте интернет':'');setTimeout(()=>setSync(''),8000);},10000);
@@ -5456,7 +5534,7 @@ async function init(){
 }
 
 /* --- проверка, что в Firebase вставлены свежие правила базы (только для владельца) --- */
-const RULES_V='v20261210';const RULES_TEXT='__RULES_TEXT__';
+const RULES_V='v20261210b';const RULES_TEXT='__RULES_TEXT__';
 async function rulesCheck(){if(!rawdb||RULES_TEXT==='__RULES'+'_TEXT__')return;
   try{await rawdb.doc('rulesv/'+RULES_V).get();const b=document.getElementById('rulesbar');if(b)b.remove();}
   catch(e){if(!/permission/i.test(String(e&&e.code||e&&e.message||'')))return;
