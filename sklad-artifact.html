@@ -83,6 +83,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
 .del.confirm{background:var(--danger-soft);border-color:var(--danger)}
 .err{color:var(--danger);font-size:13px;margin:0}
 .recent{display:grid;gap:0}
+#recent{max-height:min(70vh,720px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.rec-more{margin:10px auto;display:block}
 .rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:9px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
 .rec:hover{background:var(--sunk)}
 .rec .d{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px}
@@ -945,16 +947,20 @@ function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.batch?' <span cla
 /* остаток ровно по этим признакам (пустой сорт/состояние/С-Б — тоже признак) на дату, без записи skip */
 const skipIt=(skip,o)=>!!skip&&(skip instanceof Set?skip.has(o.id):o.id===skip);
 function balExact(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||skipIt(skip,o))continue;for(const e of effects(o))if(DIMS.every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
+let recentN=60;
 function renderRecent(){
-  const list=allOps().sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,14);
-  const el=$('recent');
+  const all=allOps().sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+  const list=all.slice(0,recentN);
+  const el=$('recent');const top=el.scrollTop;
   if(!list.length){el.innerHTML='<div class="empty">'+(S.pending.size?'Загружаем записи…':'Записей пока нет. Начните с переучёта: выберите «Переучёт», товар, количество и склад.')+'</div>';return;}
   el.innerHTML=list.map(o=>{
     const d=OPM[o.op]||{label:o.op,sign:1};
     const sign=o.op==='move'||o.op==='cut'||Number(o.q)<0?'':d.sign<0?'−':'+';
     const where=o.op==='move'?esc(o.wh)+' → '+esc(o.to)+(o.tost?' ('+esc(o.tost)+')':''):esc(o.wh);
     return '<button type="button" class="rec" data-edit="'+esc(o.m+'/'+o.id)+'"><span class="d">'+fmtDate(o.d).slice(0,5)+'</span><span class="t"><div>'+esc(o.step||d.label)+' · '+opLine(o)+'</div><small>'+where+(o.amo?' · '+esc(o.amo):'')+'</small></span><span class="q'+(d.sign<0?' minus':'')+'">'+sign+fmt(o.q)+' '+esc(unit(o.c))+'</span></button>';
-  }).join('');
+  }).join('')+(all.length>list.length?'<button type="button" class="ghost rec-more" id="recent-more">Показать ещё ('+(all.length-list.length)+')</button>':'');
+  el.scrollTop=top;
+  const mb=$('recent-more');if(mb)mb.onclick=()=>{recentN+=60;renderRecent();};
 }
 function findOp(key){const [m,id]=key.split('/');return (S.monthOps[m]||[]).find(o=>o.id===id);}
 document.addEventListener('click',e=>{
