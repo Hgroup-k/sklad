@@ -1459,7 +1459,7 @@ VIEWS.catalog={
         listPanel('forms','Формы','Строка: название формы, двоеточие и буквы видов камня. Например «Скала: R» или «Травертин: TR, TB».',formsList().map(f=>f.n+': '+(f.p||[]).join(', ')))+
         listPanel('pos','Посыпки','По одной посыпке в строке.',posList())+
         listPanel('mixes','Цвета смеси','По одному цвету в строке. Например «Бежевая (для R-03)». Их выбирают в «Приготовлении» → «Смесь».',mixList())+'</div>'+posMapPanel()+mapPanel('mixMap')+
-      '<h2 class="refh" id="ref-rcp">Рецепты</h2><p class="muted" style="margin:0 0 6px">Из чего и сколько. В «Производство 11» → «Приготовление» нажали на вид — состав подставится сам, там же его можно поменять.</p>'+rcpPanel('lub')+rcpPanel('dust')+rcpPanel('ox')+
+      '<h2 class="refh" id="ref-rcp">Рецепты</h2><p class="muted" style="margin:0 0 6px">Из чего и сколько — на 1 кг (смазка — на 1 л) готового. В «Производство 11» → «Приготовление» нажали на вид и вписали «Получилось», например 40 кг, — программа сама посчитает, сколько чего ушло. Там же можно поменять вручную.</p>'+rcpPanel('lub')+rcpPanel('dust')+rcpPanel('ox')+
       '<h2 class="refh" id="ref-p9">Производство 9</h2><div class="cat-grid">'+listPanel('w9','Рабочие','По одному имени в строке.',workersOf('w9'))+'</div>'+
       '<h2 class="refh" id="ref-st">Склад</h2>'+backupPanel()+setHtml());wireStaff();wireLists();wireRcp();
     const sv=$('cat-save');
@@ -4017,7 +4017,7 @@ function prepOxLast(color){const c=String(color||'').trim().toLowerCase();if(!c)
 /* рецепты оксидов и смазки: lists.rcp = {ox:[{n,l:[{n,q}]}], lub:[...]} — правятся в «Справочнике» → «Производство 11» */
 const RCP_DEF={ox:[['Чёрный',['Оксид чёрный']],['Коричневый',['Оксид коричневый']],['Жёлтый',['Оксид жёлтый']],['Красный',['Оксид красный']],['Оранжевый',['Оксид оранжевый']],['TiO2',['TiO2']],].map(([n,l])=>({n,l:[...l,'Вода'].map(n=>({n,q:''}))})).concat([{n:'Бежевый',l:[{n:'Оксид жёлтый (жидкий)',q:''},{n:'Оксид чёрный (жидкий)',q:''}]}]),
   lub:[['Обычная',['Мыло хозяйственное','Масло индустриальное','Вода']],['Для травертина',['Мыло хозяйственное','Масло индустриальное','Вода']],['Для М-05',['Мыло хозяйственное','Масло индустриальное','Литол','Вода']]].map(([n,l])=>({n,l:l.map(n=>({n,q:''}))}))};
-const RCP_T={ox:['Оксиды','Количество можно не писать: тогда подставится, сколько ушло в прошлый раз.'],lub:['Смазка','Мыло, масло, литол, вода — выберите из материалов склада, чтобы списывалось правильно.'],dust:['Посыпка (колеровка)','Список посыпок меняется выше, в «Производство 11» → «Посыпки».']};
+const RCP_T={ox:['Оксиды','Количество — на 1 кг готового оксида. Не написали — возьмётся из прошлого раза.'],lub:['Смазка','Количество — на 1 л готовой смазки. Мыло, масло, литол, вода — выберите из материалов склада, чтобы списывалось правильно.'],dust:['Посыпка (колеровка)','Количество — на 1 кг готовой посыпки. Список посыпок меняется выше, в «Производство 11» → «Посыпки».']};
 function rcpGet(kind){const r=S.lists&&S.lists.rcp&&S.lists.rcp[kind];
   if(kind==='ox'&&Array.isArray(r)){const old=r.find(x=>x.n==='Бежевый'&&(x.l||[]).map(z=>z.n).join('|')==='Оксид жёлтый|Оксид чёрный|Вода'&&!(x.l||[]).some(z=>z.q));if(old)return r.map(x=>x===old?RCP_DEF.ox.find(z=>z.n==='Бежевый'):x);}
   if(kind==='dust'){const R=Array.isArray(r)?r:[];return posList().filter(p=>p!==NOPOS).map(n=>R.find(x=>x.n===n)||{n,l:[]});}
@@ -4025,14 +4025,18 @@ function rcpGet(kind){const r=S.lists&&S.lists.rcp&&S.lists.rcp[kind];
 function rcpMat(n){const t=String(n||'').trim().toLowerCase();if(!t)return null;const L0=matList();const ex=L0.find(m=>String(m.n||'').trim().toLowerCase()===t);if(ex)return ex;const L=/жидк/.test(t)?L0:L0.filter(m=>!/жидк/i.test(m.n||''));
   const W=t.split(/\s+/).filter(w=>w.length>2).map(w=>w.slice(0,Math.max(3,w.length-2)));
   return L.find(m=>String(m.n||'').trim().toLowerCase()===t)||L.find(m=>String(m.n||'').toLowerCase().includes(t))||(W.length?L.find(m=>{const mn=String(m.n||'').toLowerCase();return W.every(w=>mn.includes(w));}):null)||L.find(m=>{const mn=String(m.n||'').trim().toLowerCase();return mn.length>2&&t.includes(mn);})||null;}
+/* рецепт — на 1 кг (л) готового: rq у строки; при «Получилось» количество считается само, пока строку не правили руками (man) */
+function prepScale(f){const o=parseQ(f.out);if(!(o>0))return;for(const l of f.lines)if(l.rq>0&&!l.man)l.q=String(r2(l.rq*o)).replace('.',',');}
 function prepRcpFill(f){if(!f.color)return false;const c=f.color.toLowerCase();
   const last=[...PR.list].filter(x=>x.kind===f.kind&&String(x.color||'').toLowerCase()===c&&(x.lines||[]).length).sort((a,b)=>String(b.d+b.at).localeCompare(String(a.d+a.at)))[0];
   const R=rcpGet(f.kind).find(r=>String(r.n).toLowerCase()===c);const ox=f.kind==='ox';
-  if(!R||!(R.l||[]).filter(x=>x.n).length){if(!last)return false;f.lines=last.lines.map(l=>({mid:l.mid,q:String(l.q).replace('.',','),...(ox?{g:l.g||prepOxG(l.mid)}:{})}));f.recFrom=last.batch;}
-  else{f.recFrom='';f.rcp=R.n;f.lines=(R.l||[]).filter(x=>x.n).map(x=>{const m=rcpMat(x.n);let q=String(x.q||'').trim();
-      if(!q&&m&&last){const ll=(last.lines||[]).find(l=>l.mid===m.id);if(ll)q=String(ll.q).replace('.',',');}
+  const lo=last&&Number(last.out)>0?Number(last.out):0;
+  if(!R||!(R.l||[]).filter(x=>x.n).length){if(!last)return false;f.lines=last.lines.map(l=>({mid:l.mid,q:String(l.q).replace('.',','),...(lo?{rq:Number(l.q)/lo}:{}),...(ox?{g:l.g||prepOxG(l.mid)}:{})}));f.recFrom=last.batch;}
+  else{f.recFrom='';f.rcp=R.n;f.lines=(R.l||[]).filter(x=>x.n).map(x=>{const m=rcpMat(x.n);let rq=parseQ(String(x.q||''))||0;
+      if(!rq&&m&&lo){const ll=(last.lines||[]).find(l=>l.mid===m.id);if(ll)rq=Number(ll.q)/lo;}
       const g=ox?(OX_POW.test(x.n)||(m&&OX_POW.test(m.n||''))?'pow':'liq'):null;
-      return {...(m?{mid:m.id}:{mid:'__new',nn:x.n}),q,...(g?{g}:{})};});}
+      return {...(m?{mid:m.id}:{mid:'__new',nn:x.n}),q:'',...(rq>0?{rq}:{}),...(g?{g}:{})};});}
+  prepScale(f);
   if(ox){if(!f.lines.some(l=>l.g==='pow'))f.lines.unshift({mid:'',q:'',g:'pow'});if(!f.lines.some(l=>l.g!=='pow'))f.lines.push({mid:'',q:'',g:'liq'});}
   if(!f.lines.length)f.lines=[{mid:'',q:''}];return true;}
 function rcpChips(f,lab,own){return '<div class="fld" style="margin-bottom:10px"><span>'+lab+'</span><div class="chips" data-prc>'+rcpGet(f.kind).map(r=>'<button type="button" class="chip" data-v="'+esc(r.n)+'" aria-pressed="'+(!f.own&&f.color===r.n)+'">'+esc(r.n)+'</button>').join('')+'<button type="button" class="chip" data-v="__own" aria-pressed="'+!!f.own+'">✍️ '+own+'</button></div>'+
@@ -4092,10 +4096,10 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
       '<button type="button" class="link" data-pradd="pow">+ ещё оксид</button></div>'+
       '<div class="fld"><span>Чем разводили (вода и т.п.)</span>'+f.lines.map((l,i)=>l.g!=='pow'?lrow(l,i):'').join('')+
       '<button type="button" class="link" data-pradd="liq">+ ещё материал</button></div>'+
-      (f.recFrom?'<small class="muted" style="display:block;margin:4px 0 10px">Состав подставлен как в прошлый раз (партия '+esc(f.recFrom)+'). Поправьте количество, если нужно.</small>':f.color&&f.rcp===f.color?'<small class="muted" style="display:block;margin:4px 0 10px">Состав подставлен из «Справочника». Можно поменять вручную.</small>':'')
+      (f.recFrom?'<small class="muted" style="display:block;margin:4px 0 10px">Состав подставлен как в прошлый раз (партия '+esc(f.recFrom)+'). Поправьте количество, если нужно.</small>':f.color&&f.rcp===f.color?'<small class="muted" style="display:block;margin:4px 0 10px">Состав подставлен из «Справочника». Впишите «Получилось» — количество посчитается по рецепту. Можно поменять вручную.</small>':'')
     :'<div class="fld"><span>Из чего (сколько ушло)</span>'+f.lines.map(lrow).join('')+
     '<button type="button" class="link" data-pradd>+ ещё материал</button></div>'+
-      (f.kind==='lub'&&f.color?'<small class="muted" style="display:block;margin:4px 0 10px">'+(f.recFrom?'Состав и количество подставлены как в прошлый раз (партия '+esc(f.recFrom)+').':'Состав подставлен из «Справочника».')+' Можно поменять вручную.</small>':''))+
+      ((f.kind==='lub'||f.kind==='dust')&&f.color&&(f.rcp===f.color||f.recFrom)?'<small class="muted" style="display:block;margin:4px 0 10px">'+(f.recFrom?'Состав и количество подставлены как в прошлый раз (партия '+esc(f.recFrom)+').':'Состав подставлен из «Справочника». Впишите «Получилось» — количество посчитается по рецепту.')+' Можно поменять вручную.</small>':''))+
     (L.length?'':'<p class="muted">Сначала добавьте материалы в разделе «Материалы» → «Остатки».</p>')+
     '<p class="err" id="pr-err" hidden></p><div class="actions"><button type="button" class="primary" data-prsave>Записать</button>'+
     (PR.last&&tabOk('qc')&&!RO('qc')&&PR.list.some(x=>x.id===PR.last.id)?'<button type="button" class="ghost" data-qc-go="'+PREP_QC[PR.last.kind]+'" data-qd="'+esc(PR.last.d)+'" data-qb="'+esc(PR.last.batch)+'">📋 Заполнить форму качества на партию '+esc(PR.last.batch)+'</button>':'')+'</div>';}
@@ -4107,6 +4111,7 @@ function prepRead(){const f=PR.f;if(!f)return;const g=id=>{const e=$(id);return 
   for(const [id,k] of [['pr-u','u'],['pr-color','color'],['pr-d','d'],['pr-batch','batch'],['pr-out','out'],['pr-wh','wh'],['pr-who','who'],['pr-drum','drum']]){const v=g(id);if(v!=null)f[k]=v;}
   document.querySelectorAll('#prep11-b [data-pl]').forEach(e=>{const l=f.lines[Number(e.dataset.pl)];if(l)l[e.dataset.k]=e.value.trim();});}
 async function prepSave(){prepRead();const f=PR.f;const er=$('pr-err');const fail=t=>{er.textContent=t;er.hidden=false;};
+  if(f.kind!=='mix'){prepScale(f);if(f.lines.some(l=>l.rq>0&&!l.man)&&!(parseQ(f.out)>0))return fail('Впишите, сколько получилось — по рецепту программа посчитает, сколько ушло.');}
   if(f.lines.some(l=>l.mid==='__new'&&!l.nn&&parseQ(l.q)>0))return fail('Впишите название нового материала.');
   if(f.kind==='ox'&&!f.lines.some(l=>l.g==='pow'&&l.mid&&parseQ(l.q)>0))return fail('Выберите, из какого оксида (порошок или жидкий) делали, и сколько ушло.');
   if(!f.lines.some(l=>l.mid&&parseQ(l.q)>0))return fail('Впишите, из каких материалов и сколько ушло.');
@@ -4146,6 +4151,9 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest('#pre
   if((b=t.closest('[data-prrm]'))){const x=PR.list.find(z=>z.id===b.dataset.prrm);if(!x||!sure('Удалить запись «'+(PREP_K[x.kind]||[''])[0]+' '+x.batch+'»? Списание материалов отменится.'))return;
     try{for(const o of MT.ops.filter(o=>o.prep===x.id))await db.doc('matops/'+o.id).delete();await db.doc('preps/'+x.id).delete();toast('Удалено');}catch(err){toast(dbErr(err));}return;}
 });
+document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest('#prep11-b')||!PR.f)return;
+  if(t.matches('[data-k="q"]')){const l=PR.f.lines[Number(t.dataset.pl)];if(l)l.man=true;return;}
+  if(t.id==='pr-out'&&PR.f.kind!=='mix'){prepRead();prepScale(PR.f);document.querySelectorAll('#prep11-b input[data-k="q"]').forEach(i=>{const l=PR.f.lines[Number(i.dataset.pl)];if(l&&l.rq>0&&!l.man)i.value=l.q;});}});
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#prep11-b'))return;
   if(t.id==='pr-color'&&PR.f&&PR.f.kind==='ox'){prepRead();const f=PR.f;const x=prepOxLast(f.color);
     if(x&&!f.lines.some(l=>parseQ(l.q)>0)){f.lines=x.lines.map(l=>({mid:l.mid,q:String(l.q).replace('.',','),g:l.g||prepOxG(l.mid)}));if(!f.lines.some(l=>l.g==='pow'))f.lines.unshift({mid:'',q:'',g:'pow'});if(!f.lines.some(l=>l.g!=='pow'))f.lines.push({mid:'',q:'',g:'liq'});f.recFrom=x.batch;if(!f.out&&x.out)f.out=String(x.out).replace('.',',');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();VIEWS.prep11.update();}
