@@ -4033,7 +4033,9 @@ function rcpMat(n){const t=String(n||'').trim().toLowerCase();if(!t)return null;
   const W=t.split(/\s+/).filter(w=>w.length>2).map(w=>w.slice(0,Math.max(3,w.length-2)));
   return L.find(m=>String(m.n||'').trim().toLowerCase()===t)||L.find(m=>String(m.n||'').toLowerCase().includes(t))||(W.length?L.find(m=>{const mn=String(m.n||'').toLowerCase();return W.every(w=>mn.includes(w));}):null)||L.find(m=>{const mn=String(m.n||'').trim().toLowerCase();return mn.length>2&&t.includes(mn);})||null;}
 /* рецепт — на 1 кг (л) готового: rq у строки; при «Получилось» количество считается само, пока строку не правили руками (man) */
-function prepScale(f){const o=parseQ(f.out);if(!(o>0))return;for(const l of f.lines)if(l.rq>0&&!l.man)l.q=String(r2(l.rq*o)).replace('.',',');}
+const VEDRO_KG=17;/* 1 ведро смазки = 17 кг */
+function prepOutKg(f){const o=parseQ(f.out)||0;return f.kind==='lub'&&(f.lu||'ведро')==='ведро'?o*VEDRO_KG:o;}
+function prepScale(f){const o=prepOutKg(f);if(!(o>0))return;for(const l of f.lines)if(l.rq>0&&!l.man)l.q=String(r2(l.rq*o)).replace('.',',');}
 const CHAN_KG=220;/* 1 чан смеси = 220 кг */
 function mixKg(p,f){return (parseQ(p.out)||0)*((p.mu||f.mu||'чан')==='чан'?CHAN_KG:1);}
 /* смесь: строки по рецептам всех цветов партии × кг (auto — ключ материала) */
@@ -4077,7 +4079,7 @@ function wireRcp(){document.querySelectorAll('#catalog-b [id^="rcp-"]').forEach(
       if(new Set(R.map(r=>r.n.toLowerCase())).size<R.length){toast('Два вида с одинаковым названием — переименуйте один.');return;}
       if(await saveLists({rcp:{...((S.lists&&S.lists.rcp)||{}),[kind]:R}}))re(R,true);return;}};});}
 function prepNew(kind,d){d=d||todayStr();let rec=[];try{rec=JSON.parse(ls.get('prep.rec.'+kind,'[]'))||[];}catch(e){}
-  const whs=matWhs();return {kind,d,batch:'',out:'',lines:rec.length?rec.map(x=>({mid:x.mid,q:'',...(kind==='ox'?{g:x.g||prepOxG(x.mid)}:{})})):(kind==='ox'?[{mid:'',q:'',g:'pow'},{mid:'',q:'',g:'liq'}]:[{mid:'',q:''}]),wh:ls.get('prep.wh','')||whs.find(w=>/11/.test(w))||whs[0],who:'',drum:ls.get('p.drum',''),mu:ls.get('p.mixu','чан')};}
+  const whs=matWhs();return {kind,d,batch:'',out:'',lines:rec.length?rec.map(x=>({mid:x.mid,q:'',...(kind==='ox'?{g:x.g||prepOxG(x.mid)}:{})})):(kind==='ox'?[{mid:'',q:'',g:'pow'},{mid:'',q:'',g:'liq'}]:[{mid:'',q:''}]),wh:ls.get('prep.wh','')||whs.find(w=>/11/.test(w))||whs[0],who:'',drum:ls.get('p.drum',''),mu:ls.get('p.mixu','чан'),lu:ls.get('p.lubu','ведро')};}
 VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
   const el=$('prep11-b');if(!el)return;if(!MT.cfg){el.innerHTML='<div class="panel empty">Загружаем…</div>';return;}
   if(document.activeElement&&el.contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
@@ -4106,7 +4108,7 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
     '<div class="filters"><label class="fld"><span>Дата</span><input type="date" id="pr-d" value="'+esc(f.d)+'" max="'+todayStr()+'"></label>'+
     (f.kind==='mix'?'<label class="fld"><span>Бочка акрила №</span><input type="text" id="pr-drum" value="'+esc(f.drum||'')+'" style="max-width:110px" list="pr-drl"><datalist id="pr-drl">'+[...new Set((MT.ops||[]).filter(o=>o.type==='in'&&o.party).map(o=>o.party))].slice(-10).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist></label>':'')+
     '<label class="fld"><span>Номер партии</span><input type="text" id="pr-batch" value="'+esc(f.batch||'')+'" placeholder="'+esc(auto)+'" style="max-width:170px"></label>'+
-    (f.kind==='mix'?'':'<label class="fld"><span>Получилось, '+(f.kind==='ox'?(f.u||'кг'):K[1])+'</span><input type="text" inputmode="decimal" id="pr-out" value="'+esc(f.out||'')+'" style="max-width:110px"></label>')+
+    (f.kind==='mix'?'':'<label class="fld"><span>Получилось'+(f.kind==='lub'?'':', '+(f.kind==='ox'?(f.u||'кг'):K[1]))+'</span><input type="text" inputmode="decimal" id="pr-out" value="'+esc(f.out||'')+'" style="max-width:110px"></label>'+(f.kind==='lub'?'<label class="fld"><span>&nbsp;</span><select id="pr-lu" data-noman style="max-width:150px">'+[['ведро','ведро ('+VEDRO_KG+' кг)'],['кг','кг']].map(([v,l])=>opt(v,l,f.lu||'ведро')).join('')+'</select></label>':''))+
     '<label class="fld"><span>Списать со склада</span><select id="pr-wh">'+matWhs().map(w=>opt(w,w,f.wh)).join('')+'</select></label>'+
     '</div>'+(()=>{const ws=workers('prep11');return '<div class="fld" style="margin-bottom:10px"><span>Кто делал</span>'+(ws.length?'<div class="chips" data-who="pr-who">'+ws.map(w=>'<button type="button" class="chip" data-v="'+esc(w)+'" aria-pressed="'+(w===f.who)+'">'+esc(w)+'</button>').join('')+'</div>':'')+'<input type="text" id="pr-who" value="'+esc(f.who||'')+'" list="p-who-list" placeholder="'+(ws.length?'или впишите вручную':'впишите имя')+'" style="max-width:320px"></div>';})()+
     (f.kind==='ox'?'<div class="fld"><span>Из чего: порошок или готовый жидкий оксид (сколько ушло)</span>'+f.lines.map((l,i)=>l.g==='pow'?lrow(l,i):'').join('')+
@@ -4125,11 +4127,11 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
   h+=R.length?'<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Что</th><th>Партия</th><th>Из чего</th><th>Кто</th><th></th></tr></thead><tbody>'+R.map(x=>'<tr><td>'+fmtDate(x.d)+'</td><td>'+esc((PREP_K[x.kind]||[x.kind])[0])+(x.kind==='mix'&&prepParts(x).length?prepParts(x).map(p=>'<br><b>'+esc(p.color)+'</b>'+(p.out?' <small class="muted">'+fmt(p.out)+' '+esc(x.u||'')+'</small>':'')).join(''):(x.color?' · <b>'+esc(x.color)+'</b>':'')+(x.out?'<br><small class="muted">'+fmt(x.out)+' '+esc(x.u||'')+'</small>':''))+'</td><td><b>'+esc(x.batch)+'</b></td><td class="wrap"><small>'+(x.lines||[]).map(l=>{const m=matById(l.mid)||{};return esc(m.n||'?')+' '+fmt(l.q)+' '+esc(m.u||'');}).join(', ')+'</small></td><td class="muted">'+esc(x.who||'')+'</td><td style="white-space:nowrap">'+(qcOk?'<button type="button" class="link" title="Форма качества для этой партии" data-qc-go="'+PREP_QC[x.kind]+'" data-qd="'+esc(x.d)+'" data-qb="'+esc(x.batch)+'">📋</button> ':'')+(ro?'':'<button type="button" class="link" data-prrm="'+esc(x.id)+'">✕</button>')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Записей пока нет.</p>';
   el.innerHTML=h+'</div></div>'+whoList();}};
 function prepRead(){const f=PR.f;if(!f)return;const g=id=>{const e=$(id);return e?e.value.trim():null;};
-  for(const [id,k] of [['pr-mu','mu'],['pr-u','u'],['pr-color','color'],['pr-d','d'],['pr-batch','batch'],['pr-out','out'],['pr-wh','wh'],['pr-who','who'],['pr-drum','drum']]){const v=g(id);if(v!=null)f[k]=v;}
+  for(const [id,k] of [['pr-lu','lu'],['pr-mu','mu'],['pr-u','u'],['pr-color','color'],['pr-d','d'],['pr-batch','batch'],['pr-out','out'],['pr-wh','wh'],['pr-who','who'],['pr-drum','drum']]){const v=g(id);if(v!=null)f[k]=v;}
   document.querySelectorAll('#prep11-b [data-pl]').forEach(e=>{const l=f.lines[Number(e.dataset.pl)];if(l)l[e.dataset.k]=e.value.trim();});}
 async function prepSave(){prepRead();const f=PR.f;const er=$('pr-err');const fail=t=>{er.textContent=t;er.hidden=false;};
   if(f.kind==='mix')prepMixCalc(f);
-  if(f.kind!=='mix'){prepScale(f);if(f.lines.some(l=>l.rq>0&&!l.man)&&!(parseQ(f.out)>0))return fail('Впишите, сколько получилось — по рецепту программа посчитает, сколько ушло.');}
+  if(f.kind!=='mix'){prepScale(f);if(f.lines.some(l=>l.rq>0&&!l.man)&&!(prepOutKg(f)>0))return fail('Впишите, сколько получилось — по рецепту программа посчитает, сколько ушло.');}
   if(f.lines.some(l=>l.mid==='__new'&&!l.nn&&parseQ(l.q)>0))return fail('Впишите название нового материала.');
   if(f.kind==='ox'&&!f.lines.some(l=>l.g==='pow'&&l.mid&&parseQ(l.q)>0))return fail('Выберите, из какого оксида (порошок или жидкий) делали, и сколько ушло.');
   if(!f.lines.some(l=>l.mid&&parseQ(l.q)>0))return fail('Впишите, из каких материалов и сколько ушло.');
@@ -4147,7 +4149,7 @@ async function prepSave(){prepRead();const f=PR.f;const er=$('pr-err');const fai
   const parts=f.kind==='mix'?[...(f.parts||[]),...(f.color?[{color:f.color,out:f.out,mu:f.mu}]:[])].map(p=>({color:p.color,out:r2(mixKg(p,f)),...((p.mu||f.mu||'чан')==='чан'&&parseQ(p.out)>0?{chan:r2(parseQ(p.out))}:{})})):[];
   if(f.kind==='mix'&&!parts.length)return fail(f.own?'Впишите цвет смеси.':'Выберите цвет смеси.');
   if(f.kind==='mix'&&f.out&&!f.color)return fail('Выберите цвет для «'+f.out+'» '+((f.mu||'чан')==='чан'?'чан.':'кг')+'.');
-  const colorS=f.kind==='mix'?parts.map(p=>p.color).join(', '):f.color;const outS=f.kind==='mix'?r2(parts.reduce((a,p)=>a+p.out,0)):r2(parseQ(f.out)||0);
+  const colorS=f.kind==='mix'?parts.map(p=>p.color).join(', '):f.color;const outS=f.kind==='mix'?r2(parts.reduce((a,p)=>a+p.out,0)):r2(prepOutKg(f));
   const now=new Date().toISOString();const K=PREP_K[f.kind];
   try{const r=await db.collection('preps').add({d:f.d,kind:f.kind,batch,out:outS,u:f.kind==='ox'?(f.u||'кг'):K[1],...((f.kind==='mix'||f.kind==='ox'||f.kind==='dust'||f.kind==='lub')&&colorS?{color:colorS}:{}),...(f.kind==='mix'?{parts}:{}),lines,wh:f.wh,who:f.who,by:S.me||'',at:now});
     if(f.kind==='ox'&&outS>0&&colorS){const on=oxOutName(colorS);let om=matList().find(m=>String(m.n||'').trim().toLowerCase()===on.toLowerCase());
@@ -4178,6 +4180,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closes
     if(x&&!f.lines.some(l=>parseQ(l.q)>0)){f.lines=x.lines.map(l=>({mid:l.mid,q:String(l.q).replace('.',','),g:l.g||prepOxG(l.mid)}));if(!f.lines.some(l=>l.g==='pow'))f.lines.unshift({mid:'',q:'',g:'pow'});if(!f.lines.some(l=>l.g!=='pow'))f.lines.push({mid:'',q:'',g:'liq'});f.recFrom=x.batch;if(!f.out&&x.out)f.out=String(x.out).replace('.',',');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();VIEWS.prep11.update();}
     return;}
   if(t.id==='pr-drum'){prepRead();const f=PR.f;const pb=$('pr-batch');if(pb)pb.placeholder=(f.drum||'?')+'-'+ddmmyy(f.d);return;}
+  if(t.id==='pr-lu'){prepRead();ls.set('p.lubu',PR.f.lu);prepScale(PR.f);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();VIEWS.prep11.update();return;}
   if(t.id==='pr-mu'){prepRead();ls.set('p.mixu',PR.f.mu);prepMixCalc(PR.f);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();VIEWS.prep11.update();return;}
   if(t.tagName==='SELECT'||t.id==='pr-d'){prepRead();t.blur();VIEWS.prep11.update();}});
 
