@@ -4040,7 +4040,7 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
     '<label class="fld"><span>Списать со склада</span><select id="pr-wh">'+matWhs().map(w=>opt(w,w,f.wh)).join('')+'</select></label>'+
     '<label class="fld"><span>Кто делал</span><input type="text" id="pr-who" value="'+esc(f.who||'')+'" list="p-who-list"></label></div>'+
     (f.kind==='ox'?'<div class="fld"><span>Из какого порошка (сколько ушло)</span>'+f.lines.map((l,i)=>l.g==='pow'?lrow(l,i):'').join('')+
-      '<button type="button" class="link" data-pradd="pow">+ ещё оксид (смешать 2–3 цвета)</button></div>'+
+      '<button type="button" class="link" data-pradd="pow">+ ещё оксид</button></div>'+
       '<div class="fld"><span>Чем разводили (вода и т.п.)</span>'+f.lines.map((l,i)=>l.g!=='pow'?lrow(l,i):'').join('')+
       '<button type="button" class="link" data-pradd="liq">+ ещё материал</button></div>'+
       (f.recFrom?'<small class="muted" style="display:block;margin:4px 0 10px">Состав подставлен как в прошлый раз (партия '+esc(f.recFrom)+'). Поправьте количество, если нужно.</small>':'<small class="muted" style="display:block;margin:4px 0 10px">Если такой цвет уже делали, состав подставится сам, когда впишете цвет.</small>')
