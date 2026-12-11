@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='11.12 13:04';</script>
-<script src="firebase-config.js?v=eac77956"></script>
-<script src="shim.js?v=eac77956"></script>
+<script>window.SKLAD_VERSION='11.12 17:11';</script>
+<script src="firebase-config.js?v=57395af8"></script>
+<script src="shim.js?v=57395af8"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='eac77956',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='57395af8',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -4059,6 +4059,14 @@ const OX_POW=/оксид|пигмент|порош|колер/i;
 function prepOxG(mid){const m=matById(mid);return m&&OX_POW.test(m.n||'')&&!/жидк/i.test(m.n||'')?'pow':'liq';}
 function prepOxLast(color){const c=String(color||'').trim().toLowerCase();if(!c)return null;
   return [...PR.list].filter(x=>x.kind==='ox'&&String(x.color||'').trim().toLowerCase()===c&&(x.lines||[]).length).sort((a,b)=>String(b.d+b.at).localeCompare(String(a.d+a.at)))[0]||null;}
+/* смазочный состав: виды и рецепт (материалы); количество — как в прошлый раз для этого вида */
+const LUB_T={'Обычная':['Мыло хозяйственное','Масло индустриальное','Вода'],'Для травертина':['Мыло хозяйственное','Масло индустриальное','Вода'],'Для М-05':['Мыло хозяйственное','Масло индустриальное','Литол','Вода']};
+const LUB_RE=[[/мыл/i,'Мыло'],[/масл/i,'Масло'],[/литол/i,'Литол'],[/вод/i,'Вода']];
+function prepLubFill(f){if(!f.color)return;const c=f.color.toLowerCase();
+  const x=[...PR.list].filter(x=>x.kind==='lub'&&String(x.color||'').toLowerCase()===c&&(x.lines||[]).length).sort((a,b)=>String(b.d+b.at).localeCompare(String(a.d+a.at)))[0];
+  if(x){f.lines=x.lines.map(l=>({mid:l.mid,q:String(l.q).replace('.',',')}));f.recFrom=x.batch;return;}
+  f.recFrom='';const T=LUB_T[f.color];if(!T)return;
+  f.lines=T.map(n=>{const r=(LUB_RE.find(([re])=>re.test(n))||[new RegExp(n,'i')])[0];const m=matList().find(m=>r.test(m.n||''));return m?{mid:m.id,q:''}:{mid:'__new',nn:n,q:''};});}
 function prepNew(kind,d){d=d||todayStr();let rec=[];try{rec=JSON.parse(ls.get('prep.rec.'+kind,'[]'))||[];}catch(e){}
   const whs=matWhs();return {kind,d,batch:'',out:'',lines:rec.length?rec.map(x=>({mid:x.mid,q:'',...(kind==='ox'?{g:x.g||prepOxG(x.mid)}:{})})):(kind==='ox'?[{mid:'',q:'',g:'pow'},{mid:'',q:'',g:'liq'}]:[{mid:'',q:''}]),wh:ls.get('prep.wh','')||whs.find(w=>/11/.test(w))||whs[0],who:ls.get('p.who',''),drum:ls.get('p.drum','')};}
 VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
@@ -4081,6 +4089,8 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
       (f.own?'':f.color?'<small class="muted">'+(st.length?'Подходит для: <b>'+esc(st.join(', '))+'</b>':'Для этой смеси камни ещё не отмечены — отметьте в «Справочнике» → «Производство 11» → «Какой камень делают из какой смеси».')+'</small>':'<small class="muted">Список цветов и какие камни к ним подходят — в «Справочнике» → «Производство 11».</small>')+'</div>'+
       '<div class="filters" style="align-items:flex-end;margin-bottom:6px"><label class="fld"><span>Сколько чанов'+(f.color?' «'+esc(f.color)+'»':'')+'</span><input type="text" inputmode="decimal" id="pr-out" value="'+esc(f.out||'')+'" style="max-width:110px"></label><button type="button" class="ghost" data-prpadd>＋ Добавить ещё вид смеси</button></div>'+
       ((f.parts||[]).length?'<div class="fld" style="margin-bottom:10px"><span>В этой партии</span>'+f.parts.map((p,i)=>'<div class="prline"><b>'+esc(p.color)+'</b> <span class="muted">'+(p.out?fmt(parseQ(p.out))+' чан.':'')+'</span> <button type="button" class="link" data-prpdel="'+i+'">✕</button></div>').join('')+'<small class="muted">Сейчас выбранный вид тоже запишется, «Добавить» нажимать не обязательно.</small></div>':'');})():'')+
+    (f.kind==='lub'?'<div class="fld" style="margin-bottom:10px"><span>Какая смазка</span><div class="chips" data-prc>'+Object.keys(LUB_T).map(c=>'<button type="button" class="chip" data-v="'+esc(c)+'" aria-pressed="'+(!f.own&&f.color===c)+'">'+esc(c)+'</button>').join('')+'<button type="button" class="chip" data-v="__own" aria-pressed="'+!!f.own+'">✍️ Другая</button></div>'+
+      (f.own?'<input type="text" id="pr-color" value="'+esc(f.color||'')+'" placeholder="впишите, какая смазка" style="max-width:360px;margin-top:6px">':'')+'</div>':'')+
     (f.kind==='dust'?(()=>{const P=posList().filter(p=>p!==NOPOS);return '<div class="fld" style="margin-bottom:10px"><span>Какая посыпка</span><div class="chips" data-prc>'+P.map(c=>'<button type="button" class="chip" data-v="'+esc(c)+'" aria-pressed="'+(!f.own&&f.color===c)+'">'+esc(c)+'</button>').join('')+'<button type="button" class="chip" data-v="__own" aria-pressed="'+!!f.own+'">✍️ Другая</button></div>'+
       (f.own?'<input type="text" id="pr-color" value="'+esc(f.color||'')+'" placeholder="впишите, какая посыпка" style="max-width:360px;margin-top:6px">':'')+'<small class="muted">Список посыпок — в «Справочнике» → «Производство 11».</small></div>';})():'')+
     (f.kind==='ox'?'<div class="filters"><label class="fld"><span>Цвет / марка оксида</span><input type="text" id="pr-color" value="'+esc(f.color||'')+'" list="pr-oxl" placeholder="например, жёлтый 920" style="max-width:260px"><datalist id="pr-oxl">'+[...new Set(PR.list.filter(x=>x.kind==='ox'&&x.color).map(x=>x.color))].map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></label>'+
@@ -4097,7 +4107,8 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
       '<button type="button" class="link" data-pradd="liq">+ ещё материал</button></div>'+
       (f.recFrom?'<small class="muted" style="display:block;margin:4px 0 10px">Состав подставлен как в прошлый раз (партия '+esc(f.recFrom)+'). Поправьте количество, если нужно.</small>':'<small class="muted" style="display:block;margin:4px 0 10px">Если такой цвет уже делали, состав подставится сам, когда впишете цвет.</small>')
     :'<div class="fld"><span>Из чего (сколько ушло)</span>'+f.lines.map(lrow).join('')+
-    '<button type="button" class="link" data-pradd>+ ещё материал</button></div>')+
+    '<button type="button" class="link" data-pradd>+ ещё материал</button></div>'+
+      (f.kind==='lub'&&f.color?'<small class="muted" style="display:block;margin:4px 0 10px">'+(f.recFrom?'Рецепт и количество подставлены как в прошлый раз (партия '+esc(f.recFrom)+').':'Рецепт подставлен. Впишите количество — в следующий раз оно подставится само.')+' Можно поменять вручную.</small>':''))+
     (L.length?'':'<p class="muted">Сначала добавьте материалы в разделе «Материалы» → «Остатки».</p>')+
     '<p class="err" id="pr-err" hidden></p><div class="actions"><button type="button" class="primary" data-prsave>Записать</button>'+
     (PR.last&&tabOk('qc')&&!RO('qc')&&PR.list.some(x=>x.id===PR.last.id)?'<button type="button" class="ghost" data-qc-go="'+PREP_QC[PR.last.kind]+'" data-qd="'+esc(PR.last.d)+'" data-qb="'+esc(PR.last.batch)+'">📋 Заполнить форму качества на партию '+esc(PR.last.batch)+'</button>':'')+'</div>';}
@@ -4114,10 +4125,11 @@ async function prepSave(){prepRead();const f=PR.f;const er=$('pr-err');const fai
   if(!f.lines.some(l=>l.mid&&parseQ(l.q)>0))return fail('Впишите, из каких материалов и сколько ушло.');
   if(!f.who)return fail('Впишите, кто делал.');
   if(f.kind==='ox'&&!f.color)return fail('Впишите цвет или марку оксида.');
+  if(f.kind==='lub'&&!f.color)return fail(f.own?'Впишите, какая смазка.':'Выберите вид смазки.');
   if(f.kind==='dust'&&!f.color)return fail(f.own?'Впишите вид посыпки.':'Выберите вид посыпки.');
   if(f.lines.some(l=>l.mid==='__new'&&l.nn&&parseQ(l.q)>0)){const ML=[...matList()];
     for(const l of f.lines){if(l.mid!=='__new'||!l.nn||!(parseQ(l.q)>0))continue;const ex=ML.find(m=>String(m.n||'').trim().toLowerCase()===l.nn.toLowerCase());
-      if(ex){l.mid=ex.id;continue;}const m={id:'m'+Date.now().toString(36)+ML.length,n:l.nn,u:'кг',min:0,test:false};ML.push(m);l.mid=m.id;}
+      if(ex){l.mid=ex.id;continue;}const m={id:'m'+Date.now().toString(36)+ML.length,n:l.nn,u:/вод/i.test(l.nn)?'л':'кг',min:0,test:false};ML.push(m);l.mid=m.id;}
     try{await matSaveCfg({list:ML});}catch(e){return fail(dbErr(e));}}
   const lines=f.lines.filter(l=>l.mid&&l.mid!=='__new'&&parseQ(l.q)>0).map(l=>({mid:l.mid,q:r2(parseQ(l.q)),...(f.kind==='ox'?{g:l.g==='pow'?'pow':'liq'}:{})}));
   const batch=f.batch||(f.kind==='mix'?(f.drum||'?')+'-'+ddmmyy(f.d):prepAutoBatch(f.kind,f.d));
@@ -4127,8 +4139,8 @@ async function prepSave(){prepRead();const f=PR.f;const er=$('pr-err');const fai
   if(f.kind==='mix'&&f.out&&!f.color)return fail('Выберите цвет для «'+f.out+'» чанов.');
   const colorS=f.kind==='mix'?parts.map(p=>p.color).join(', '):f.color;const outS=f.kind==='mix'?r2(parts.reduce((a,p)=>a+p.out,0)):r2(parseQ(f.out)||0);
   const now=new Date().toISOString();const K=PREP_K[f.kind];
-  try{const r=await db.collection('preps').add({d:f.d,kind:f.kind,batch,out:outS,u:f.kind==='ox'?(f.u||'кг'):K[1],...((f.kind==='mix'||f.kind==='ox'||f.kind==='dust')&&colorS?{color:colorS}:{}),...(f.kind==='mix'?{parts}:{}),lines,wh:f.wh,who:f.who,by:S.me||'',at:now});
-    for(const l of lines)await db.collection('matops').add({d:f.d,type:'out',mid:l.mid,q:l.q,wh:f.wh,note:K[0]+((f.kind==='mix'||f.kind==='ox'||f.kind==='dust')&&colorS?' '+colorS.toLowerCase():'')+', партия '+batch,prep:r.id,batch,by:S.me||'',name:myName(),at:now});
+  try{const r=await db.collection('preps').add({d:f.d,kind:f.kind,batch,out:outS,u:f.kind==='ox'?(f.u||'кг'):K[1],...((f.kind==='mix'||f.kind==='ox'||f.kind==='dust'||f.kind==='lub')&&colorS?{color:colorS}:{}),...(f.kind==='mix'?{parts}:{}),lines,wh:f.wh,who:f.who,by:S.me||'',at:now});
+    for(const l of lines)await db.collection('matops').add({d:f.d,type:'out',mid:l.mid,q:l.q,wh:f.wh,note:K[0]+((f.kind==='mix'||f.kind==='ox'||f.kind==='dust'||f.kind==='lub')&&colorS?' '+colorS.toLowerCase():'')+', партия '+batch,prep:r.id,batch,by:S.me||'',name:myName(),at:now});
     ls.set('prep.rec.'+f.kind,JSON.stringify(lines.map(l=>({mid:l.mid,...(l.g?{g:l.g}:{})}))));ls.set('prep.wh',f.wh);ls.set('p.who',f.who);if(f.drum)ls.set('p.drum',f.drum);
     const b1=matBal();const low=matLow(b1).filter(z=>lines.some(l=>l.mid===z.id));if(low.length)toast('Записано. ⚠️ Пора закупить: '+low.map(z=>z.n).join(', '));else toast('Записано: '+K[0].toLowerCase()+', партия '+batch);
     PR.f={...prepNew(f.kind,f.d)};PR.last={id:r.id,kind:f.kind,d:f.d,batch};VIEWS.prep11.update();}catch(e){fail(dbErr(e));}}
@@ -4137,7 +4149,7 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest('#pre
   if(t.closest('[data-prpadd]')){prepRead();const f=PR.f;if(!f.color){toast('Сначала выберите вид (цвет) смеси');return;}f.parts=[...(f.parts||[]),{color:f.color,out:f.out||''}];f.color='';f.out='';f.own=false;VIEWS.prep11.update();return;}
   if((b=t.closest('[data-prpdel]'))){prepRead();PR.f.parts.splice(Number(b.dataset.prpdel),1);VIEWS.prep11.update();return;}
   if((b=t.closest('[data-prc] .chip'))){prepRead();if(b.dataset.v==='__own'){PR.f.own=!PR.f.own;PR.f.color='';VIEWS.prep11.update();if(PR.f.own){const i=$('pr-color');if(i)i.focus();}return;}
-    PR.f.own=false;PR.f.color=PR.f.color===b.dataset.v?'':b.dataset.v;VIEWS.prep11.update();return;}
+    PR.f.own=false;PR.f.color=PR.f.color===b.dataset.v?'':b.dataset.v;if(PR.f.kind==='lub')prepLubFill(PR.f);VIEWS.prep11.update();return;}
   if((b=t.closest('[data-pradd]'))){prepRead();PR.f.lines.push({mid:'',q:'',...(PR.f.kind==='ox'?{g:b.dataset.pradd||'liq'}:{})});VIEWS.prep11.update();return;}
   if((b=t.closest('[data-prdel]'))){prepRead();const g0=(PR.f.lines[Number(b.dataset.prdel)]||{}).g;PR.f.lines.splice(Number(b.dataset.prdel),1);if(PR.f.kind==='ox'&&g0&&!PR.f.lines.some(l=>l.g===g0))PR.f.lines.push({mid:'',q:'',g:g0});if(!PR.f.lines.length)PR.f.lines.push({mid:'',q:''});VIEWS.prep11.update();return;}
   if(t.closest('[data-prsave]')){await prepSave();return;}
