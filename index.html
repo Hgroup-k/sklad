@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='11.12 17:42';</script>
-<script src="firebase-config.js?v=ed60ed35"></script>
-<script src="shim.js?v=ed60ed35"></script>
+<script>window.SKLAD_VERSION='11.12 17:44';</script>
+<script src="firebase-config.js?v=cee48a64"></script>
+<script src="shim.js?v=cee48a64"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='ed60ed35',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='cee48a64',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -359,7 +359,8 @@ tr.mlow td{background:rgba(198,40,40,.07)}
 .qsec h3 .link{font-size:13px;font-weight:400;margin-left:8px}
 .qauto>b{display:block;margin-bottom:6px}
 .prline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
-.prline select{max-width:260px}
+.prline select{width:auto;min-width:220px;max-width:100%;field-sizing:content}
+.prline select option{white-space:normal}
 .rtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px}
 .rtile .rnum{font-size:20px;margin:4px 0}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
@@ -4105,7 +4106,7 @@ function rcpChips(f,lab,own){return '<div class="fld" style="margin-bottom:10px"
 function rcpPanel(kind,cur){const ro=RO('catalog');const R=cur||RCPD[kind]||rcpGet(kind);const T=RCP_T[kind];const dis=ro?' disabled':'';
   return '<div class="panel" id="rcp-'+kind+'" style="margin-top:14px"><h3>'+esc(T[0])+'</h3><p class="muted" style="margin:0 0 10px;font-size:13px">'+esc(T[1])+'</p>'+
     R.map((r,i)=>'<div class="rcp" data-ri="'+i+'" style="border-top:1px solid rgba(127,127,127,.25);padding:10px 0">'+((kind==='dust'||kind==='mix')?'<div class="filters" style="align-items:flex-end"><input type="hidden" data-rn value="'+esc(r.n||'')+'"><b style="align-self:center;min-width:160px">'+esc(r.n)+'</b>'+'<label class="fld"><span>Рецепт на, '+(kind==='mix'?'чан':'кг')+'</span><input type="text" inputmode="decimal" data-rb value="'+esc(String(r.b||RCP_B[kind]||'1'))+'" style="max-width:90px"'+dis+'></label>'+'</div>':'<div class="filters" style="align-items:flex-end"><label class="fld"><span>Вид</span><input type="text" data-rn value="'+esc(r.n||'')+'" style="max-width:220px"'+dis+'></label>'+'<label class="fld"><span>Рецепт на, '+(kind==='mix'?'чан':'кг')+'</span><input type="text" inputmode="decimal" data-rb value="'+esc(String(r.b||RCP_B[kind]||'1'))+'" style="max-width:90px"'+dis+'></label>'+(ro?'':'<button type="button" class="link" data-rcp-del="'+i+'">✕ убрать вид</button>')+'</div>')+
-      (r.l||[]).map((x,j)=>{const m=x.own?null:rcpMat(x.n);const ex=!!m;const own=x.own||(x.n&&!ex);return '<div class="prline"><select data-rs style="max-width:240px"'+dis+'><option value="">— материал —</option>'+matList().map(z=>'<option value="'+esc(z.n)+'"'+(ex&&z.n===m.n?' selected':'')+'>'+esc(z.n)+(z.u?' ('+esc(z.u)+')':'')+'</option>').join('')+'<option value="__new"'+(own?' selected':'')+'>✍️ Вписать своё…</option></select>'+(own?'<input type="text" data-rm value="'+esc(x.n||'')+'" placeholder="название материала" style="max-width:200px"'+dis+'>':'<input type="hidden" data-rm value="'+esc(m?m.n:x.n||'')+'">')+'<input type="text" inputmode="decimal" data-rq value="'+esc(x.q||'')+'" placeholder="сколько" style="max-width:100px"'+dis+'> <span class="muted">'+esc(m?m.u||'':'')+'</span>'+(ro?'':' <button type="button" class="link" data-rcp-rdel="'+j+'">✕</button>')+'</div>';}).join('')+
+      (r.l||[]).map((x,j)=>{const m=x.own?null:rcpMat(x.n);const ex=!!m;const own=x.own||(x.n&&!ex);return '<div class="prline"><select data-rs'+dis+'><option value="">— материал —</option>'+matList().map(z=>'<option value="'+esc(z.n)+'"'+(ex&&z.n===m.n?' selected':'')+'>'+esc(z.n)+(z.u?' ('+esc(z.u)+')':'')+'</option>').join('')+'<option value="__new"'+(own?' selected':'')+'>✍️ Вписать своё…</option></select>'+(own?'<input type="text" data-rm value="'+esc(x.n||'')+'" placeholder="название материала" style="max-width:200px"'+dis+'>':'<input type="hidden" data-rm value="'+esc(m?m.n:x.n||'')+'">')+'<input type="text" inputmode="decimal" data-rq value="'+esc(x.q||'')+'" placeholder="сколько" style="max-width:100px"'+dis+'> <span class="muted">'+esc(m?m.u||'':'')+'</span>'+(ro?'':' <button type="button" class="link" data-rcp-rdel="'+j+'">✕</button>')+'</div>';}).join('')+
       (ro?'':'<button type="button" class="link" data-rcp-radd>+ материал</button>')+'</div>').join('')+
     (ro?'':'<div class="actions">'+((kind==='dust'||kind==='mix')?'':'<button type="button" class="ghost" data-rcp-add>+ Добавить вид</button>')+'<button type="button" class="primary" data-rcp-save>Сохранить</button>'+(RCPD[kind]?'<span class="err" style="align-self:center">Есть несохранённые изменения — нажмите «Сохранить»</span>':'')+'</div>')+'</div>';}
 function rcpRefresh(){document.querySelectorAll('#catalog-b [id^="rcp-"]').forEach(P=>{if(P.contains(document.activeElement))return;const kind=P.id.slice(4);const R=rcpRead(P).map(r=>({n:r.n,b:r.b,l:r.l.map(x=>({n:x.n,q:x.q}))}));P.outerHTML=rcpPanel(kind,R);});wireRcp();}
