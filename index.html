@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='11.12 17:29';</script>
-<script src="firebase-config.js?v=26563da6"></script>
-<script src="shim.js?v=26563da6"></script>
+<script>window.SKLAD_VERSION='11.12 17:33';</script>
+<script src="firebase-config.js?v=699ce66d"></script>
+<script src="shim.js?v=699ce66d"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='26563da6',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='699ce66d',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -4058,18 +4058,21 @@ function prepAutoBatch(kind,d){const n=PR.list.filter(x=>x.kind===kind&&x.d===d)
 function prepForm(){if(PR.f)return PR.f;const kind='mix';return PR.f=prepNew(kind);}
 /* оксид: строки g='pow' — порошки (можно 2–3 разных), g='liq' — чем разводили; mid '__new' — вписан новый материал (nn) */
 const OX_POW=/оксид|пигмент|порош|колер|tio2|титан/i;
-function prepOxG(mid){const m=matById(mid);return m&&OX_POW.test(m.n||'')&&!/жидк/i.test(m.n||'')?'pow':'liq';}
+function prepOxG(mid){const m=matById(mid);return m&&OX_POW.test(m.n||'')?'pow':'liq';}
+/* готовый жидкий оксид кладётся на склад материалов под этим названием (из него делают, например, Бежевый) */
+function oxOutName(c){c=String(c||'').trim();return (/оксид|tio2|пигмент/i.test(c)?c:'Оксид '+c.toLowerCase())+' (жидкий)';}
 function prepOxLast(color){const c=String(color||'').trim().toLowerCase();if(!c)return null;
   return [...PR.list].filter(x=>x.kind==='ox'&&String(x.color||'').trim().toLowerCase()===c&&(x.lines||[]).length).sort((a,b)=>String(b.d+b.at).localeCompare(String(a.d+a.at)))[0]||null;}
 /* смазочный состав: виды и рецепт (материалы); количество — как в прошлый раз для этого вида */
 /* рецепты оксидов и смазки: lists.rcp = {ox:[{n,l:[{n,q}]}], lub:[...]} — правятся в «Справочнике» → «Производство 11» */
-const RCP_DEF={ox:[['Чёрный',['Оксид чёрный']],['Коричневый',['Оксид коричневый']],['Жёлтый',['Оксид жёлтый']],['Красный',['Оксид красный']],['Оранжевый',['Оксид оранжевый']],['TiO2',['TiO2']],['Бежевый',['Оксид жёлтый','Оксид чёрный']]].map(([n,l])=>({n,l:[...l,'Вода'].map(n=>({n,q:''}))})),
+const RCP_DEF={ox:[['Чёрный',['Оксид чёрный']],['Коричневый',['Оксид коричневый']],['Жёлтый',['Оксид жёлтый']],['Красный',['Оксид красный']],['Оранжевый',['Оксид оранжевый']],['TiO2',['TiO2']],].map(([n,l])=>({n,l:[...l,'Вода'].map(n=>({n,q:''}))})).concat([{n:'Бежевый',l:[{n:'Оксид жёлтый (жидкий)',q:''},{n:'Оксид чёрный (жидкий)',q:''}]}]),
   lub:[['Обычная',['Мыло хозяйственное','Масло индустриальное','Вода']],['Для травертина',['Мыло хозяйственное','Масло индустриальное','Вода']],['Для М-05',['Мыло хозяйственное','Масло индустриальное','Литол','Вода']]].map(([n,l])=>({n,l:l.map(n=>({n,q:''}))}))};
 const RCP_T={ox:['Оксиды','Количество можно не писать: тогда подставится, сколько ушло в прошлый раз.'],lub:['Смазка','Мыло, масло, литол, вода — выберите из материалов склада, чтобы списывалось правильно.'],dust:['Посыпка (колеровка)','Список посыпок меняется выше, в «Производство 11» → «Посыпки».']};
 function rcpGet(kind){const r=S.lists&&S.lists.rcp&&S.lists.rcp[kind];
+  if(kind==='ox'&&Array.isArray(r)){const old=r.find(x=>x.n==='Бежевый'&&(x.l||[]).map(z=>z.n).join('|')==='Оксид жёлтый|Оксид чёрный|Вода'&&!(x.l||[]).some(z=>z.q));if(old)return r.map(x=>x===old?RCP_DEF.ox.find(z=>z.n==='Бежевый'):x);}
   if(kind==='dust'){const R=Array.isArray(r)?r:[];return posList().filter(p=>p!==NOPOS).map(n=>R.find(x=>x.n===n)||{n,l:[]});}
   return Array.isArray(r)?r:RCP_DEF[kind];}
-function rcpMat(n){const t=String(n||'').trim().toLowerCase();if(!t)return null;const L=matList();
+function rcpMat(n){const t=String(n||'').trim().toLowerCase();if(!t)return null;const L0=matList();const ex=L0.find(m=>String(m.n||'').trim().toLowerCase()===t);if(ex)return ex;const L=/жидк/.test(t)?L0:L0.filter(m=>!/жидк/i.test(m.n||''));
   const W=t.split(/\s+/).filter(w=>w.length>2).map(w=>w.slice(0,Math.max(3,w.length-2)));
   return L.find(m=>String(m.n||'').trim().toLowerCase()===t)||L.find(m=>String(m.n||'').toLowerCase().includes(t))||(W.length?L.find(m=>{const mn=String(m.n||'').toLowerCase();return W.every(w=>mn.includes(w));}):null)||L.find(m=>{const mn=String(m.n||'').trim().toLowerCase();return mn.length>2&&t.includes(mn);})||null;}
 function prepRcpFill(f){if(!f.color)return false;const c=f.color.toLowerCase();
@@ -4109,7 +4112,7 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
   if(document.activeElement&&el.contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
   const ro=RO('prep11');const f=prepForm();const L=matList();const K=PREP_K[f.kind];
   const bal=matBal();const mo=x=>opt(x.id,x.n+(x.u?' ('+x.u+')':''),'');const msel=(i,v,g)=>{let o;
-    if(g==='pow'){const P=L.filter(x=>OX_POW.test(x.n||'')&&!/жидк/i.test(x.n||''));o=(P.length?'<optgroup label="Порошки">'+P.map(mo).join('')+'</optgroup>':'')+'<optgroup label="Все материалы">'+L.filter(x=>!P.includes(x)).map(mo).join('')+'</optgroup>';}
+    if(g==='pow'){const P=L.filter(x=>OX_POW.test(x.n||''));o=(P.length?'<optgroup label="Оксиды">'+P.map(mo).join('')+'</optgroup>':'')+'<optgroup label="Все материалы">'+L.filter(x=>!P.includes(x)).map(mo).join('')+'</optgroup>';}
     else o=L.map(mo).join('');
     return '<select data-pl="'+i+'" data-k="mid"><option value="">'+(g==='pow'?'— какой оксид (порошок) —':'— материал —')+'</option>'+o+'<option value="__new">✍️ Вписать новый материал…</option></select>';};
   const sel=(h,v)=>v?h.replace('value="'+esc(v)+'"','value="'+esc(v)+'" selected'):h;
@@ -4135,7 +4138,7 @@ VIEWS.prep11={controls(){subscribeMats();subscribePreps();},update(){
     (f.kind==='mix'?'':'<label class="fld"><span>Получилось, '+(f.kind==='ox'?(f.u||'кг'):K[1])+'</span><input type="text" inputmode="decimal" id="pr-out" value="'+esc(f.out||'')+'" style="max-width:110px"></label>')+
     '<label class="fld"><span>Списать со склада</span><select id="pr-wh">'+matWhs().map(w=>opt(w,w,f.wh)).join('')+'</select></label>'+
     '<label class="fld"><span>Кто делал</span><input type="text" id="pr-who" value="'+esc(f.who||'')+'" list="p-who-list"></label></div>'+
-    (f.kind==='ox'?'<div class="fld"><span>Из какого порошка (сколько ушло)</span>'+f.lines.map((l,i)=>l.g==='pow'?lrow(l,i):'').join('')+
+    (f.kind==='ox'?'<div class="fld"><span>Из чего: порошок или готовый жидкий оксид (сколько ушло)</span>'+f.lines.map((l,i)=>l.g==='pow'?lrow(l,i):'').join('')+
       '<button type="button" class="link" data-pradd="pow">+ ещё оксид</button></div>'+
       '<div class="fld"><span>Чем разводили (вода и т.п.)</span>'+f.lines.map((l,i)=>l.g!=='pow'?lrow(l,i):'').join('')+
       '<button type="button" class="link" data-pradd="liq">+ ещё материал</button></div>'+
@@ -4155,7 +4158,7 @@ function prepRead(){const f=PR.f;if(!f)return;const g=id=>{const e=$(id);return 
   document.querySelectorAll('#prep11-b [data-pl]').forEach(e=>{const l=f.lines[Number(e.dataset.pl)];if(l)l[e.dataset.k]=e.value.trim();});}
 async function prepSave(){prepRead();const f=PR.f;const er=$('pr-err');const fail=t=>{er.textContent=t;er.hidden=false;};
   if(f.lines.some(l=>l.mid==='__new'&&!l.nn&&parseQ(l.q)>0))return fail('Впишите название нового материала.');
-  if(f.kind==='ox'&&!f.lines.some(l=>l.g==='pow'&&l.mid&&parseQ(l.q)>0))return fail('Выберите, из какого порошка (оксида) делали, и сколько ушло.');
+  if(f.kind==='ox'&&!f.lines.some(l=>l.g==='pow'&&l.mid&&parseQ(l.q)>0))return fail('Выберите, из какого оксида (порошок или жидкий) делали, и сколько ушло.');
   if(!f.lines.some(l=>l.mid&&parseQ(l.q)>0))return fail('Впишите, из каких материалов и сколько ушло.');
   if(!f.who)return fail('Впишите, кто делал.');
   if(f.kind==='ox'&&!f.color)return fail('Впишите цвет или марку оксида.');
@@ -4174,6 +4177,9 @@ async function prepSave(){prepRead();const f=PR.f;const er=$('pr-err');const fai
   const colorS=f.kind==='mix'?parts.map(p=>p.color).join(', '):f.color;const outS=f.kind==='mix'?r2(parts.reduce((a,p)=>a+p.out,0)):r2(parseQ(f.out)||0);
   const now=new Date().toISOString();const K=PREP_K[f.kind];
   try{const r=await db.collection('preps').add({d:f.d,kind:f.kind,batch,out:outS,u:f.kind==='ox'?(f.u||'кг'):K[1],...((f.kind==='mix'||f.kind==='ox'||f.kind==='dust'||f.kind==='lub')&&colorS?{color:colorS}:{}),...(f.kind==='mix'?{parts}:{}),lines,wh:f.wh,who:f.who,by:S.me||'',at:now});
+    if(f.kind==='ox'&&outS>0&&colorS){const on=oxOutName(colorS);let om=matList().find(m=>String(m.n||'').trim().toLowerCase()===on.toLowerCase());
+      if(!om){om={id:'m'+Date.now().toString(36)+'o',n:on,u:f.u||'кг',min:0,test:false};await matSaveCfg({list:[...matList(),om]});}
+      await db.collection('matops').add({d:f.d,type:'make',mid:om.id,q:outS,wh:f.wh,note:'Приготовление оксидов, партия '+batch,party:batch,prep:r.id,batch,by:S.me||'',name:myName(),at:now});}
     for(const l of lines)await db.collection('matops').add({d:f.d,type:'out',mid:l.mid,q:l.q,wh:f.wh,note:K[0]+((f.kind==='mix'||f.kind==='ox'||f.kind==='dust'||f.kind==='lub')&&colorS?' '+colorS.toLowerCase():'')+', партия '+batch,prep:r.id,batch,by:S.me||'',name:myName(),at:now});
     ls.set('prep.rec.'+f.kind,JSON.stringify(lines.map(l=>({mid:l.mid,...(l.g?{g:l.g}:{})}))));ls.set('prep.wh',f.wh);ls.set('p.who',f.who);if(f.drum)ls.set('p.drum',f.drum);
     const b1=matBal();const low=matLow(b1).filter(z=>lines.some(l=>l.mid===z.id));if(low.length)toast('Записано. ⚠️ Пора закупить: '+low.map(z=>z.n).join(', '));else toast('Записано: '+K[0].toLowerCase()+', партия '+batch);
