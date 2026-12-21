@@ -656,6 +656,8 @@ function effects(o){
   const q=Number(o.q)||0;
   if(o.op==='cut')return [{...base,s:o.s0||'холст',wh:o.wh||'',st:o.st0||'',sort:o.sort0!=null?o.sort0:base.sort,sb:o.sb0!=null?o.sb0:base.sb,q:-(Number(o.qin)||0),g:'out'},{...base,wh:o.to||'',st:'',q:q,g:'in'}];
   if(o.op==='move')return [{...base,wh:o.wh||'',st:o.st||'',q:-q,g:'out'},{...base,wh:o.to||o.wh||'',st:(o.tost||o.st||''),q:q,g:'in'}];
+  /* переучёт, первая строка позиции: обнуляет весь старый остаток позиции (все сорта, состояния, С/Б, партии — wipe), затем кладёт посчитанное */
+  if(o.op==='inv'&&Array.isArray(o.wipe)){const r=o.wipe.map(w=>({...base,wh:o.wh||'',sort:w.sort||'',st:w.st||'',sb:w.sb||'',q:-(Number(w.q)||0),g:'in'}));r.push({...base,wh:o.wh||'',st:o.st||'',q:Number(o.cnt)||0,g:'in'});return r;}
   const d=OPM[o.op];if(!d)return [];
   return [{...base,wh:o.wh||'',st:o.st||'',q:d.sign*q,g:d.g}];
 }
@@ -665,7 +667,8 @@ function match(e,f){for(const k of DIMS){if(!f[k])continue;if(k==='sb'&&sbStart(
 function sbOfWh(w){return STORE.includes(w)&&/ 1$/.test(w)?'Б':'С';}
 /* passing effects; move pairs that land in the same row/cell are netted out of flows */
 function passing(o,f,keyFn){
-  const ef=effects(o).filter(e=>match(e,f));
+  let ef=effects(o).filter(e=>match(e,f));
+  if(o.op==='inv'&&ef.length>1){const m=new Map();for(const e of ef){const k=keyFn(e);const x=m.get(k);if(x)x.q+=e.q;else m.set(k,{...e});}ef=[...m.values()].filter(e=>Math.abs(e.q)>1e-9);}
   const netted=(o.op==='move'||o.op==='cut')&&ef.length===2&&keyFn(ef[0])===keyFn(ef[1]);
   return {ef,netted};
 }
@@ -867,10 +870,9 @@ function updateHint(){
   }
   const I0=form.op==='inv'&&form.wh?invDay({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||'',batch:form.batch||'',d:form.d||todayStr()},S.edit):null;
   if(I0&&I0.prev.length){html+='<br><b>'+(I0.ses?'В этом переучёте это уже посчитали: ':'Сегодня это уже посчитали: ')+''+fmt(I0.sum)+' '+esc(u)+' (записей: '+I0.prev.length+').</b> Эта запись <b>прибавит</b> ещё'+(String(form.q).trim()!==''&&q>=0?' '+fmt(q)+' → всего '+fmt(r2(I0.sum+q)):'')+'. Ошиблись — откройте нужную запись в «Последних записях» и исправьте или удалите.';}
-  else if(form.op==='inv'&&form.wh&&form.batch){const b=batchAmt({c:form.c,n:form.n,s:form.s||'',wh:form.wh},form.batch,S.edit);
-    html+='<br><b>Переучёт партии «'+esc(form.batch)+'»: впишите, сколько этой партии посчитали.</b> Сейчас на «'+esc(form.wh)+'» этой партии числится '+fmt(b)+' '+esc(u)+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'. Остальные партии этого товара не меняются.';}
-  else if(form.op==='inv'&&form.wh){const b=sbOn(form.d)?balNoSb({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||''},form.d||todayStr(),S.edit&&S.edit.id):balExact({c:form.c,n:form.n,s:form.s||'',wh:form.wh,sort:form.sort||'',st:form.st||'',sb:form.sb||''},form.d||todayStr(),S.edit&&S.edit.id);
-    html+='<br><b>Переучёт: впишите, сколько посчитали.</b>'+(I0&&I0.ses?' Это первая строка этой позиции в переучёте: старый остаток заменится посчитанным, следующие строки прибавятся.':'')+' Сейчас на «'+esc(form.wh)+'» с этим сортом и состоянием числится '+fmt(b)+' '+esc(u)+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'.';}
+  else if(form.op==='inv'&&form.wh){const f0={c:form.c,n:form.n,s:form.s||'',wh:form.wh};const sk=new Set(((I0&&I0.all)||[]).map(o=>o.id));if(S.edit)sk.add(S.edit.id);
+    const W=invPosRows(f0,form.d||todayStr(),sk);const b=r2(W.reduce((a,w)=>a+w.q,0));
+    html+='<br><b>Переучёт: впишите, сколько посчитали.</b> '+(I0&&I0.ses?'Это первая строка этой позиции в переучёте: ':'')+'весь старый остаток «'+esc(form.n)+(form.s?' '+esc(form.s):'')+'» на «'+esc(form.wh)+'» (все сорта, состояния и партии) заменится посчитанным, следующие строки этой позиции прибавятся. Сейчас числится '+fmt(b)+' '+esc(u)+(W.length>1||(W.length===1&&(W[0].sort!==(form.sort||'')||W[0].st!==(form.st||'')))?' ('+invRowsTxt(W)+')':'')+(String(form.q).trim()!==''&&q>=0?' → станет '+fmt(q)+' ('+(q-b>=0?'+':'')+fmt(r2(q-b))+')':'')+'.';}
   if(sbOn(form.d)&&tabOk('sbrep')&&form.op==='move'&&form.wh&&!isStoreWH(form.wh)){const dt=sbDebtOf(form.c,form.n,form.s,form.sort);
     if(dt>0)html+='<div class="sbdebt"><b>Долг перед складом Б: '+esc(form.n)+(form.s?' '+esc(form.s):'')+(form.sort?', '+esc(form.sort):'')+' — '+fmt(dt)+' '+esc(u)+'.</b>'+(form.vd?'<br>✓ Это перемещение закроет долг: товар ляжет на «'+esc(sbB1(form.c))+'», в отчёте — производство по С.':'<br><button type="button" class="primary" data-sb-close style="margin-top:6px">Закрыть долг этим перемещением</button>')+'</div>';}
   h.innerHTML=html;
@@ -907,9 +909,9 @@ async function saveForm(ev){
   if(sbOn(data.d)){const vv=form.vd?'С':form.sb||(form.op==='move'?whVar(form.to):form.op==='prod'?whVar(form.wh):'');data.sb='';if(['prod','move','ship','ret'].includes(form.op)&&vv)data.v=vv;if(form.vd&&form.op==='move')data.vd=1;}
   /* переучёт: вписывают, сколько посчитали; в журнал идёт разница с тем, что числилось на эту дату */
   /* несколько записей переучёта одного товара за день (разные палеты) складываются: первая ставит остаток, следующие прибавляют */
-  if(form.op==='inv'){const I=invDay(data,S.edit);if(I.prev.length){data.cnt=data.q;data.was=I.sum;data.add=1;}
-    else if(data.batch){const was=batchAmt(data,data.batch,S.edit);data.cnt=data.q;data.was=was;data.q=r2(data.q-was);}
-    else{const sk=new Set(I.all.map(o=>o.id));if(S.edit)sk.add(S.edit.id);const was=sbOn(data.d)?balNoSb(data,data.d,sk):balExact({c:data.c,n:data.n,s:data.s,wh:data.wh,sort:data.sort,st:data.st,sb:data.sb},data.d,sk);data.cnt=data.q;data.was=was;data.q=r2(data.q-was);}}
+  if(form.op==='inv'){const I=invDay(data,S.edit);data.cnt=data.q;
+    if(I.prev.length){data.was=I.sum;data.add=1;}
+    else{const sk=new Set(I.all.map(o=>o.id));if(S.edit)sk.add(S.edit.id);const W=invPosRows(data,data.d,sk);const was=r2(W.reduce((a,w)=>a+w.q,0));data.was=was;data.q=r2(data.cnt-was);if(W.length)data.wipe=W;}}
   const m=data.d.slice(0,7);
   saving=true;$('f-save').disabled=true;
   try{
@@ -4195,6 +4197,7 @@ function batchFlow0(upTo){
   const take=(k,q,b)=>{const P=pools.get(k)||[];const out=[];let r=q;if(b){for(let i=0;i<P.length&&r>1e-9;i++){const h=P[i];if(h.b!==b)continue;const t=Math.min(h.q,r);out.push({b,q:t});h.q-=t;r-=t;}for(let i=P.length-1;i>=0;i--)if(P[i].q<=1e-9)P.splice(i,1);}while(r>1e-9&&P.length){const h=P[0];const t=Math.min(h.q,r);out.push({b:h.b,q:t});h.q-=t;r-=t;if(h.q<=1e-9)P.shift();}if(r>1e-9)out.push({b:'',q:r});pools.set(k,P);return out;};
   const put=(k,parts)=>{const P=pools.get(k)||[];for(const x of parts){if(x.q<=1e-9)continue;const l=P[P.length-1];if(l&&l.b===x.b)l.q+=x.q;else P.push({b:x.b,q:x.q});}pools.set(k,P);};
   for(const o of ops){const es=effects(o);if(!es.length)continue;
+    if(o.op==='inv'&&Array.isArray(o.wipe)){const k=K(es[es.length-1]);alloc.set(o.id,(pools.get(k)||[]).map(x=>({b:x.b,q:x.q})));pools.set(k,[]);put(k,[{b:o.batch||'',q:Number(o.cnt)||0}]);continue;}
     if((o.op==='cut'||o.op==='move')&&es.length===2){const got=take(K(es[0]),-es[0].q);const tot=got.reduce((a,x)=>a+x.q,0);const sc=o.op==='cut'&&tot>0?es[1].q/tot:1;put(K(es[1]),got.map(x=>({b:x.b,q:x.q*sc})));alloc.set(o.id,got);continue;}
     for(const e of es){if(e.q>0)put(K(e),[{b:o.batch||'',q:e.q}]);else if(e.q<0)alloc.set(o.id,take(K(e),-e.q,o.batch||''));}}
   return {alloc,pools};}
@@ -4204,17 +4207,24 @@ function batchAmt(f,b,ed){const P=batchFlow().pools.get(f.wh+'\u0001'+f.c+'\u000
   if(ed){const o=allOps().find(z=>z.id===ed.id);if(o&&o.batch===b&&o.wh===f.wh&&o.c===f.c&&o.n===f.n&&(o.s||'')===(f.s||''))t-=(Number(o.q)||0)*((OPM[o.op]||{}).sign||0);}return r2(Math.max(0,t));}
 /* записи переучёта этого товара за тот же день: all — все (кроме исправляемой), prev — сделанные раньше неё, sum — сколько ими посчитано */
 function invDay(f,ed){const cur=invSes(f.d);const ses=!!cur;const at=ed&&ed.at?ed.at:'~';
-  const all=allOps().filter(o=>o.op==='inv'&&(ses?invIn(o,cur):o.d===f.d)&&(!ed||o.id!==ed.id)&&o.c===f.c&&o.n===f.n&&(o.s||'')===(f.s||'')&&o.wh===f.wh&&(o.sort||'')===(f.sort||'')&&(o.st||'')===(f.st||'')&&(o.batch||'')===(f.batch||''));
+  const all=allOps().filter(o=>o.op==='inv'&&(ses?invIn(o,cur):o.d===f.d)&&(!ed||o.id!==ed.id)&&o.c===f.c&&o.n===f.n&&(o.s||'')===(f.s||'')&&o.wh===f.wh);
   const prev=all.filter(o=>ses?(o.d<f.d||(o.d===f.d&&String(o.at||'')<at)):String(o.at||'')<at);return {all,prev,ses,sum:r2(prev.reduce((a,o)=>a+(Number(o.cnt)||0),0))};}
 /* ===== Сеанс переучёта: «Начать переучёт» … «Закончить переучёт» (config/inv) =====
-   cur={d0,at,by,after}: пока идёт, записи переучёта одной позиции (вид, размер, склад, сорт, состояние, партия) с даты d0 складываются:
+   cur={d0,at,by,after}: пока идёт, записи переучёта одной позиции (вид, размер, склад — любой сорт, состояние, партия) с даты d0 складываются:
    первая заменяет старый остаток, следующие прибавляют. after — конец прошлого переучёта (его записи не входят). Не посчитанные позиции не меняются. */
 const IVS={cfg:null,ui:'',fixC:null};
 function invCur(){return IVS.cfg&&IVS.cfg.cur||null;}
 function invIn(o,cur){cur=cur||invCur();return !!cur&&o.d>=cur.d0&&(!cur.d1||o.d<=cur.d1)&&(!cur.after||String(o.at||'')>cur.after);}
 /* переучёт, в который попадает дата d: идущий или законченный (для исправления старых записей) */
 function invSes(d){const cur=invCur();if(cur&&d>=cur.d0)return cur;const h=(IVS.cfg&&IVS.cfg.hist)||[];for(let i=h.length-1;i>=0;i--)if(d>=h[i].d0&&d<=h[i].d1)return h[i];return null;}
-function invKey(o){return [o.c,o.n,o.s||'',o.wh||'',o.sort||'',o.st||'',o.batch||''].join('\u0001');}
+function invKey(o){return [o.c,o.n,o.s||'',o.wh||''].join('\u0001');}
+/* остаток позиции (товар+размер+склад) на дату d по строкам сорт/состояние/С/Б, без записей skip */
+function invPosRows(f,d,skip){const m=new Map();for(const o of allOps()){if(o.d>d||skipIt(skip,o))continue;for(const e of effects(o)){if(e.c!==f.c||e.n!==f.n||(e.s||'')!==(f.s||'')||(e.wh||'')!==f.wh)continue;const k=[e.sort||'',e.st||'',e.sb||''].join('\u0001');m.set(k,(m.get(k)||0)+e.q);}}
+  const r=[];for(const [k,q] of m){if(Math.abs(q)<1e-6)continue;const [sort,st,sb]=k.split('\u0001');r.push({sort,st,sb,q:r2(q)});}return r.sort((a,b)=>(a.sort+a.st+a.sb).localeCompare(b.sort+b.st+b.sb,'ru'));}
+function invRowsTxt(W){return W.map(w=>esc((w.sort||'без сорта')+', '+(w.st||'без состояния')+(w.sb?', '+w.sb:''))+': '+fmt(w.q)).join('; ');}
+/* та же ли разбивка wipe (без wipe = строка самой записи) */
+function invWipeEq(o,W){const N=L=>JSON.stringify((L||[]).map(w=>[w.sort||'',w.st||'',w.sb||'',r2(Number(w.q)||0)]));if(Array.isArray(o.wipe))return N(o.wipe)===N(W);
+  return !W.length||(W.length===1&&W[0].sort===(o.sort||'')&&W[0].st===(o.st||'')&&W[0].sb===(o.sb||''));}
 function invLastEnd(){const h=(IVS.cfg&&IVS.cfg.hist)||[];return h.length?h[h.length-1]:null;}
 function subscribeInv(){if(!db)return;db.doc('config/inv').onSnapshot(s=>{IVS.cfg=s.exists?(s.data()||{}):{};IVS.fixC=null;render();},()=>{IVS.cfg=IVS.cfg||{};});}
 /* записи этого переучёта, посчитанные не так, как надо (например, до нажатия «Начать переучёт»): что в них должно быть */
@@ -4223,20 +4233,21 @@ function invFixList(){const cur=invCur();if(!cur)return [];const key=S.opsVer+'|
   const g=new Map();for(const o of ms){const k=invKey(o);if(!g.has(k))g.set(k,[]);g.get(k).push(o);}
   const out=[];for(const L of g.values()){const ids=new Set(L.map(o=>o.id));let sum=0;
     L.forEach((o,i)=>{const cnt=Number(o.cnt)||0;let nw=null;
-      if(i>0)nw={q:r2(cnt),was:r2(sum),add:1};
-      else if(!o.batch){const was=sbOn(o.d)?balNoSb(o,o.d,ids):balExact({c:o.c,n:o.n,s:o.s||'',wh:o.wh,sort:o.sort||'',st:o.st||'',sb:o.sb||''},o.d,ids);nw={q:r2(cnt-was),was,add:0};}
+      let ok=true;
+      if(i>0){nw={q:r2(cnt),was:r2(sum),add:1};ok=!Array.isArray(o.wipe);}
+      else{const W=invPosRows(o,o.d,ids);const was=r2(W.reduce((a,w)=>a+w.q,0));nw={q:r2(cnt-was),was,add:0,wipe:W};ok=invWipeEq(o,W);}
       sum=r2(sum+cnt);
-      if(nw&&(Math.abs((Number(o.q)||0)-nw.q)>1e-6||!!o.add!==!!nw.add))out.push({o,nw});});}
+      if(nw&&(!ok||Math.abs((Number(o.q)||0)-nw.q)>1e-6||!!o.add!==!!nw.add))out.push({o,nw});});}
   IVS.fixC={k:key,v:out};return out;}
 async function invFixApply(){const L=invFixList();let n=0;const now=new Date().toISOString();
-  for(const {o,nw} of L){const full={...o};delete full.id;delete full.m;full.q=nw.q;full.was=nw.was;if(nw.add)full.add=1;else delete full.add;full.editedBy=S.me||'';full.editedAt=now;
+  for(const {o,nw} of L){const full={...o};delete full.id;delete full.m;full.q=nw.q;full.was=nw.was;if(nw.add)full.add=1;else delete full.add;if(nw.wipe&&nw.wipe.length)full.wipe=nw.wipe;else delete full.wipe;full.editedBy=S.me||'';full.editedAt=now;
     try{await db.doc('months/'+o.m+'/ops/'+o.id).set(full);n++;}catch(e){toast(dbErr(e));break;}}
   IVS.fixC=null;if(n)toast('Исправлено записей переучёта: '+n);render();}
 /* что было на складах этого переучёта, но в переучёте не посчитано */
 function invMissing(){const cur=invCur();if(!cur)return [];const mem=allOps().filter(o=>o.op==='inv'&&invIn(o,cur));const whs=new Set(mem.map(o=>o.wh)),cs=new Set(mem.map(o=>o.c));
-  const K=e=>[e.c,e.n,e.s||'',e.wh||'',e.sort||'',e.st||''].join('\u0001');const done=new Set(mem.map(K));const bal=new Map();const d=todayStr();
+  const K=e=>[e.c,e.n,e.s||'',e.wh||'',e.sort||'',e.st||''].join('\u0001');const done=new Set(mem.map(invKey));const bal=new Map();const d=todayStr();
   for(const o of allOps()){if(o.d>d)continue;for(const e of effects(o)){if(!whs.has(e.wh)||!cs.has(e.c))continue;const k=K(e);bal.set(k,(bal.get(k)||0)+e.q);}}
-  return [...bal].filter(([k,q])=>q>1e-6&&!done.has(k)).map(([k,q])=>{const [c,n,s,wh,sort,st]=k.split('\u0001');return {c,n,s,wh,sort,st,q:r2(q)};})
+  return [...bal].filter(([k,q])=>{const [c,n,s,wh]=k.split('\u0001');return q>1e-6&&!done.has(invKey({c,n,s,wh}));}).map(([k,q])=>{const [c,n,s,wh,sort,st]=k.split('\u0001');return {c,n,s,wh,sort,st,q:r2(q)};})
     .sort((a,b)=>(a.wh+a.n+a.s).localeCompare(b.wh+b.n+b.s,'ru'));}
 function invDefaultD0(){const le=invLastEnd();const lim=new Date(Date.now()-3*864e5).toISOString().slice(0,10);
   const ds=allOps().filter(o=>o.op==='inv'&&o.d>=lim&&o.d<=todayStr()&&(!le||String(o.at||'')>le.end)).map(o=>o.d).sort();return ds[0]||todayStr();}
@@ -4249,9 +4260,9 @@ function renderInvBar(){const el=$('invbar');if(!el)return;const cur=invCur();co
       +'<div class="row"><button type="button" class="primary" data-inv-start>▶ Начать переучёт</button><span>с даты</span><input type="date" id="inv-d0" value="'+esc(IVS.d0)+'" max="'+todayStr()+'" data-nofill></div>'
       +(n?'<div class="muted" style="margin-top:6px">С этой даты уже есть записи переучёта: '+n+'. Они войдут в этот переучёт.</div>':'');return;}
   const fx=invFixList();const mem=allOps().filter(o=>o.op==='inv'&&invIn(o,cur)).length;
-  let h='<b>🟢 Идёт переучёт</b> с '+(ro?'<b>'+esc(fmtDate(cur.d0))+'</b>':'<input type="date" id="inv-d0c" value="'+esc(cur.d0)+'" max="'+todayStr()+'" data-nofill title="Дату начала можно поменять">')+' (записей: '+mem+'). Строки одной позиции складываются: первая заменяет старый остаток, следующие прибавляются.';
+  let h='<b>🟢 Идёт переучёт</b> с '+(ro?'<b>'+esc(fmtDate(cur.d0))+'</b>':'<input type="date" id="inv-d0c" value="'+esc(cur.d0)+'" max="'+todayStr()+'" data-nofill title="Дату начала можно поменять">')+' (записей: '+mem+'). Строки одной позиции (товар + размер + склад, любой сорт, состояние и партия) складываются: первая заменяет весь старый остаток, следующие прибавляются.';
   if(fx.length){const ex=fx.slice(0,5).map(({o,nw})=>'<li>'+esc(fmtDate(o.d))+' '+esc(o.n)+(o.s?' '+esc(o.s):'')+' · '+esc(o.wh)+': посчитали '+fmt(o.cnt)+', записано '+((Number(o.q)||0)>=0?'+':'')+fmt(o.q)+' → должно быть '+(nw.q>=0?'+':'')+fmt(nw.q)+'</li>').join('');
-    h+='<div class="warnbox"><b>'+fx.length+' '+(fx.length===1?'запись посчитана':'записей посчитаны')+' не как часть этого переучёта.</b><ul>'+ex+(fx.length>5?'<li>и ещё '+(fx.length-5)+'</li>':'')+'</ul>'
+    h+='<div class="warnbox"><b>'+fx.length+' '+(fx.length===1?'запись переучёта нужно пересчитать':'записей переучёта нужно пересчитать')+', чтобы строки одной позиции сложились.</b><ul>'+ex+(fx.length>5?'<li>и ещё '+(fx.length-5)+'</li>':'')+'</ul>'
       +(ro?'':'<div class="row"><button type="button" class="primary" data-inv-fix>Исправить ('+fx.length+')</button></div>')+'</div>';}
   if(IVS.ui==='end'){const miss=invMissing();
     h+='<div class="warnbox"><b>Закончить переучёт?</b> '+(miss.length?'Эти позиции есть на складах переучёта, но их не посчитали. Они <b>останутся как есть</b>. Если их на самом деле нет — запишите по ним переучёт «0» до завершения.<ul>'
