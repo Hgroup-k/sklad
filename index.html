@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='21.12 12:11';</script>
-<script src="firebase-config.js?v=f3884764"></script>
-<script src="shim.js?v=f3884764"></script>
+<script>window.SKLAD_VERSION='21.12 12:53';</script>
+<script src="firebase-config.js?v=2459f06c"></script>
+<script src="shim.js?v=2459f06c"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='f3884764',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='2459f06c',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -401,6 +401,12 @@ td.num,th.num{text-align:right}
 td.zero{color:var(--muted)}
 td.b{font-weight:600}
 td.neg{color:var(--danger)}
+tr.sh-row{cursor:pointer}tr.sh-row:hover td{background:var(--sunk)}
+#shist{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+#shist .sh-box{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:14px;width:min(1100px,100%)}
+#shist .sh-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}#shist .sh-head b{font-size:1.15em}
+#shist .sh-sum{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:10px;padding:8px 10px;background:var(--sunk);border-radius:8px}
+#shist .neg{color:var(--danger)}#shist .pos{color:#2e9d5b}
 tr.cat td{background:var(--sunk);font-weight:600;font-family:var(--f-head)}
 tr.tot td{font-weight:600;border-top:1px solid var(--muted)}
 .sticky-col td:first-child,.sticky-col th:first-child{position:sticky;left:0;z-index:1}
@@ -1221,19 +1227,53 @@ function stockView(K,FW){return {
     let h='<div class="tbl-wrap sticky-col"><table><thead><tr><th>Наименование</th><th>Размер</th>'+cols.map(c=>'<th class="num">'+esc(c||'не указано')+'</th>').join('')+'<th class="num">Итого</th><th>Ед.</th>'+(bt?'<th>Партии (сколько каждой)</th>':'')+'</tr></thead><tbody>';
     let lastC=null,sub=null;
     const flush=()=>{if(sub&&lastC)h+='<tr class="tot"><td>Итого '+esc(lastC.toLowerCase())+'</td><td></td>'+cols.map(c=>numCell(sub.v[c])).join('')+numCell(sub.t)+'<td class="muted">'+esc(unit(lastC))+'</td>'+(bt?'<td></td>':'')+'</tr>';};
-    for(const r of rows){
+    STKH.rows[K]=rows;STKH.cols[K]=cols;
+    rows.forEach((r,ri)=>{
       if(r.c!==lastC){flush();lastC=r.c;sub={v:{},t:0};h+='<tr class="cat"><td colspan="'+(cols.length+4+(bt?1:0))+'">'+esc(r.c)+'</td></tr>';}
       for(const c of cols)sub.v[c]=(sub.v[c]||0)+(r.v[c]||0);sub.t+=r.t;
-      h+='<tr><td>'+esc(r.n)+'</td><td>'+esc(r.s)+'</td>'+cols.map(c=>numCell(r.v[c])).join('')+numCell(r.t,'b')+'<td class="muted">'+esc(unit(r.c))+'</td>'+(bt?'<td class="wrap">'+esc(r.bt||'')+'</td>':'')+'</tr>';
-    }
+      h+='<tr class="sh-row" data-shk="'+K+'" data-sh="'+ri+'" title="Нажмите, чтобы увидеть историю"><td>'+esc(r.n)+'</td><td>'+esc(r.s)+'</td>'+cols.map((c,j)=>numCell(r.v[c]).replace('<td','<td data-shc="'+j+'"')).join('')+numCell(r.t,'b')+'<td class="muted">'+esc(unit(r.c))+'</td>'+(bt?'<td class="wrap">'+esc(r.bt||'')+'</td>':'')+'</tr>';
+    });
     flush();
-    h+='</tbody></table></div><p class="note">Остаток = все приходы минус все расходы по дату включительно. Отрицательные числа значат, что ушло больше, чем было внесено.'+(bt?' Партии считаются по движению товара: при расходе без указанной партии первым уходит то, что пришло раньше. Сорт, состояние и С/Б по партиям не делятся.':'')+'</p>';
+    h+='</tbody></table></div><p class="note">Остаток = все приходы минус все расходы по дату включительно. Отрицательные числа значат, что ушло больше, чем было внесено. Нажмите на строку, чтобы увидеть, из каких записей сложилась цифра (на число склада — только по этому складу).'+(bt?' Партии считаются по движению товара: при расходе без указанной партии первым уходит то, что пришло раньше. Сорт, состояние и С/Б по партиям не делятся.':'')+'</p>';
     $(K+'-b').innerHTML=h;
   }
 };}
 VIEWS.stock=stockView('stock');
 VIEWS.wh11=stockView('wh11',W11.fin);
 VIEWS.wh9=stockView('wh9',W9.fin);
+/* История строки остатков: нажали на строку (или на ячейку склада/сорта/состояния) — видно, из каких записей сложилась цифра */
+const STKH={K:'',rows:{},cols:{}};
+function stockHist(K,ri,ci){
+  const f=S.f[K],FW=K==='wh11'?W11.fin:K==='wh9'?W9.fin:'';const r=(STKH.rows[K]||[])[ri];if(!r)return;
+  const flt={c:r.c,wh:FW||f.wh,sort:f.sort,st:f.st,sb:f.sb};const by=f.by;let colTxt='';
+  if(ci!=null&&ci!==''&&['wh','st','sort','sb'].includes(by)){const cv=(STKH.cols[K]||[])[+ci];if(cv!=null){if(by==='sb'&&sbStart())flt.sb=cv;else if(cv)flt[by]=cv;else flt['_e'+by]=1;colTxt=cv||'не указано';}}
+  const ok=e=>e.c===r.c&&e.n===r.n&&e.s===r.s&&match(e,flt)&&!['wh','st','sort','sb'].some(k=>flt['_e'+k]&&(e[k]||''));
+  const ops=allOps().filter(o=>o.d<=f.date).sort((a,b)=>a.d.localeCompare(b.d)||String(a.at||'').localeCompare(String(b.at||'')));
+  const L=[];let bal=0;const sum={};
+  for(const o of ops){let q=0;for(const e of effects(o))if(ok(e))q+=e.q;q=r2(q);if(!q&&!effects(o).some(ok))continue;
+    bal=r2(bal+q);const lab=o.step||(OPM[o.op]||{}).label||o.op;sum[lab]=r2((sum[lab]||0)+q);L.push({o,q,bal,lab});}
+  resolveNames(L.map(x=>x.o.by));
+  const sel=[flt.wh&&!FW?flt.wh:FW,flt.sort,flt.st,flt.sb?('С/Б: '+flt.sb):''].filter(Boolean);if(colTxt&&!sel.includes(colTxt))sel.push(colTxt);
+  const u=unit(r.c);const pm=q=>(q>0?'+':q<0?'−':'')+fmt(Math.abs(q));
+  let h='<div class="sh-box" role="dialog" aria-label="История"><div class="sh-head"><div><b>'+esc(r.n)+' '+esc(r.s)+'</b> <span class="muted">'+esc(r.c)+'</span><div class="muted">'+(sel.length?esc(sel.join(' · ')):'все склады')+' · по '+fmtDate(f.date)+'</div></div><button type="button" class="ghost" data-sh-x title="Закрыть">✕</button></div>';
+  h+='<div class="sh-sum"><span>Сейчас: <b>'+fmt(bal)+' '+esc(u)+'</b></span>'+Object.entries(sum).filter(([,v])=>v).map(([k,v])=>'<span>'+esc(k)+': <b class="'+(v<0?'neg':'pos')+'">'+pm(v)+'</b></span>').join('')+'</div>';
+  if(!L.length)h+='<div class="panel empty">Записей нет.</div>';
+  else{const shown=L.slice().reverse().slice(0,500);
+    h+='<div class="tbl-wrap"><table><thead><tr><th>Дата</th><th>Что было</th><th>Склад</th><th>Сорт / состояние</th><th class="num">Изменение</th><th class="num">Стало</th><th>Кто</th><th>Примечание</th></tr></thead><tbody>';
+    for(const x of shown){const o=x.o;let det='';
+      if((o.op==='move'||o.op==='cut')&&!x.q)det='переместили '+fmt(o.q);else if(o.op==='inv')det='было '+fmt(r2(x.bal-x.q))+(o.cnt!=null?', посчитали '+fmt(o.cnt):'');
+      h+='<tr><td>'+fmtDate(o.d)+'</td><td class="wrap">'+esc(x.lab)+(det?'<div class="muted">'+esc(det)+'</div>':'')+'</td><td class="wrap">'+esc(o.wh||'')+((o.op==='move'||o.op==='cut')&&o.to&&o.to!==o.wh?' → '+esc(o.to):'')+'</td>'+
+        '<td>'+esc([o.sort,(o.st||'')+(o.tost&&o.tost!==o.st?' → '+o.tost:'')].filter(Boolean).join(' · '))+'</td>'+
+        '<td class="num '+(x.q<0?'neg':'pos')+'">'+(x.q?pm(x.q):'<span class="muted">0</span>')+'</td><td class="num"><b>'+fmt(x.bal)+'</b></td><td class="muted">'+esc(S.names[o.by]||'')+'</td><td class="wrap">'+esc([o.amo,o.batch?('партия '+o.batch):'',o.note].filter(Boolean).join(' · '))+'</td></tr>';}
+    h+='</tbody></table></div><p class="note">Сверху — последние записи. «Стало» — остаток после этой записи. Записей: '+L.length+(L.length>shown.length?', показаны последние '+shown.length:'')+'.</p>';}
+  h+='</div>';
+  let v=document.getElementById('shist');if(!v){v=document.createElement('div');v.id='shist';document.body.appendChild(v);
+    v.addEventListener('click',e=>{if(e.target===v||e.target.closest('[data-sh-x]'))closeStockHist();});}
+  v.innerHTML=h;document.body.style.overflow='hidden';navPush('shist',()=>{const x=document.getElementById('shist');if(x){x.remove();document.body.style.overflow='';}});
+}
+function closeStockHist(silent){const v=document.getElementById('shist');if(!v)return;v.remove();document.body.style.overflow='';if(!silent)navDone('shist');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('shist'))closeStockHist();});
+document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-sh]');if(!tr||e.target.closest('button,a,input'))return;const td=e.target.closest('td[data-shc]');stockHist(tr.dataset.shk,+tr.dataset.sh,td?td.dataset.shc:null);});
 const r3=x=>Math.round((x||0)*1000)/1000;
 function orderIndex(c,n){const i=cat(c).names.indexOf(n);return i<0?9999:i;}
 function sizeIndex(c,s){const i=cat(c).sizes.indexOf(s);return i<0?9999:i;}
