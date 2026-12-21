@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='21.12 10:54';</script>
-<script src="firebase-config.js?v=0a716f9c"></script>
-<script src="shim.js?v=0a716f9c"></script>
+<script>window.SKLAD_VERSION='21.12 12:11';</script>
+<script src="firebase-config.js?v=f3884764"></script>
+<script src="shim.js?v=f3884764"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='0a716f9c',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='f3884764',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -136,6 +136,7 @@ input.is-fill,select.is-fill,textarea.is-fill{background:var(--accent-soft);bord
 .recent{display:grid;gap:0}
 #recent{max-height:min(70vh,720px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
 .rec-more{margin:10px auto;display:block}
+#recent-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px 8px;margin-bottom:8px}.rec-fs{display:contents}#recent-f .fld{min-width:0}#recent-f .fld>span{font-size:12px}#recent-f select,#recent-f input{width:100%;min-width:0;padding-top:5px;padding-bottom:5px}#recent-f #rf-reset{width:100%;padding:5px 8px}
 .rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:9px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
 .rec:hover{background:var(--sunk)}
 .rec .d{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px}
@@ -555,6 +556,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
       </div>
       <div class="panel">
         <div class="panel-head"><h2>Последние записи</h2><button type="button" class="link" data-go="journal">Весь журнал</button></div>
+        <div class="filters rec-f" id="recent-f"><span class="rec-fs" id="recent-fs"></span><label class="fld"><span>Поиск</span><input type="search" id="rf-q" data-nofill placeholder="товар, партия, АМО…"></label><label class="fld" id="rf-rl" hidden><span>&nbsp;</span><button type="button" class="ghost" id="rf-reset">Сбросить</button></label></div>
         <div class="recent" id="recent"></div>
       </div>
     </div>
@@ -1044,10 +1046,45 @@ function opLine(o){return esc(o.n)+(o.s?' · '+esc(o.s):'')+(o.batch?' <span cla
 const skipIt=(skip,o)=>!!skip&&(skip instanceof Set?skip.has(o.id):o.id===skip);
 function balExact(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||skipIt(skip,o))continue;for(const e of effects(o))if(DIMS.every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
 let recentN=60;
+/* фильтр «Последних записей»: операция, вид, размер, склад, сорт, поиск */
+const RF={op:'',n:'',s:'',wh:'',sort:'',q:''};let rfSig='';
+const RF_DIMS=[['op','Операция'],['n','Вид'],['s','Размер'],['wh','Склад'],['sort','Сорт']];
+const rfVal=(o,k)=>k==='wh'?[o.wh,o.to].filter(Boolean):[o[k]||''];
+function rfOk(o,skip){
+  for(const [k] of RF_DIMS)if(k!==skip&&RF[k]&&!rfVal(o,k).includes(RF[k]))return false;
+  const q=RF.q.trim().toLowerCase();
+  return !q||[o.n,o.s,o.amo,o.note,o.batch,o.wh,o.to,o.step].some(x=>String(x||'').toLowerCase().includes(q));
+}
+function renderRecentF(ops){
+  const box=$('recent-fs');if(!box)return;
+  const coll=new Intl.Collator('ru',{numeric:true});
+  const parts=RF_DIMS.map(([k,label])=>{
+    const set=new Set();for(const o of ops)if(rfOk(o,k))for(const v of rfVal(o,k))if(v)set.add(v);
+    if(RF[k])set.add(RF[k]);
+    const vals=[...set].sort(coll.compare);
+    const opts=vals.map(v=>[v,k==='op'?((OPM[v]||{}).label||v):v]);
+    return {k,label,opts};
+  });
+  const sig=JSON.stringify(parts.map(p=>[p.opts,RF[p.k]]));
+  if(sig!==rfSig){
+    rfSig=sig;
+    box.innerHTML=parts.map(p=>'<label class="fld"><span>'+esc(p.label)+'</span><select id="rf-'+p.k+'" data-rf="'+p.k+'" data-noman data-nofill>'+opt('','Все',RF[p.k])+p.opts.map(o=>opt(o[0],o[1],RF[p.k])).join('')+'</select></label>').join('');
+  }
+  const rs=$('rf-rl');if(rs)rs.hidden=!Object.values(RF).some(Boolean);
+}
+function bindRecentF(){
+  const f=$('recent-f');if(!f||f.dataset.b)return;f.dataset.b=1;
+  f.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.rf;if(!k)return;RF[k]=e.target.value;recentN=60;renderRecent();});
+  $('rf-q').addEventListener('input',e=>{RF.q=e.target.value;recentN=60;renderRecent();});
+  $('rf-reset').addEventListener('click',()=>{for(const k in RF)RF[k]='';$('rf-q').value='';recentN=60;renderRecent();});
+}
 function renderRecent(){
-  const all=allOps().sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+  bindRecentF();
+  const ops=allOps();renderRecentF(ops);
+  const all=ops.filter(o=>rfOk(o)).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
   const list=all.slice(0,recentN);
   const el=$('recent');const top=el.scrollTop;
+  if(!list.length&&ops.length&&Object.values(RF).some(Boolean)){el.innerHTML='<div class="empty">По выбранному фильтру записей нет.</div>';$('rf-rl').hidden=false;return;}
   if(!list.length){el.innerHTML='<div class="empty">'+(S.pending.size?'Загружаем записи…':'Записей пока нет. Начните с переучёта: выберите «Переучёт», товар, количество и склад.')+'</div>';return;}
   el.innerHTML=list.map(o=>{
     const d=OPM[o.op]||{label:o.op,sign:1};
@@ -5816,7 +5853,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-rules-x]'
 /* --- Везде: в выпадающем списке можно найти нужное или вписать своё --- */
 const MAN='__man';
 /* списки, где своё значение не имеет смысла: выбор записи (заказ, приход) или где ручной ввод уже есть */
-const MAN_SKIP=/^(plan-mode|plan-pr|f-n|tk-to|tk-ord|qc-pin|qc-pord|ch-ord|o-flt|r-flt|tk-who|qc-ff|.*-by)$/;
+const MAN_SKIP=/^(rf-.*|plan-mode|plan-pr|f-n|tk-to|tk-ord|qc-pin|qc-pord|ch-ord|o-flt|r-flt|tk-who|qc-ff|.*-by)$/;
 function manKey(el){return el.id||(el.dataset.k?'k:'+el.dataset.k:'')||(el.dataset.li?'li:'+el.dataset.li:'')||(el.dataset.in?'in:'+el.dataset.in:'')||(el.dataset.cu!=null?'cu':'');}
 function manOk(el){return el.tagName==='SELECT'&&!/^(plan-mode|plan-pr)$/.test(el.id||'')&&![...el.options].some(o=>o.value!=='__man'&&/^(все|весь|всё)(\s|$)/i.test(o.text.trim()))&&!/^(f-st|f-tost)$/.test(el.id||'')&&!['sort','st','sb','tost'].includes(el.dataset.li||'')&&!el.multiple&&!el.disabled&&!el.hasAttribute('data-noman')&&!MAN_SKIP.test(el.id||'')&&!el.closest('[data-noman]');}
 function manIsMat(el){return /^mo-(s?mid)$/.test(el.id||'')||el.hasAttribute('data-pl')||el.getAttribute('data-k')==='mid';}
@@ -5833,7 +5870,7 @@ function chipQDecorate(root){root.querySelectorAll('.chips.names').forEach(box=>
   box.parentNode.insertBefore(q,box);});}
 let cqT=0;new MutationObserver(()=>{if(cqT)return;cqT=requestAnimationFrame(()=>{cqT=0;chipQDecorate(document);});}).observe(document.documentElement,{childList:true,subtree:true});
 /* заполненные поля подсвечиваются зелёным, как выбранные кнопки (поиск, фильтры и чат не трогаем) */
-const FILL_SKIP=/^(o-q|r-q|cl-q|lg-q|mt-q|qc-q|lb-q|ch-sq|ch-in|o-flt|r-flt|qc-ff|plan-mode|plan-pr|sb-ym|lg-who|lg-kind|.*-by)$/;
+const FILL_SKIP=/^(rf-.*|o-q|r-q|cl-q|lg-q|mt-q|qc-q|lb-q|ch-sq|ch-in|o-flt|r-flt|qc-ff|plan-mode|plan-pr|sb-ym|lg-who|lg-kind|.*-by)$/;
 function fillOk(el){const t=el.tagName;if(t==='INPUT'){if(/^(checkbox|radio|file|hidden|button|submit|reset|range|color|search|image)$/.test(el.type))return false;}else if(t!=='SELECT'&&t!=='TEXTAREA')return false;
   if(FILL_SKIP.test(el.id||'')||el.hasAttribute('data-pf')||el.hasAttribute('data-nofill')||el.closest('[data-nofill]'))return false;
   if(t==='SELECT'&&(el.multiple||[...el.options].some(o=>o.value!=='__man'&&/^(все|весь|всё)(\s|$)/i.test(o.text.trim()))))return false;return true;}
