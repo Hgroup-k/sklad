@@ -41,11 +41,11 @@ details.sa-person>*+*{margin-top:8px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>window.SKLAD_VERSION='21.12 12:53';</script>
-<script src="firebase-config.js?v=2459f06c"></script>
-<script src="shim.js?v=2459f06c"></script>
+<script>window.SKLAD_VERSION='22.12 14:05';</script>
+<script src="firebase-config.js?v=0cac0aa8"></script>
+<script src="shim.js?v=0cac0aa8"></script>
 <script>/* программа открыта давно — проверяем, не вышла ли новая версия, и предлагаем обновить */
-(function(){var H='2459f06c',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
+(function(){var H='0cac0aa8',shown=false;function chk(){if(shown||document.hidden)return;fetch('./?nv='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/shim\.js\?v=([0-9a-f]+)/.exec(t||'');if(m&&m[1]!==H)show();}).catch(function(){});}
 function show(){shown=true;var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;background:#2e6a6c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font:15px system-ui,sans-serif;display:flex;gap:10px;align-items:center';d.innerHTML='Вышла новая версия программы <button style="background:#fff;color:#2e6a6c;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">Обновить</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}
 setInterval(chk,5*60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});setTimeout(chk,60000);})();</script>
 </head><body>
@@ -106,7 +106,7 @@ form{display:grid;gap:14px}
 .fld>span,.lbl{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.02em}
 .fld>span em{font-style:normal;color:var(--fg)}
 .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
-input[type=text],input[type=date],input:not([type]),select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0;width:100%}
+input[type=text],input[type=search],input[type=date],input:not([type]),select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0;width:100%}
 textarea{resize:vertical;min-height:140px;line-height:1.5}
 input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
 #f-q{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;padding:8px 12px}
@@ -136,7 +136,7 @@ input.is-fill,select.is-fill,textarea.is-fill{background:var(--accent-soft);bord
 .recent{display:grid;gap:0}
 #recent{max-height:min(70vh,720px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
 .rec-more{margin:10px auto;display:block}
-#recent-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px 8px;margin-bottom:8px}.rec-fs{display:contents}#recent-f .fld{min-width:0}#recent-f .fld>span{font-size:12px}#recent-f select,#recent-f input{width:100%;min-width:0;padding-top:5px;padding-bottom:5px}#recent-f #rf-reset{width:100%;padding:5px 8px}
+#recent-f{display:flex;flex-wrap:wrap;gap:6px 6px;margin-bottom:8px;align-items:end}.rec-fs{display:contents}#recent-f .fld{flex:1 1 84px;min-width:0;max-width:220px}#recent-f .fld.rf-q{flex:1.6 1 120px;max-width:none}#recent-f .fld>span{font-size:12px;white-space:nowrap}#recent-f select,#recent-f input{-webkit-appearance:none;appearance:none;width:100%;min-width:0;height:34px;padding:5px 8px;background-color:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--fg);font-size:14px}#recent-f select{padding-right:22px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2710%27 height=%276%27%3E%3Cpath d=%27M1 1l4 4 4-4%27 fill=%27none%27 stroke=%27%238a9a9a%27 stroke-width=%271.6%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}#recent-f input::placeholder{color:var(--muted)}#recent-f input::-webkit-search-decoration{-webkit-appearance:none}#recent-f select.rf-on,#recent-f input.rf-on{border-color:var(--accent);background-color:var(--accent-soft)}#recent-f #rf-reset{width:100%;height:34px;padding:5px 8px}
 .rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:9px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
 .rec:hover{background:var(--sunk)}
 .rec .d{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px}
@@ -562,7 +562,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
       </div>
       <div class="panel">
         <div class="panel-head"><h2>Последние записи</h2><button type="button" class="link" data-go="journal">Весь журнал</button></div>
-        <div class="filters rec-f" id="recent-f"><span class="rec-fs" id="recent-fs"></span><label class="fld"><span>Поиск</span><input type="search" id="rf-q" data-nofill placeholder="товар, партия, АМО…"></label><label class="fld" id="rf-rl" hidden><span>&nbsp;</span><button type="button" class="ghost" id="rf-reset">Сбросить</button></label></div>
+        <div class="filters rec-f" id="recent-f"><span class="rec-fs" id="recent-fs"></span><label class="fld rf-q"><span>Поиск</span><input type="search" id="rf-q" data-nofill placeholder="товар, партия, АМО…"></label><label class="fld" id="rf-rl" hidden><span>&nbsp;</span><button type="button" class="ghost" id="rf-reset">Сбросить</button></label></div>
         <div class="recent" id="recent"></div>
       </div>
     </div>
@@ -1053,8 +1053,8 @@ const skipIt=(skip,o)=>!!skip&&(skip instanceof Set?skip.has(o.id):o.id===skip);
 function balExact(f,d,skip){let t=0;for(const o of allOps()){if(o.d>d||skipIt(skip,o))continue;for(const e of effects(o))if(DIMS.every(k=>(e[k]||'')===(f[k]||'')))t+=e.q;}return r2(t);}
 let recentN=60;
 /* фильтр «Последних записей»: операция, вид, размер, склад, сорт, поиск */
-const RF={op:'',n:'',s:'',wh:'',sort:'',q:''};let rfSig='';
-const RF_DIMS=[['op','Операция'],['n','Вид'],['s','Размер'],['wh','Склад'],['sort','Сорт']];
+const RF={d:'',op:'',n:'',s:'',wh:'',sort:'',q:''};let rfSig='';
+const RF_DIMS=[['d','Дата'],['op','Операция'],['n','Вид'],['s','Размер'],['wh','Склад'],['sort','Сорт']];
 const rfVal=(o,k)=>k==='wh'?[o.wh,o.to].filter(Boolean):[o[k]||''];
 function rfOk(o,skip){
   for(const [k] of RF_DIMS)if(k!==skip&&RF[k]&&!rfVal(o,k).includes(RF[k]))return false;
@@ -1067,22 +1067,22 @@ function renderRecentF(ops){
   const parts=RF_DIMS.map(([k,label])=>{
     const set=new Set();for(const o of ops)if(rfOk(o,k))for(const v of rfVal(o,k))if(v)set.add(v);
     if(RF[k])set.add(RF[k]);
-    const vals=[...set].sort(coll.compare);
-    const opts=vals.map(v=>[v,k==='op'?((OPM[v]||{}).label||v):v]);
+    const vals=[...set].sort(coll.compare);if(k==='d')vals.reverse();
+    const opts=vals.map(v=>[v,k==='op'?((OPM[v]||{}).label||v):k==='d'?fmtDate(v).slice(0,5):v]);
     return {k,label,opts};
   });
   const sig=JSON.stringify(parts.map(p=>[p.opts,RF[p.k]]));
   if(sig!==rfSig){
     rfSig=sig;
-    box.innerHTML=parts.map(p=>'<label class="fld"><span>'+esc(p.label)+'</span><select id="rf-'+p.k+'" data-rf="'+p.k+'" data-noman data-nofill>'+opt('','Все',RF[p.k])+p.opts.map(o=>opt(o[0],o[1],RF[p.k])).join('')+'</select></label>').join('');
+    box.innerHTML=parts.map(p=>'<label class="fld"><span>'+esc(p.label)+'</span><select id="rf-'+p.k+'" data-rf="'+p.k+'" data-noman data-nofill'+(RF[p.k]?' class="rf-on"':'')+'>'+opt('','Все',RF[p.k])+p.opts.map(o=>opt(o[0],o[1],RF[p.k])).join('')+'</select></label>').join('');
   }
   const rs=$('rf-rl');if(rs)rs.hidden=!Object.values(RF).some(Boolean);
 }
 function bindRecentF(){
   const f=$('recent-f');if(!f||f.dataset.b)return;f.dataset.b=1;
   f.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.rf;if(!k)return;RF[k]=e.target.value;recentN=60;renderRecent();});
-  $('rf-q').addEventListener('input',e=>{RF.q=e.target.value;recentN=60;renderRecent();});
-  $('rf-reset').addEventListener('click',()=>{for(const k in RF)RF[k]='';$('rf-q').value='';recentN=60;renderRecent();});
+  $('rf-q').addEventListener('input',e=>{RF.q=e.target.value;e.target.classList.toggle('rf-on',!!RF.q.trim());recentN=60;renderRecent();});
+  $('rf-reset').addEventListener('click',()=>{for(const k in RF)RF[k]='';$('rf-q').value='';$('rf-q').classList.remove('rf-on');recentN=60;renderRecent();});
 }
 function renderRecent(){
   bindRecentF();
