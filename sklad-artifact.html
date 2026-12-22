@@ -59,7 +59,7 @@ form{display:grid;gap:14px}
 input[type=text],input[type=search],input[type=date],input:not([type]),select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0;width:100%}
 textarea{resize:vertical;min-height:140px;line-height:1.5}
 input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
-#f-q{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;padding:8px 12px}
+#f-q,#f-cv{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;padding:8px 12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 11px;line-height:1.3}
 .chip:hover{border-color:var(--muted)}
@@ -431,7 +431,7 @@ td.act button{font-size:13px;padding:3px 8px}
 .picker .chip[aria-pressed="true"]{background:var(--accent-soft)}
 .chips.names{max-height:220px;overflow:auto}
 .chipq{width:100%;max-width:340px;margin:0 0 6px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:var(--surface);color:var(--fg)}
-.pick-q{display:grid;grid-template-columns:minmax(0,220px) max-content;gap:10px;align-items:end}
+.pick-q{display:grid;grid-template-columns:minmax(0,220px) max-content;gap:10px;align-items:end}.pick-q.cv{grid-template-columns:minmax(0,150px) minmax(0,180px) max-content}@media(max-width:520px){.pick-q.cv{grid-template-columns:1fr 1fr}.pick-q.cv>button{grid-column:1/-1}}
 dl.info{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0 0 14px}
 dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
 .issue{display:grid;gap:10px}
@@ -483,6 +483,7 @@ dl.info dt{color:var(--muted);font-size:13px}dl.info dd{margin:0}
           <div class="fld"><span>Категория <button type="button" class="link" data-scan-in style="margin-left:8px">📷 Сканировать</button></span><div class="chips" id="f-c"></div></div>
           <div class="row2">
             <label class="fld"><span>Наименование</span><select id="f-n"></select><input id="f-nx" type="text" placeholder="Впишите вид" hidden></label>
+            <label class="fld" id="f-cv-wrap" hidden><span>Холстов <i class="opt">метраж посчитается сам</i></span><input id="f-cv" inputmode="decimal" placeholder="0"></label>
             <label class="fld"><span>Количество <em id="f-unit"></em></span><input id="f-q" inputmode="decimal" placeholder="0"></label>
           </div>
           <div class="fld" id="f-s-wrap"><span>Размер</span><div class="chips" id="f-s"></div><input id="f-sx" type="text" placeholder="или впишите размер, например 25х50" hidden style="max-width:320px"></div>
@@ -829,7 +830,7 @@ function renderForm(){
   chipRow($('f-s'),sz,form.s,null,ro);
   $('f-sx').hidden=!form.c;if(document.activeElement!==$('f-sx'))$('f-sx').value=cat(form.c).sizes.includes(form.s)?'':form.s;$('f-sx').disabled=ro;
   $('f-unit').textContent=form.c?unit(form.c):'';
-  $('f-q').value=form.q;$('f-q').disabled=ro;
+  $('f-q').value=form.q;$('f-q').disabled=ro;$('f-cv').disabled=ro;syncCv();
   const mv=form.op==='move';
   $('f-wh-l').textContent=mv?'Откуда (склад)':'Склад';
   chipRow($('f-wh'),WH_OUT.includes(form.wh)||!form.wh?WH_OUT:[...WH_OUT,form.wh],form.wh,null,ro);
@@ -853,6 +854,13 @@ function renderForm(){
   $('f-del').classList.remove('confirm');$('f-del').textContent='Удалить запись';
   updateHint();renderInvBar();
 }
+/* размер «холст»: можно вписать число холстов, метраж считается сам (1 холст = CANVAS м²), и наоборот */
+const isCanvas=(c,s)=>!!c&&unit(c)==='м²'&&String(s||'').trim().toLowerCase()==='холст';
+const numTxt=v=>String(v).replace('.',',');
+function cvToQ(t){const p=parseQ(t);return String(t||'').trim()===''||isNaN(p)?'':numTxt(r2(p*CANVAS));}
+function qToCv(t){const q=parseQ(t);return String(t||'').trim()===''||isNaN(q)?'':numTxt(canv(q));}
+function syncCv(){const on=isCanvas(form.c,form.s);$('f-cv-wrap').hidden=!on;$('f-cv').value=on?qToCv(form.q):'';}
+const qField=()=>$(isCanvas(form.c,form.s)?'f-cv':'f-q');
 function setCat(c){
   if(form.c===c)return;
   form.c=c;form.n='';form.s='';form.x=false;
@@ -935,13 +943,13 @@ async function saveForm(ev){
     }else{
       watchMonth(m,true);
       await db.collection('months/'+m+'/ops').add({...data,by:S.me||'',at:now});
-      toast(data.op==='inv'?'Переучёт: '+data.n+(data.s?' '+data.s:'')+' — теперь '+fmt(data.cnt)+' '+unit(data.c)+' (было '+fmt(data.was)+', '+(data.q>=0?'+':'')+fmt(data.q)+')':'Записано: '+OPM[data.op].label+' · '+data.n+(data.s?' '+data.s:'')+' · '+fmt(data.q)+' '+unit(data.c)+(data.pcs?' ('+data.pcs+' шт.)':''));
+      toast(data.op==='inv'?'Переучёт: '+data.n+(data.s?' '+data.s:'')+' — теперь '+fmt(data.cnt)+' '+unit(data.c)+' (было '+fmt(data.was)+', '+(data.q>=0?'+':'')+fmt(data.q)+')':'Записано: '+OPM[data.op].label+' · '+data.n+(data.s?' '+data.s:'')+' · '+fmt(data.q)+' '+unit(data.c)+(data.pcs?' ('+data.pcs+' шт.)':isCanvas(data.c,data.s)?' ('+fmt(canv(data.q))+' холст.)':''));
     }
     ls.set('op',form.op);ls.set('c',form.c);ls.set('wh',form.wh);ls.set('sb',form.sb);if(form.sort)ls.set('sort',form.sort);if(form.st)ls.set('st',form.st);
     form.q='';form.note='';form.x=false;form.vd=false;
     if(form.op==='ship')form.amo='';
     renderForm();
-    $('f-q').focus();
+    qField().focus();
   }catch(e){
     formErr(e&&e.code==='quota_exceeded'?'База заполнена: место закончилось. Напишите Claude, чтобы освободить место.':e&&e.code==='invalid_argument'?'Не удалось сохранить: похоже, у вас нет прав на запись.':'Не удалось сохранить. Проверьте интернет и попробуйте ещё раз.');
   }finally{saving=false;$('f-save').disabled=RO('input')&&!S.edit;}
@@ -977,17 +985,18 @@ function wireForm(){
     else return;
     renderForm();
     if(grp==='f-c')$('f-n').focus();
-    else if(grp==='f-s')$('f-q').focus();
+    else if(grp==='f-s')qField().focus();
   });
   $('f-n').addEventListener('change',e=>{
     if(e.target.value==='__ex'){form.x=true;form.n='';renderForm();$('f-nx').focus();return;}
     if(form.x){form.x=false;form.n=e.target.value;renderForm();return;}
     form.n=e.target.value;updateHint();if(!cat(form.c).sizes.length)$('f-q').focus();});
   $('f-nx').addEventListener('input',e=>{form.n=e.target.value.trim();updateHint();});
-  $('f-sx').addEventListener('input',e=>{form.s=e.target.value.trim();document.querySelectorAll('#f-s .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===form.s)));updateHint();});
+  $('f-sx').addEventListener('input',e=>{form.s=e.target.value.trim();document.querySelectorAll('#f-s .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===form.s)));syncCv();updateHint();});
   $('f-st').addEventListener('change',e=>{form.st=e.target.value;});
   $('f-tost').addEventListener('change',e=>{form.tost=e.target.value;});
-  $('f-q').addEventListener('input',e=>{form.q=e.target.value;updateHint();});
+  $('f-q').addEventListener('input',e=>{form.q=e.target.value;syncCv();updateHint();});
+  $('f-cv').addEventListener('input',e=>{form.q=cvToQ(e.target.value);$('f-q').value=form.q;updateHint();});
   $('f-batch').addEventListener('input',e=>{form.batch=e.target.value.trim();updateHint();});
   $('f-cancel').addEventListener('click',cancelEdit);
   $('f-del').addEventListener('click',async e=>{
@@ -1628,7 +1637,7 @@ function plur(n,a,b,c){n=Math.abs(n)%100;const m=n%10;return n>10&&n<20?c:m===1?
 function itemPcs(it){return it.pcs||(pieceArea(it.c,it.s)&&Number(it.q)>0?Math.round(Number(it.q)/pieceArea(it.c,it.s)):0);}
 function orderWeight(items){let kg=0,box=0,n=0;for(const it of items||[]){const b=boxInfo(it.c,it.s,itemPcs(it));if(b){kg+=b.kg;box+=b.box+(b.rest?1:0);n++;}}return n?{kg:Math.round(kg),box}:null;}
 function roundNote(c,s,q){const r=roundArea(c,s,q);if(!r.pcs)return '';const b=boxInfo(c,s,r.pcs);return 'Округлится до целых плиток: '+r.pcs+' шт. по '+fmt4(r.a)+' м² = '+fmt(r.q)+' м²'+(b?' · '+b.t+' (в коробке '+b.per+' шт.) · ≈'+fmt(b.kg)+' кг':'');}
-function pcsNote(it){const a=pieceArea(it.c,it.s);const b=boxInfo(it.c,it.s,it.pcs);return it.pcs&&a?it.pcs+' шт. по '+fmt4(a)+' м²'+(b?' · '+b.t+' · ≈'+fmt(b.kg)+' кг':''):'';}
+function pcsNote(it){if(isCanvas(it.c,it.s)&&Number(it.q)>0)return fmt(canv(Number(it.q)))+' холст. по '+fmt(CANVAS)+' м²';const a=pieceArea(it.c,it.s);const b=boxInfo(it.c,it.s,it.pcs);return it.pcs&&a?it.pcs+' шт. по '+fmt4(a)+' м²'+(b?' · '+b.t+' · ≈'+fmt(b.kg)+' кг':''):'';}
 function pkChips(k,vals,cur){return '<div class="chips" data-pk="'+k+'">'+vals.map(v=>'<button type="button" class="chip" data-v="'+esc(v)+'" aria-pressed="'+(v===cur)+'">'+esc(v)+'</button>').join('')+'</div>';}
 function itemRowsHtml(d,lockFn){
   const items=d.items;const p=d.pick||(d.pick={c:'',n:'',s:'',q:'',f:''});
@@ -1652,12 +1661,12 @@ function itemRowsHtml(d,lockFn){
   }
   if(p.c&&(p.n||p.x)&&(!sizes.length||p.s||p.x)){
     const u=unit(p.c);
-    h+='<div class="pick-q">'+fld(u==='м²'?'Метраж, м²':'Количество, '+esc(u),'<input data-pq inputmode="decimal" placeholder="0" value="'+esc(p.q||'')+'">')+'<button type="button" class="ghost" data-padd>Добавить в список</button></div>'+
+    h+='<div class="pick-q'+(isCanvas(p.c,p.s)?' cv':'')+'"><div data-pcvw'+(isCanvas(p.c,p.s)?'':' hidden')+'>'+fld('Холстов','<input data-pcv inputmode="decimal" placeholder="0" value="'+esc(isCanvas(p.c,p.s)?qToCv(p.q):'')+'">')+'</div>'+fld(u==='м²'?'Метраж, м²':'Количество, '+esc(u),'<input data-pq inputmode="decimal" placeholder="0" value="'+esc(p.q||'')+'">')+'<button type="button" class="ghost" data-padd>Добавить в список</button></div>'+
       '<p class="hint" data-pnote>'+esc(pickNote(p))+'</p>';
   }
   return h+'</div>';
 }
-function pickNote(p){const u=unit(p.c);const a=roundNote(p.c,p.s,parseQ(p.q))||(u==='м²'&&p.s&&!pieceArea(p.c,p.s)?'Для этого размера площадь одной плитки неизвестна, метраж не округляется.':'');return [a,p.x?'Эксклюзив: чего нет на складе, сразу попадёт в план производства.':''].filter(Boolean).join('. ');}
+function pickNote(p){const u=unit(p.c);const a=roundNote(p.c,p.s,parseQ(p.q))||(u==='м²'&&p.s&&isCanvas(p.c,p.s)?'1 холст = '+fmt(CANVAS)+' м².':u==='м²'&&p.s&&!pieceArea(p.c,p.s)?'Для этого размера площадь одной плитки неизвестна, метраж не округляется.':'');return [a,p.x?'Эксклюзив: чего нет на складе, сразу попадёт в план производства.':''].filter(Boolean).join('. ');}
 function addPick(d){
   const p=d.pick;if(p){p.n=String(p.n||'').trim();p.s=String(p.s||'').trim();}
   if(!p||!p.c||!p.n)return p&&p.x?'Впишите вид камня.':'Выберите раздел и наименование.';
@@ -1670,23 +1679,25 @@ function addPick(d){
 }
 function bindItems(el,d,rerender,errFn){
   const P=()=>d.pick;
+  const cvUp=p=>{const w=el.querySelector('[data-pcvw]');if(!w)return;const on=isCanvas(p.c,p.s);w.hidden=!on;w.parentElement.classList.toggle('cv',on);w.querySelector('input').value=on?qToCv(p.q):'';};
   el.addEventListener('click',e=>{
     const px=e.target.closest('[data-px]');if(px){const p=P();p.x=px.dataset.px==='1';p.n='';p.s='';rerender();const t=document.querySelector('[data-pn]');if(t)t.focus();return;}
     const ch=e.target.closest('[data-pk] .chip:not([data-px])');
     if(ch){const k=ch.parentElement.dataset.pk,v=ch.dataset.v;const p=P();
       p[k]=v;if(k==='c'){p.n='';p.s='';p.f='';p.x=false;}
-      rerender();const q=document.querySelector('[data-pq]');if(q&&(k==='s'||(k==='n'&&!cat(p.c).sizes.length)))q.focus();return;}
+      rerender();const q=document.querySelector('[data-pq]');const cv=document.querySelector('[data-pcv]');if(cv&&isCanvas(p.c,p.s)&&k==='s'){cv.focus();return;}if(q&&(k==='s'||(k==='n'&&!cat(p.c).sizes.length)))q.focus();return;}
     if(e.target.closest('[data-padd]')){const m=addPick(d);errFn(m);if(!m)rerender();return;}
     const rm=e.target.closest('[data-rm]');if(rm){d.items.splice(Number(rm.dataset.rm),1);rerender();}
   });
   el.addEventListener('input',e=>{
     if(e.target.matches('[data-pf]')){const f=e.target.value.toLowerCase();P().f=e.target.value;el.querySelectorAll('[data-pk="n"] .chip').forEach(b=>{if(b.dataset.v!=null)b.hidden=!!f&&!b.dataset.v.toLowerCase().includes(f);});return;}
     if(e.target.matches('[data-pn]')){P().n=e.target.value;return;}
-    if(e.target.matches('[data-ps]')){const p=P();p.s=e.target.value.trim();el.querySelectorAll('[data-pk="s"] .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===p.s)));const n=el.querySelector('[data-pnote]');if(n)n.textContent=pickNote(p);return;}
-    if(e.target.matches('[data-pq]')){const p=P();p.q=e.target.value;const n=el.querySelector('[data-pnote]');if(n)n.textContent=pickNote(p);}
+    if(e.target.matches('[data-ps]')){const p=P();p.s=e.target.value.trim();cvUp(p);el.querySelectorAll('[data-pk="s"] .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===p.s)));const n=el.querySelector('[data-pnote]');if(n)n.textContent=pickNote(p);return;}
+    if(e.target.matches('[data-pcv]')){const p=P();p.q=cvToQ(e.target.value);const q=el.querySelector('[data-pq]');if(q)q.value=p.q;const n=el.querySelector('[data-pnote]');if(n)n.textContent=pickNote(p);return;}
+    if(e.target.matches('[data-pq]')){const p=P();p.q=e.target.value;cvUp(p);const n=el.querySelector('[data-pnote]');if(n)n.textContent=pickNote(p);}
   });
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-pn],[data-ps]')){e.preventDefault();const q=el.querySelector('[data-pq]');if(q)q.focus();else{rerender();const q2=document.querySelector('[data-pq]');if(q2)q2.focus();}return;}
-    if(e.key==='Enter'&&e.target.matches('[data-pq]')){e.preventDefault();const m=addPick(d);errFn(m);if(!m)rerender();}});
+    if(e.key==='Enter'&&e.target.matches('[data-pq],[data-pcv]')){e.preventDefault();const m=addPick(d);errFn(m);if(!m)rerender();}});
   el.addEventListener('change',e=>{
     if(e.target.matches('[data-pn],[data-ps]')){if(!el.querySelector('[data-pq]'))rerender();return;}
     if(!e.target.matches('[data-lq]'))return;const row=e.target.closest('[data-line]');const it=d.items[Number(row.dataset.line)];if(!it)return;
@@ -3974,7 +3985,7 @@ function codeToMat(code){if(code.indexOf('MT|')===0)return matById(code.slice(3)
 /* ввод на складе: скан заполняет категорию, вид и размер */
 function scanForInput(){scanStart(code=>{const it=codeToItem(code);
   if(!it){if(!RO('catalog')&&form.c&&form.n){askBar('Код «'+code+'» не знаком. Привязать его к товару «'+form.n+(form.s?' '+form.s:'')+'»?',()=>{const bc={...((S.lists&&S.lists.bc)||{}),[code]:form.c+'|'+form.n+'|'+(form.s||'')};saveLists({bc});});}else toast('Код «'+code+'» не найден. Выберите товар вручную, потом отсканируйте ещё раз — программа предложит привязать код.');return;}
-  if(!cats().includes(it.c)){toast('Нет категории «'+it.c+'»');return;}setCat(it.c);form.n=it.n;form.s=it.s;form.x=!cat(it.c).names.includes(it.n);renderForm();toast('Найдено: '+it.n+(it.s?' '+it.s:''));const q=$('f-q');if(q)q.focus();},'Сканируйте товар');}
+  if(!cats().includes(it.c)){toast('Нет категории «'+it.c+'»');return;}setCat(it.c);form.n=it.n;form.s=it.s;form.x=!cat(it.c).names.includes(it.n);renderForm();toast('Найдено: '+it.n+(it.s?' '+it.s:''));const q=qField();if(q)q.focus();},'Сканируйте товар');}
 function scanForMat(){scanStart(code=>{const m=codeToMat(code);const f=mopsForm();
   if(!m){if(f.mid&&!RO('mstock')){askBar('Код «'+code+'» не знаком. Привязать его к материалу «'+(matById(f.mid)||{}).n+'»?',()=>{const L=matList().map(x=>x.id===f.mid?{...x,bc:code}:x);matSaveCfg({list:L}).then(()=>toast('Код привязан'));});}else toast('Код «'+code+'» не найден. Выберите материал вручную и отсканируйте ещё раз, чтобы привязать код.');return;}
   f.mid=m.id;VIEWS.mops.update();toast('Найдено: '+m.n);const q=$('mo-q');if(q)q.focus();},'Сканируйте материал');}
